@@ -12,23 +12,9 @@ permissions:
 
 jobs:
   trace:
-    name: ${{ matrix.lane }}
+    name: comments-gif-bridge-and-service
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        include:
-          - lane: comments-gif-publish-callchain
-            terms: "CommentPublishViewModel;CommentGifPublishRequestModel;imageList;publishCommentAfterPhotoControlCheck;X93;CommentServiceImpl;Comment"
-            focus: "com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel;com/ss/android/ugc/aweme/comment/model/CommentGifPublishRequestModel;com/ss/android/ugc/aweme/comment/service/CommentServiceImpl;LX/0GRP;LX/17rU"
-          - lane: comments-gif-selection-click
-            terms: "SearchGifViewHolder;GifEmojiViewModel;GifEmojiState;GifEmojiListState;GifEmoji;thumbnail;onClick;onItemClick;select;click"
-            focus: "com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiState;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiListState;com/ss/android/ugc/aweme/comment/model/GifEmoji;com/ss/android/ugc/aweme/comment/sticker/assem/CommentStickerPanelAssem"
-          - lane: dm-store-sticker-renderer
-            terms: "StoreStickerCardReusedUISlot;StoreStickerReceivePowerCell;StoreStickerSendPowerCell;setController;setImageURI;setImage;StickerContent;stickerId"
-            focus: "com/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerCardReusedUISlot;com/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerReceivePowerCell;com/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerSendPowerCell;com/ss/android/ugc/aweme/im/message/content/GifContent"
     steps:
       - uses: actions/checkout@v4
       - name: Locate latest successful experimental APK
@@ -64,11 +50,9 @@ jobs:
           set -euo pipefail
           curl -fL --retry 3 --retry-delay 3 https://repo.maven.apache.org/maven2/org/apktool/apktool-cli/3.0.3/apktool-cli-3.0.3.jar -o "$RUNNER_TEMP/apktool-cli.jar"
           test -s "$RUNNER_TEMP/apktool-cli.jar"
-      - name: Run focused lane using cached DEX
+      - name: Run focused comment bridge analysis using cached DEX
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ matrix.terms }}
-          FOCUS_CLASSES: ${{ matrix.focus }}
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
@@ -81,15 +65,25 @@ jobs:
             --apk "${{ steps.apk.outputs.apk_path }}" \
             --jar "$RUNNER_TEMP/apktool-cli.jar" \
             --db "$RUNNER_TEMP/icq-smali-db" \
-            --terms "$TERMS" \
-            --focus-classes "$FOCUS_CLASSES" \
+            --terms "CommentImageModel;GifEmoji;17rQ;17rq;CommentGifPublishRequestModel;CommentStickerPanelAssem;SearchGifViewHolder;onItemClick;onClick;image_extra;setImageList;publish" \
+            --focus-classes "LX/17rQ;LX/17rq;LX/17rU;LX/0GRP;com/ss/android/ugc/aweme/comment/model/CommentImageModel;com/ss/android/ugc/aweme/comment/model/CommentImageModel$Companion;com/ss/android/ugc/aweme/comment/model/GifEmoji;com/ss/android/ugc/aweme/comment/model/CommentGifPublishRequestModel;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel;com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;com/ss/android/ugc/aweme/comment/sticker/assem/CommentStickerPanelAssem;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel" \
             --output "$RUNNER_TEMP/trace" \
             --api 35
-          printf 'Lane: %s\nAPK SHA: %s\nRead-only cached DEX analysis; no APK modification or build.\n' \
-            "${{ matrix.lane }}" "${{ steps.apk.outputs.apk_sha }}" > "$RUNNER_TEMP/trace/lane-provenance.md"
+          mkdir -p "$RUNNER_TEMP/trace/implementors"
+          : > "$RUNNER_TEMP/trace/implementors/17rQ-implementors.tsv"
+          while IFS= read -r -d '' f; do
+            if grep -qE '^\.implements LX/17rQ;$' "$f"; then
+              rel="${f#"$RUNNER_TEMP/icq-smali-db/"}"
+              cp "$f" "$RUNNER_TEMP/trace/implementors/$(basename "$f")"
+              printf '%s\t%s\n' "$rel" "$RUNNER_TEMP/trace/implementors/$(basename "$f")" >> "$RUNNER_TEMP/trace/implementors/17rQ-implementors.tsv"
+            fi
+          done < <(find "$RUNNER_TEMP/icq-smali-db" -name '*.smali' -print0)
+          echo "17rQ implementors: $(wc -l < "$RUNNER_TEMP/trace/implementors/17rQ-implementors.tsv")"
+          printf 'Focused comment GIF bridge/service analysis.\nAPK SHA: %s\nRead-only cached DEX analysis; no APK modification or build.\n' \
+            "${{ steps.apk.outputs.apk_sha }}" > "$RUNNER_TEMP/trace/lane-provenance.md"
       - uses: actions/upload-artifact@v4
         with:
-          name: icq-${{ matrix.lane }}-${{ github.run_id }}
+          name: icq-comments-gif-bridge-${{ github.run_id }}
           path: ${{ runner.temp }}/trace/
           if-no-files-found: error
           retention-days: 30
