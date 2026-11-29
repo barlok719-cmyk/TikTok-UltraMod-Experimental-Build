@@ -65,8 +65,8 @@ jobs:
             --apk "${{ steps.apk.outputs.apk_path }}" \
             --jar "$RUNNER_TEMP/apktool_3.0.3.jar" \
             --db "$RUNNER_TEMP/icq-smali-db" \
-            --terms "GifEmoji;GifEmojiState;GifEmojiListState;GifEmojiViewModel;GifEmojiResponse;GifEmojiApi;GifEmojiSearch;StickerBean;emoticon_data;AwS564S0100000_20_I1;BaseStickerPanelCell;IMStickerApi;IMStickerInputPanelService;StickerPanel;StickerItem;SetSticker;0DqR;0kN5;CommentInputContent;CommentStickerStruct;KeyboardVMV2;PortraitInputKeyboard;BaseInputAssem;SearchGifViewHolder;CommentStickerPanelAssem;onItemClick;onClick;setGifEmoji;CommentPublishViewModel;LJIIJ;CommentImageModel;AwS404S0200000_31_I1;0HYh;0kKW;0kKY;17ra;GiphyInfo;GifContent;StickerItem;StickerBase;SetSticker;AiMojiStickerSet;StickerImage;StickerUrlStruct;IMStickerPanelEventViewModel;DefaultStickerClickHandler;StickerTemplate;setStickerStruct;setImageList;image_extra;animatedUrl;sticker_id;setId;sourceStickerSetId;imageId;origin;stickerType" \
-            --focus-classes "LX/17rQ;LX/17rq;LX/17rU;LX/0GRP;com/ss/android/ugc/aweme/comment/model/CommentImageModel;com/ss/android/ugc/aweme/comment/model/CommentImageModel\$Companion;com/ss/android/ugc/aweme/comment/model/GifEmoji;com/ss/android/ugc/aweme/comment/model/CommentGifPublishRequestModel;com/ss/android/ugc/aweme/comment/model/CommentStickerStruct;com/ss/android/ugc/aweme/comment/model/CommentInputContent;com/ss/android/ugc/aweme/comment/keyboard/keyboardv2/refactor/KeyboardVMV2;com/ss/android/ugc/aweme/comment/keyboard/keyboardv2/refactor/PortraitInputKeyboard;com/ss/android/ugc/aweme/comment/keyboard/keyboardv2/refactor/BaseInputAssem;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel;com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiState;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiListState;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel;LX/1F87;com/ss/android/ugc/aweme/comment/sticker/assem/CommentStickerPanelAssem;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel;com/ss/android/ugc/aweme/comment/model/GifEmojiResponse;com/ss/android/ugc/aweme/comment/model/StickerBean;kotlin/jvm/internal/AwS564S0100000_20_I1;com/ss/android/ugc/aweme/ui/BaseStickerPanelCell;com/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;com/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;com/ss/android/ugc/aweme/im/common/model/StickerBase;com/ss/android/ugc/aweme/im/common/model/SetSticker;com/ss/android/ugc/aweme/im/common/model/StickerItem;com/ss/android/ugc/aweme/im/common/model/AiMojiStickerSet;com/ss/android/ugc/aweme/im/common/model/StickerImage;com/ss/android/ugc/aweme/im/common/model/StickerUrlStruct;com/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;com/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;LX/17ml;LX/0kN5;LX/0DqR;kotlin/jvm/internal/AwS404S0200000_31_I1;LX/0HYh;LX/0kKW;LX/0kKY;LX/17ra;com/ss/android/ugc/aweme/comment/model/CommentStickerStruct;com/ss/android/ugc/aweme/comment/model/CommentInputContent;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel" \
+            --terms "GifEmoji;GifEmojiState;GifEmojiListState;GifEmojiViewModel;GifEmojiResponse;GifEmojiApi;GifEmojiSearch;StickerBean;sticker_list;sticker_source;has_more;next_cursor;getStickers;getStickerList;emoticon_data;CommentApiV2;ICommentApiV2;AwS564S0100000_20_I1;BaseStickerPanelCell;IMStickerApi;IMStickerInputPanelService;StickerPanel;StickerItem;SetSticker;0DqR;0kN5;CommentInputContent;CommentStickerStruct;KeyboardVMV2;PortraitInputKeyboard;BaseInputAssem;SearchGifViewHolder;CommentStickerPanelAssem;onItemClick;onClick;setGifEmoji;CommentPublishViewModel;LJIIJ;CommentImageModel;AwS404S0200000_31_I1;0HYh;0kKW;0kKY;17ra;GiphyInfo;GifContent;StickerItem;StickerBase;SetSticker;AiMojiStickerSet;StickerImage;StickerUrlStruct;IMStickerPanelEventViewModel;DefaultStickerClickHandler;StickerTemplate;setStickerStruct;setImageList;image_extra;animatedUrl;sticker_id;setId;sourceStickerSetId;imageId;origin;stickerType" \
+            --focus-classes "LX/17rQ;LX/17rq;LX/17rU;LX/0GRP;com/ss/android/ugc/aweme/comment/model/CommentImageModel;com/ss/android/ugc/aweme/comment/model/CommentImageModel\$Companion;com/ss/android/ugc/aweme/comment/model/GifEmoji;com/ss/android/ugc/aweme/comment/model/CommentGifPublishRequestModel;com/ss/android/ugc/aweme/comment/model/CommentStickerStruct;com/ss/android/ugc/aweme/comment/model/CommentInputContent;com/ss/android/ugc/aweme/comment/keyboard/keyboardv2/refactor/KeyboardVMV2;com/ss/android/ugc/aweme/comment/keyboard/keyboardv2/refactor/PortraitInputKeyboard;com/ss/android/ugc/aweme/comment/keyboard/keyboardv2/refactor/BaseInputAssem;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel;com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiState;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiListState;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel;LX/1F87;com/ss/android/ugc/aweme/comment/sticker/assem/CommentStickerPanelAssem;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel;com/ss/android/ugc/aweme/comment/model/GifEmojiResponse;com/ss/android/ugc/aweme/comment/model/StickerBean;com/ss/android/ugc/aweme/commentv2/commentlist/CommentApiV2;com/ss/android/ugc/aweme/commentv2/commentlist/ICommentApiV2;kotlin/jvm/internal/AwS564S0100000_20_I1;com/ss/android/ugc/aweme/ui/BaseStickerPanelCell;com/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;com/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;com/ss/android/ugc/aweme/im/common/model/StickerBase;com/ss/android/ugc/aweme/im/common/model/SetSticker;com/ss/android/ugc/aweme/im/common/model/StickerItem;com/ss/android/ugc/aweme/im/common/model/AiMojiStickerSet;com/ss/android/ugc/aweme/im/common/model/StickerImage;com/ss/android/ugc/aweme/im/common/model/StickerUrlStruct;com/ss/android/ugc/aweme/im/sticker/api/viewmodel/IMStickerPanelEventViewModel;com/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;LX/17ml;LX/0kN5;LX/0DqR;kotlin/jvm/internal/AwS404S0200000_31_I1;LX/0HYh;LX/0kKW;LX/0kKY;LX/17ra;com/ss/android/ugc/aweme/comment/model/CommentStickerStruct;com/ss/android/ugc/aweme/comment/model/CommentInputContent;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel" \
             --output "$RUNNER_TEMP/trace" \
             --api 35
           mkdir -p "$RUNNER_TEMP/trace/implementors"
@@ -81,6 +81,43 @@ jobs:
           echo "17rQ implementors: $(wc -l < "$RUNNER_TEMP/trace/implementors/17rQ-implementors.tsv")"
           printf 'Focused comment GIF bridge/service analysis.\nAPK SHA: %s\nRead-only cached DEX analysis; no APK modification or build.\n' \
             "${{ steps.apk.outputs.apk_sha }}" > "$RUNNER_TEMP/trace/lane-provenance.md"
+      - name: Make focused artifact filenames case-safe
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/trace/focused-class-manifest.tsv" <<'PY'
+          import hashlib
+          import sys
+          from collections import defaultdict
+          from pathlib import Path
+
+          manifest = Path(sys.argv[1])
+          rows = manifest.read_text(encoding="utf-8").splitlines()
+          parsed = []
+          groups = defaultdict(list)
+          for row in rows:
+              if not row.strip() or row.startswith("descriptor\\t"):
+                  continue
+              descriptor, relpath = row.split("\\t", 1)
+              parsed.append([descriptor, relpath])
+              groups[Path(relpath).name.casefold()].append((descriptor, relpath))
+
+          replacements = {}
+          for entries in groups.values():
+              if len(entries) < 2:
+                  continue
+              for descriptor, relpath in entries:
+                  source = manifest.parent / relpath
+                  suffix = hashlib.sha1(descriptor.encode("utf-8")).hexdigest()[:8]
+                  target = source.with_name(f"{source.stem}__{suffix}{source.suffix}")
+                  source.rename(target)
+                  replacements[relpath] = target.relative_to(manifest.parent).as_posix()
+
+          with manifest.open("w", encoding="utf-8", newline="") as out:
+              out.write("descriptor\\tfile\\n")
+              for descriptor, relpath in parsed:
+                  out.write(f"{descriptor}\\t{replacements.get(relpath, relpath)}\\n")
+          print(f"[artifact] resolved {len(replacements)} case-insensitive filename collisions")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: icq-comments-gif-bridge-${{ github.run_id }}
