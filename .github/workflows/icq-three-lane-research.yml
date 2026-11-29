@@ -95,9 +95,9 @@ jobs:
           parsed = []
           groups = defaultdict(list)
           for row in rows:
-              if not row.strip() or row.startswith("descriptor\\t"):
+              if not row.strip() or row.startswith("descriptor\t"):
                   continue
-              descriptor, relpath = row.split("\\t", 1)
+              descriptor, relpath = row.split("\t", 1)
               parsed.append([descriptor, relpath])
               groups[Path(relpath).name.casefold()].append((descriptor, relpath))
 
@@ -113,9 +113,9 @@ jobs:
                   replacements[relpath] = target.relative_to(manifest.parent).as_posix()
 
           with manifest.open("w", encoding="utf-8", newline="") as out:
-              out.write("descriptor\\tfile\\n")
+              out.write("descriptor\tfile\n")
               for descriptor, relpath in parsed:
-                  out.write(f"{descriptor}\\t{replacements.get(relpath, relpath)}\\n")
+                  out.write(f"{descriptor}\t{replacements.get(relpath, relpath)}\n")
           print(f"[artifact] resolved {len(replacements)} case-insensitive filename collisions")
           PY
       - uses: actions/upload-artifact@v4
