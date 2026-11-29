@@ -48,7 +48,7 @@ jobs:
       - name: Download pinned apktool
         run: |
           set -euo pipefail
-          curl -fL --retry 3 --retry-delay 3 https://repo.maven.apache.org/maven2/org/apktool/apktool-cli/3.0.3/apktool-cli-3.0.3.jar -o "$RUNNER_TEMP/apktool-cli.jar"
+          curl -fL --retry 3 --retry-delay 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o "$RUNNER_TEMP/apktool_3.0.3.jar"
           test -s "$RUNNER_TEMP/apktool-cli.jar"
       - name: Run focused comment bridge analysis using cached DEX
         env:
