@@ -66,7 +66,7 @@ jobs:
             --jar "$RUNNER_TEMP/apktool-cli.jar" \
             --db "$RUNNER_TEMP/icq-smali-db" \
             --terms "CommentImageModel;GifEmoji;17rQ;17rq;CommentGifPublishRequestModel;CommentStickerPanelAssem;SearchGifViewHolder;onItemClick;onClick;image_extra;setImageList;publish" \
-            --focus-classes "LX/17rQ;LX/17rq;LX/17rU;LX/0GRP;com/ss/android/ugc/aweme/comment/model/CommentImageModel;com/ss/android/ugc/aweme/comment/model/CommentImageModel$Companion;com/ss/android/ugc/aweme/comment/model/GifEmoji;com/ss/android/ugc/aweme/comment/model/CommentGifPublishRequestModel;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel;com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;com/ss/android/ugc/aweme/comment/sticker/assem/CommentStickerPanelAssem;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel" \
+            --focus-classes "LX/17rQ;LX/17rq;LX/17rU;LX/0GRP;com/ss/android/ugc/aweme/comment/model/CommentImageModel;com/ss/android/ugc/aweme/comment/model/CommentImageModel\$Companion;com/ss/android/ugc/aweme/comment/model/GifEmoji;com/ss/android/ugc/aweme/comment/model/CommentGifPublishRequestModel;com/ss/android/ugc/aweme/commentv2/commentlist/viewmodel/CommentPublishViewModel;com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;com/ss/android/ugc/aweme/comment/sticker/assem/CommentStickerPanelAssem;com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel" \
             --output "$RUNNER_TEMP/trace" \
             --api 35
           mkdir -p "$RUNNER_TEMP/trace/implementors"
