@@ -22,7 +22,7 @@ jobs:
       - name: Locate APK and calculate cache key
         id: apk
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -36,17 +36,17 @@ jobs:
       - name: Restore decoded DEX cache
         uses: actions/cache/restore@v4
         with:
-          path: \${{ runner.temp }}/icq-smali-db
-          key: icq-smali-v1-\${{ steps.apk.outputs.apk_sha }}
+          path: ${{ runner.temp }}/icq-smali-db
+          key: icq-smali-v1-${{ steps.apk.outputs.apk_sha }}
       - name: Restore unified SQLite index
         uses: actions/cache/restore@v4
         with:
-          path: \${{ runner.temp }}/icq-unified-index
-          key: icq-index-v1-\${{ steps.apk.outputs.apk_sha }}
+          path: ${{ runner.temp }}/icq-unified-index
+          key: icq-index-v1-${{ steps.apk.outputs.apk_sha }}
       - name: Verify index and run targeted query
         shell: bash
         env:
-          QUERY: \${{ inputs.query }}
+          QUERY: ${{ inputs.query }}
         run: |
           set -euo pipefail
           DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
@@ -59,7 +59,7 @@ jobs:
             --output "$RUNNER_TEMP/icq-query/indexed-search.md"
       - uses: actions/upload-artifact@v4
         with:
-          name: icq-indexed-search-\${{ github.run_id }}
-          path: \${{ runner.temp }}/icq-query/
+          name: icq-indexed-search-${{ github.run_id }}
+          path: ${{ runner.temp }}/icq-query/
           if-no-files-found: error
           retention-days: 30
