@@ -1,6 +1,9 @@
 name: ICQ Indexed Search
 
 on:
+  push:
+    branches: [icq-search-database]
+    paths: ["research-queries/*.txt"]
   workflow_dispatch:
     inputs:
       query:
@@ -49,6 +52,9 @@ jobs:
           QUERY: ${{ inputs.query }}
         run: |
           set -euo pipefail
+          if [ -z "$QUERY" ]; then
+            QUERY="$(cat research-queries/icq-initial-sweep.txt)"
+          fi
           DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
           test -s "$DB"
           mkdir -p "$RUNNER_TEMP/icq-query"
