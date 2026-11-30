@@ -12,7 +12,7 @@ def main():
  sha=con.execute("SELECT value FROM meta WHERE key='apk_sha256'").fetchone()[0]
  out=["# Indexed ICQ/TikTok targeted search\n","- APK SHA-256: %s\n"%sha,
       "- Search mode: SQLite only; no full-tree scan\n"]
- for term in [x.strip() for x in re.split(r"[;\\r\\n]+",a.terms) if x.strip()]:
+ for term in [x.strip() for x in re.split(r"[;\r\n]+",a.terms) if x.strip()]:
   out.append("\n## Query: %s\n"%term)
   rows=con.execute("""SELECT DISTINCT c.id,c.descriptor,c.path FROM classes c
     LEFT JOIN strings s ON s.class_id=c.id WHERE c.descriptor LIKE ? OR s.value LIKE ?
