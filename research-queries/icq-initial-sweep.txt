@@ -53,3 +53,7 @@ CommentText
 CommentTextStruct
 IMMessage
 MessageBody
+TextContent
+TextExtra
+TextUtils
+RichTextInfo
