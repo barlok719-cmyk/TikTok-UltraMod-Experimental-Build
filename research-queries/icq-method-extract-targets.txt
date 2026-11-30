@@ -1,4 +1,4 @@
-# Exact class descriptor | comma-separated method names
+# Exact class descriptor | comma-separated method names | extraction batch 2026-11-30
 Lcom/ss/android/ugc/aweme/comment/photocomment/CommentInnerCommentTextAssem;|Vq,Jq,Uq,Pq,Qq,Sq,Kq,A4
 LX/0Etl;|LIZLLL,LJIIIIZZ,LJIIIZ,LJI,LJII
 LX/0Ach;|setEmojiSpanList,setTextExtraList,LJIIIIZZ,LJIIIZ,getEmojiSpanList,getEmojiStructList,getTextExtraStructList,getMentionExtraStructList
