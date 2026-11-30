@@ -1,10 +1,11 @@
 # Exact class descriptor | comma-separated method names; use * for all methods
+Lcom/ss/android/ugc/aweme/emoji/model/Emoji;|*
+Lcom/ss/android/ugc/aweme/im/common/model/IMGiphyInfo;|*
+Lcom/ss/android/ugc/aweme/comment/model/CommentStickerInfo;|*
 Lcom/ss/android/ugc/aweme/im/message/content/GifContent;|*
-Lcom/ss/android/ugc/aweme/comment/widgets/CommentEmojiSpan;|*
-Lcom/ss/android/ugc/aweme/comment/widgets/EmojiStruct;|*
-Lcom/ss/android/ugc/aweme/comment/model/CommentStickerStruct;|*
 LX/0kQe;|LIZ
 LX/0DqR;|LJIILJJIL
 LX/0kN2;|*
-LX/17ra;|*
+LX/0YpJ;|LIZIZ
+LX/17ra;|invokeSuspend
 LX/0HYh;|LIZIZ,LJII
