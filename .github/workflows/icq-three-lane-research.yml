@@ -81,6 +81,56 @@ jobs:
           echo "17rQ implementors: $(wc -l < "$RUNNER_TEMP/trace/implementors/17rQ-implementors.tsv")"
           printf 'Focused comment GIF bridge/service analysis.\nAPK SHA: %s\nRead-only cached DEX analysis; no APK modification or build.\n' \
             "${{ steps.apk.outputs.apk_sha }}" > "$RUNNER_TEMP/trace/lane-provenance.md"
+      - name: Trace all DEX references to GIF response and loader models
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/icq-smali-db" "$RUNNER_TEMP/trace/gif-response-reference-scan.md" <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          output = Path(sys.argv[2])
+          needles = (
+              b"GifEmojiResponse",
+              b"StickerBean",
+              b"GifEmojiListState",
+              b"emoticon_data",
+              b"sticker_list",
+          )
+          hits = []
+          scanned = 0
+          for base, _, names in os.walk(root):
+              for name in names:
+                  if not name.endswith(".smali"):
+                      continue
+                  path = Path(base) / name
+                  scanned += 1
+                  try:
+                      data = path.read_bytes()
+                  except OSError:
+                      continue
+                  matched = [n.decode() for n in needles if n in data]
+                  if not matched:
+                      continue
+                  lines = data.decode("utf-8", "replace").splitlines()
+                  selected = []
+                  last_method = ""
+                  for i, line in enumerate(lines):
+                      if line.startswith(".method "):
+                          last_method = line.strip()
+                      if any(n in line for n in matched):
+                          selected.append((last_method, i + 1, line.strip()))
+                  hits.append((str(path.relative_to(root)), matched, selected))
+          with output.open("w", encoding="utf-8") as out:
+              out.write("# Full DEX references to GIF response models\\n\\n")
+              out.write(f"- Scanned smali files: {scanned}\\n- Matching classes: {len(hits)}\\n")
+              for rel, matched, selected in sorted(hits):
+                  out.write(f"\\n## {rel}\\n\\nMatched: {', '.join(matched)}\\n")
+                  for method, line_no, line in selected:
+                      out.write(f"- line {line_no}; {method or '(class scope)'}\\n  `{line}`\\n")
+          print(f"[gif-reference-scan] scanned={scanned}, matching_classes={len(hits)}")
+          PY
       - name: Make focused artifact filenames case-safe
         run: |
           set -euo pipefail
