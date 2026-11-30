@@ -29,9 +29,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/apk"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name tiktok-ultramod-apk --dir "$RUNNER_TEMP/apk"
           mapfile -t APKS < <(find "$RUNNER_TEMP/apk" -type f -name '*.apk')
-          test "\${#APKS[@]}" -eq 1
-          SHA="$(sha256sum "\${APKS[0]}" | awk '{print $1}')"
-          echo "apk_path=\${APKS[0]}" >> "$GITHUB_OUTPUT"
+          test "${#APKS[@]}" -eq 1
+          SHA="$(sha256sum "${APKS[0]}" | awk '{print $1}')"
+          echo "apk_path=${APKS[0]}" >> "$GITHUB_OUTPUT"
           echo "apk_sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "APK SHA-256: $SHA"
       - name: Restore decoded DEX cache
