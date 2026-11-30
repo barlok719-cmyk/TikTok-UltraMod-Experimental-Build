@@ -20,7 +20,7 @@ jobs:
       - name: Locate exact experimental APK
         id: apk
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -34,13 +34,16 @@ jobs:
           echo "apk_path=\${APKS[0]}" >> "$GITHUB_OUTPUT"
           echo "apk_sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "APK SHA-256: $SHA"
-      - name: Restore decoded DEX and unified index caches
+      - name: Restore decoded DEX cache
         uses: actions/cache/restore@v4
         with:
-          path: |
-            \${{ runner.temp }}/icq-smali-db
-            \${{ runner.temp }}/icq-unified-index
-          key: icq-unified-v1-\${{ steps.apk.outputs.apk_sha }}
+          path: ${{ runner.temp }}/icq-smali-db
+          key: icq-smali-v1-${{ steps.apk.outputs.apk_sha }}
+      - name: Restore unified SQLite index cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/icq-unified-index
+          key: icq-index-v1-${{ steps.apk.outputs.apk_sha }}
       - name: Verify decoded DEX cache
         shell: bash
         run: |
@@ -51,22 +54,35 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -u tools/icq/build_unified_index.py \
-            --root "$RUNNER_TEMP/icq-smali-db" \
-            --db "$RUNNER_TEMP/icq-unified-index/icq-research.sqlite" \
-            --apk-sha "\${{ steps.apk.outputs.apk_sha }}" \
-            --report "$RUNNER_TEMP/icq-unified-index/unified-research-report.md"
-      - name: Save reusable decoded and indexed databases
+          DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
+          REPORT="$RUNNER_TEMP/icq-unified-index/unified-research-report.md"
+          if [ -s "$DB" ] && [ -s "$REPORT" ]; then
+            python3 - "$DB" "${{ steps.apk.outputs.apk_sha }}" <<'PY'
+          import sqlite3,sys
+          db,expected=sys.argv[1:]
+          con=sqlite3.connect(db)
+          actual=con.execute("SELECT value FROM meta WHERE key='apk_sha256'").fetchone()[0]
+          con.close()
+          if actual != expected:
+              raise SystemExit("Cached index APK SHA mismatch")
+          print("Valid unified index cache; skipping full scan.")
+          PY
+          else
+            python3 -u tools/icq/build_unified_index.py \
+              --root "$RUNNER_TEMP/icq-smali-db" \
+              --db "$DB" \
+              --apk-sha "${{ steps.apk.outputs.apk_sha }}" \
+              --report "$REPORT"
+          fi
+      - name: Save reusable unified index
         uses: actions/cache/save@v4
         with:
-          path: |
-            \${{ runner.temp }}/icq-smali-db
-            \${{ runner.temp }}/icq-unified-index
-          key: icq-unified-v1-\${{ steps.apk.outputs.apk_sha }}
+          path: ${{ runner.temp }}/icq-unified-index
+          key: icq-index-v1-${{ steps.apk.outputs.apk_sha }}
       - name: Upload reusable research database and report
         uses: actions/upload-artifact@v4
         with:
-          name: icq-unified-index-\${{ github.run_id }}
-          path: \${{ runner.temp }}/icq-unified-index/
+          name: icq-unified-index-${{ github.run_id }}
+          path: ${{ runner.temp }}/icq-unified-index/
           if-no-files-found: error
           retention-days: 90
