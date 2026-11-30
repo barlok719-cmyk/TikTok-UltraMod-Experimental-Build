@@ -20,6 +20,7 @@ def main():
   out.append("### Classes and constants (%d max)\n"%len(rows))
   for cid,desc,path in rows:
    out.append("- %s — %s\n"%(desc,path))
+   source=root/path
    constants=con.execute("SELECT line_no,value FROM strings WHERE class_id=? AND value LIKE ? ORDER BY line_no LIMIT 12",
       (cid,"%"+term+"%")).fetchall()
    for n,value in constants: out.append("  - string L%d: %s\n"%(n,value[:240]))
