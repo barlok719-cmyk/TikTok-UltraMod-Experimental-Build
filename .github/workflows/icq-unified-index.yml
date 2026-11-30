@@ -1,0 +1,72 @@
+name: ICQ Unified Index Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [icq-search-database]
+    paths:
+      - ".github/workflows/icq-unified-index.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Locate exact experimental APK
+        id: apk
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tiktok-patcher.yml --branch ultramod/experimental-full-build --status success --limit 20 --json databaseId --jq '.[0].databaseId')"
+          test -n "$RUN_ID" && test "$RUN_ID" != null
+          mkdir -p "$RUNNER_TEMP/apk"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name tiktok-ultramod-apk --dir "$RUNNER_TEMP/apk"
+          mapfile -t APKS < <(find "$RUNNER_TEMP/apk" -type f -name '*.apk')
+          test "\${#APKS[@]}" -eq 1
+          SHA="$(sha256sum "\${APKS[0]}" | awk '{print $1}')"
+          echo "apk_path=\${APKS[0]}" >> "$GITHUB_OUTPUT"
+          echo "apk_sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "APK SHA-256: $SHA"
+      - name: Restore decoded DEX and unified index caches
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            \${{ runner.temp }}/icq-smali-db
+            \${{ runner.temp }}/icq-unified-index
+          key: icq-unified-v1-\${{ steps.apk.outputs.apk_sha }}
+      - name: Verify decoded DEX cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)"
+          mkdir -p "$RUNNER_TEMP/icq-unified-index"
+      - name: Build unified SQLite index in one pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -u tools/icq/build_unified_index.py \
+            --root "$RUNNER_TEMP/icq-smali-db" \
+            --db "$RUNNER_TEMP/icq-unified-index/icq-research.sqlite" \
+            --apk-sha "\${{ steps.apk.outputs.apk_sha }}" \
+            --report "$RUNNER_TEMP/icq-unified-index/unified-research-report.md"
+      - name: Save reusable decoded and indexed databases
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            \${{ runner.temp }}/icq-smali-db
+            \${{ runner.temp }}/icq-unified-index
+          key: icq-unified-v1-\${{ steps.apk.outputs.apk_sha }}
+      - name: Upload reusable research database and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: icq-unified-index-\${{ github.run_id }}
+          path: \${{ runner.temp }}/icq-unified-index/
+          if-no-files-found: error
+          retention-days: 90
