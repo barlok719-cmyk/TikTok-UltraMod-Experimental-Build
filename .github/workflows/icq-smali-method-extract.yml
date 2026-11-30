@@ -1,0 +1,60 @@
+name: ICQ Exact Smali Method Extraction
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: icq-search-database
+      - name: Locate APK and calculate cache key
+        id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tiktok-patcher.yml --branch ultramod/experimental-full-build --status success --limit 20 --json databaseId --jq '.[0].databaseId')"
+          mkdir -p "$RUNNER_TEMP/apk"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name tiktok-ultramod-apk --dir "$RUNNER_TEMP/apk"
+          APK="$(find "$RUNNER_TEMP/apk" -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "apk_sha=$SHA" >> "$GITHUB_OUTPUT"
+      - name: Restore decoded DEX cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/icq-smali-db
+          key: icq-smali-v1-${{ steps.apk.outputs.apk_sha }}
+      - name: Restore unified SQLite index
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/icq-unified-index
+          key: icq-index-v1-${{ steps.apk.outputs.apk_sha }}
+      - name: Extract exact method bodies
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
+          test -s "$DB"
+          test -d "$RUNNER_TEMP/icq-smali-db"
+          mkdir -p "$RUNNER_TEMP/icq-method-extract"
+          python3 -u tools/icq/extract_smali_methods.py \
+            --db "$DB" \
+            --smali-root "$RUNNER_TEMP/icq-smali-db" \
+            --targets research-queries/icq-method-extract-targets.txt \
+            --output "$RUNNER_TEMP/icq-method-extract/method-bodies.md"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icq-smali-method-bodies-${{ github.run_id }}
+          path: ${{ runner.temp }}/icq-method-extract/
+          if-no-files-found: error
+          retention-days: 30
