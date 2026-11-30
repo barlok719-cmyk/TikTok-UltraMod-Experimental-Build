@@ -29,7 +29,7 @@ def extract_methods(source, names):
             while j<len(lines) and lines[j].strip()!=".end method":
                 j+=1
             if j<len(lines):
-                if name in names:
+                if '*' in names or name in names:
                     result.append((header,start+1,j+1,"\n".join(lines[start:j+1])))
                 i=j
         i+=1
