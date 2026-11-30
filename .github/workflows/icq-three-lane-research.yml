@@ -123,12 +123,12 @@ jobs:
                           selected.append((last_method, i + 1, line.strip()))
                   hits.append((str(path.relative_to(root)), matched, selected))
           with output.open("w", encoding="utf-8") as out:
-              out.write("# Full DEX references to GIF response models\\n\\n")
-              out.write(f"- Scanned smali files: {scanned}\\n- Matching classes: {len(hits)}\\n")
+              out.write("# Full DEX references to GIF response models\n\n")
+              out.write(f"- Scanned smali files: {scanned}\n- Matching classes: {len(hits)}\n")
               for rel, matched, selected in sorted(hits):
-                  out.write(f"\\n## {rel}\\n\\nMatched: {', '.join(matched)}\\n")
+                  out.write(f"\n## {rel}\n\nMatched: {', '.join(matched)}\n")
                   for method, line_no, line in selected:
-                      out.write(f"- line {line_no}; {method or '(class scope)'}\\n  `{line}`\\n")
+                      out.write(f"- line {line_no}; {method or '(class scope)'}\n  `{line}`\n")
           print(f"[gif-reference-scan] scanned={scanned}, matching_classes={len(hits)}")
           PY
       - name: Make focused artifact filenames case-safe
