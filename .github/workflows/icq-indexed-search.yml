@@ -53,41 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$QUERY" ]; then
-            QUERY_FILE="$(git show --format= --name-only "$GITHUB_SHA" | grep -E '^research-queries/.*\.txt
-            echo "Using manually supplied query string"
-          fi
-          DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
-          test -s "$DB"
-          mkdir -p "$RUNNER_TEMP/icq-query"
-          python3 -u tools/icq/query_unified_index.py \
-            --db "$DB" \
-            --smali-root "$RUNNER_TEMP/icq-smali-db" \
-            --terms "$QUERY" \
-            --output "$RUNNER_TEMP/icq-query/indexed-search.md"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: icq-indexed-search-${{ github.run_id }}
-          path: ${{ runner.temp }}/icq-query/
-          if-no-files-found: error
-          retention-days: 30
- | grep -v '^research-queries/icq-initial-sweep\.txt
-            echo "Using manually supplied query string"
-          fi
-          DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
-          test -s "$DB"
-          mkdir -p "$RUNNER_TEMP/icq-query"
-          python3 -u tools/icq/query_unified_index.py \
-            --db "$DB" \
-            --smali-root "$RUNNER_TEMP/icq-smali-db" \
-            --terms "$QUERY" \
-            --output "$RUNNER_TEMP/icq-query/indexed-search.md"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: icq-indexed-search-${{ github.run_id }}
-          path: ${{ runner.temp }}/icq-query/
-          if-no-files-found: error
-          retention-days: 30
- | head -n 1 || true)"
+            QUERY_FILE="$(git show --format= --name-only "$GITHUB_SHA" | grep -E '^research-queries/.*[.]txt$' | grep -v '^research-queries/icq-initial-sweep[.]txt$' | head -n 1 || true)"
             if [ -z "$QUERY_FILE" ]; then
               QUERY_FILE="research-queries/icq-initial-sweep.txt"
             fi
