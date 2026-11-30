@@ -1,0 +1,5 @@
+# Exact class descriptor | comma-separated method names
+Lcom/ss/android/ugc/aweme/comment/photocomment/CommentInnerCommentTextAssem;|Vq,Jq,Uq,Pq,Qq,Sq,Kq,A4
+LX/0Etl;|LIZLLL,LJIIIIZZ,LJIIIZ,LJI,LJII
+LX/0Ach;|setEmojiSpanList,setTextExtraList,LJIIIIZZ,LJIIIZ,getEmojiSpanList,getEmojiStructList,getTextExtraStructList,getMentionExtraStructList
+LX/07BI;|LLZ
