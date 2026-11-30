@@ -43,3 +43,16 @@ LX/0BPN;|*
 LX/0BVN;|*
 LX/0BVi;|*
 LX/0BZZ;|*
+
+# Concrete IM Core implementation and request/protocol wrappers
+LX/0Bez;|LJIIJ,LJIIJJI,LJII,LJIIIIZZ
+LX/0YB6;|*
+LX/0YB7;|*
+LX/0YBZ;|*
+LX/0YBY;|*
+LX/0YEA;|*
+LX/0YBc;|*
+LX/0BXT;|LJFF
+LX/0BXU;|LJFF
+LX/0BTB;|LJFF
+LX/0AZn;|LJIIIIZZ,LJIIZILJ
