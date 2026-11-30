@@ -1,5 +1,10 @@
-# Exact class descriptor | comma-separated method names | extraction batch 2026-11-30
-Lcom/ss/android/ugc/aweme/comment/photocomment/CommentInnerCommentTextAssem;|Vq,Jq,Uq,Pq,Qq,Sq,Kq,A4
-LX/0Etl;|LIZLLL,LJIIIIZZ,LJIIIZ,LJI,LJII
-LX/0Ach;|setEmojiSpanList,setTextExtraList,LJIIIIZZ,LJIIIZ,getEmojiSpanList,getEmojiStructList,getTextExtraStructList,getMentionExtraStructList
-LX/07BI;|LLZ
+# Exact class descriptor | comma-separated method names; use * for all methods
+Lcom/ss/android/ugc/aweme/im/message/content/GifContent;|*
+Lcom/ss/android/ugc/aweme/comment/widgets/CommentEmojiSpan;|*
+Lcom/ss/android/ugc/aweme/comment/widgets/EmojiStruct;|*
+Lcom/ss/android/ugc/aweme/comment/model/CommentStickerStruct;|*
+LX/0kQe;|LIZ
+LX/0DqR;|LJIILJJIL
+LX/0kN2;|*
+LX/17ra;|*
+LX/0HYh;|LIZIZ,LJII
