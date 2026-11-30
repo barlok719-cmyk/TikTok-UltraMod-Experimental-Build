@@ -1,0 +1,10 @@
+# Indexed search: find IMGiphyInfo producers, Giphy result flows and GIF protocol serializers
+IMGiphyInfo
+getUrl
+getStickerId
+Giphy
+giphy
+GifEmoji
+GifContent
+0x1F6
+imageId
