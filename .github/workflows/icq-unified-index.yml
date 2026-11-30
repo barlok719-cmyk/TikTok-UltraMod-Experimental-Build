@@ -79,10 +79,10 @@ jobs:
         with:
           path: ${{ runner.temp }}/icq-unified-index
           key: icq-index-v1-${{ steps.apk.outputs.apk_sha }}
-      - name: Upload reusable research database and report
+      - name: Upload compact research report only
         uses: actions/upload-artifact@v4
         with:
-          name: icq-unified-index-${{ github.run_id }}
-          path: ${{ runner.temp }}/icq-unified-index/
+          name: icq-unified-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/icq-unified-index/unified-research-report.md
           if-no-files-found: error
           retention-days: 90
