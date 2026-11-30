@@ -12,3 +12,4 @@ TextView;->setText
 RichTextInfoComponent
 TextExtraStruct;->getStart()
 TextExtraStruct;->getEnd()
+# trigger corrected query-file selection
