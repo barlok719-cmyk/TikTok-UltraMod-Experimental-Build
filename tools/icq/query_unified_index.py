@@ -23,11 +23,18 @@ def main():
    constants=con.execute("SELECT line_no,value FROM strings WHERE class_id=? AND value LIKE ? ORDER BY line_no LIMIT 12",
       (cid,"%"+term+"%")).fetchall()
    for n,value in constants: out.append("  - string L%d: %s\n"%(n,value[:240]))
-   calls=con.execute("""SELECT m.signature,i.callee,i.line_no FROM invokes i
+   calls=con.execute("""SELECT m.id,m.signature,m.start_line,m.end_line,i.callee,i.line_no FROM invokes i
       LEFT JOIN methods m ON m.id=i.caller_method_id WHERE i.caller_class_id=?
       AND (i.callee LIKE ? OR ? LIKE '%' || i.callee || '%') ORDER BY i.line_no LIMIT 20""",
       (cid,"%"+term+"%",term)).fetchall()
-   for method,callee,n in calls: out.append("  - call L%d %s -> %s\n"%(n,method or "",callee))
+   if source.exists():
+    src=source.read_text(encoding="utf-8",errors="replace").splitlines()
+    for method_id,method,start,end,callee,n in calls:
+     out.append("  - call L%d %s -> %s\n"%(n,method or "",callee))
+     if start and end:
+      lo=max(start-1,n-5); hi=min(end,n+7,len(src))
+      for line_no in range(lo,hi):
+       out.append("      %d: %s\n"%(line_no+1,src[line_no]))
    # Include relevant method snippets from the cached decoded source.
    sm=con.execute("SELECT signature,start_line,end_line FROM methods WHERE class_id=? AND signature LIKE ? LIMIT 6",
       (cid,"%"+term+"%")).fetchall()
