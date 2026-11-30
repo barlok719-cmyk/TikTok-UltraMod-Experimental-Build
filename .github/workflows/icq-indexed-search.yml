@@ -53,7 +53,16 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$QUERY" ]; then
-            QUERY="$(cat research-queries/icq-initial-sweep.txt)"
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              QUERY_FILE="$(git show --format= --name-only "$GITHUB_SHA" | grep -E '^research-queries/.*\.txt$' | head -n 1 || true)"
+              test -n "$QUERY_FILE"
+            else
+              QUERY_FILE="research-queries/icq-initial-sweep.txt"
+            fi
+            QUERY="$(cat "$QUERY_FILE")"
+            echo "Using query file: $QUERY_FILE"
+          else
+            echo "Using manually supplied query string"
           fi
           DB="$RUNNER_TEMP/icq-unified-index/icq-research.sqlite"
           test -s "$DB"
