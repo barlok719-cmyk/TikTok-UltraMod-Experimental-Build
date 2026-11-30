@@ -12,4 +12,4 @@ TextView;->setText
 RichTextInfoComponent
 TextExtraStruct;->getStart()
 TextExtraStruct;->getEnd()
-# trigger corrected query-file selection
+# focused DM and comment text renderer trace
