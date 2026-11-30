@@ -22,3 +22,10 @@ Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageVM
 LX/0N1G;|LJJJ
 Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;|*
 LX/0DqR;|LJIILL
+LX/0Bvb;|LJ
+LX/0YEG;|LIZ
+LX/0YpJ;|LIZIZ
+LX/0N1M;|LJJJ
+LX/0Bey;|*
+LX/0YAv;|*
+LX/0YC0;|*
