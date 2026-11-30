@@ -1,0 +1,111 @@
+name: ICQ GIF Picker Context Scan
+
+on:
+  push:
+    branches: [icq-search-database]
+    paths: [".github/workflows/icq-gif-picker-context-scan.yml"]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Locate APK and restore decoded DEX cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow tiktok-patcher.yml --branch ultramod/experimental-full-build --status success --limit 20 --json databaseId --jq '.[0].databaseId')"
+          test -n "$RUN_ID" && test "$RUN_ID" != null
+          mkdir -p "$RUNNER_TEMP/apk"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name tiktok-ultramod-apk --dir "$RUNNER_TEMP/apk"
+          APK="$(find "$RUNNER_TEMP/apk" -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+          echo "APK SHA256: $SHA"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/icq-smali-db
+          key: icq-smali-v1-${{ env.SHA }}
+      - name: Verify decoded cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)"
+          echo "Decoded DEX cache available."
+      - name: Extract picker context and obfuscated class references
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/icq-smali-db" "$RUNNER_TEMP/context-report" <<'PY'
+          import os
+          from pathlib import Path
+          import sys
+          root, out = Path(sys.argv[1]), Path(sys.argv[2])
+          out.mkdir(parents=True, exist_ok=True)
+          wanted = [
+              "X/0kQh.smali",
+              "X/0bW3.smali",
+              "com/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder.smali",
+              "kotlin/jvm/internal/AwS564S0100000_20_I1.smali",
+              "com/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel.smali",
+              "com/ss/android/ugc/aweme/comment/model/GifEmoji.smali",
+              "com/ss/android/ugc/aweme/comment/model/StickerBean.smali",
+              "com/ss/android/ugc/aweme/comment/model/GifEmojiResponse.smali",
+          ]
+          found = {}
+          refs = {
+              "0kQh": b"LX/0kQh;",
+              "0bW3": b"LX/0bW3;",
+              "SearchGifViewHolder": b"Lcom/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;",
+              "emoticon_resource": b"emoticon_resource",
+          }
+          ref_rows = {k: [] for k in refs}
+          for base, _, names in os.walk(root):
+              for name in names:
+                  if not name.endswith(".smali"):
+                      continue
+                  p = Path(base) / name
+                  rel = str(p.relative_to(root))
+                  try:
+                      data = p.read_bytes()
+                  except OSError:
+                      continue
+                  for key, needle in refs.items():
+                      if needle in data:
+                          for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+                              if needle.decode() in line:
+                                  ref_rows[key].append((rel, n, line.strip()))
+                  for suffix in wanted:
+                      if rel.endswith(suffix):
+                          dest = out / "smali" / rel
+                          dest.parent.mkdir(parents=True, exist_ok=True)
+                          dest.write_bytes(data)
+                          found[rel] = len(data)
+          report = out / "context-reference-report.md"
+          with report.open("w") as f:
+              f.write("# GIF picker context extraction\n\n")
+              f.write(f"- Decoded smali files traversed: {sum(1 for _ in root.rglob('*.smali'))}\n")
+              f.write("\n## Extracted files\n")
+              for rel, size in sorted(found.items()):
+                  f.write(f"- `{rel}` — {size} bytes\n")
+              for key, rows in ref_rows.items():
+                  f.write(f"\n## {key}: {len(rows)} matching lines\n")
+                  for rel, n, line in rows[:1500]:
+                      f.write(f"- `{rel}:{n}` — `{line}`\n")
+          print(f"[context] extracted={len(found)}; refs=" + ",".join(f"{k}:{len(v)}" for k,v in ref_rows.items()))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icq-gif-picker-context-${{ github.run_id }}
+          path: ${{ runner.temp }}/context-report/
+          if-no-files-found: error
+          retention-days: 30
