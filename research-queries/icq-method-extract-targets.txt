@@ -56,3 +56,14 @@ LX/0BXT;|LJFF
 LX/0BXU;|LJFF
 LX/0BTB;|LJFF
 LX/0AZn;|LJIIIIZZ,LJIIZILJ
+
+# Async send pipeline continuation (follow local task into IM Core transport)
+LX/0YBK;|*
+LX/0YBL;|*
+LX/0YBM;|*
+LX/0YBC;|*
+LX/0YBf;|*
+LX/0YBR;|*
+LX/0BZY;|*
+LX/0BZZ;|*
+LX/0Bey;|LJIIJ
