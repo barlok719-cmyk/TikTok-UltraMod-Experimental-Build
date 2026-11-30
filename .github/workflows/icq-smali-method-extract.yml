@@ -1,6 +1,9 @@
 name: ICQ Exact Smali Method Extraction
 
 on:
+  push:
+    branches: [icq-search-database]
+    paths: ["research-queries/icq-method-extract-targets.txt"]
   workflow_dispatch:
 
 permissions:
