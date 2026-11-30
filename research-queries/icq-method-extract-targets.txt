@@ -29,3 +29,17 @@ LX/0N1M;|LJJJ
 LX/0Bey;|*
 LX/0YAv;|*
 LX/0YC0;|*
+
+# IM Core provider, send implementations and scene enum
+LX/0BTB;|LJFF
+LX/0BXU;|LJFF
+LX/0BXT;|LJFF
+LX/0EsG;|LJIIIZ
+LX/0Mkn;|LJIIIIZZ
+LX/0AZn;|LIZ,LIZJ,LJIIZILJ
+LX/0BTR;|*
+LX/0BTS;|*
+LX/0BPN;|*
+LX/0BVN;|*
+LX/0BVi;|*
+LX/0BZZ;|*
