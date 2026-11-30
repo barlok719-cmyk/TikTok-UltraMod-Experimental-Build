@@ -17,3 +17,8 @@ LX/1FKQ;|LIZJ
 Lcom/ss/android/ugc/aweme/emoji/common/emojipagev2/SystemBigGridAdapter;|onBindBasicViewHolder
 Lcom/ss/android/ugc/aweme/comment/adapter/SearchGifViewHolder;|*
 Lcom/ss/android/ugc/aweme/comment/viewmodel/GifEmojiViewModel;|*
+Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageAssem;|Kq
+Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageVM;|*
+LX/0N1G;|LJJJ
+Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;|*
+LX/0DqR;|LJIILL
