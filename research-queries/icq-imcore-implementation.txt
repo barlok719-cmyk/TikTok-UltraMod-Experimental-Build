@@ -1,0 +1,17 @@
+# Focused IM Core implementation lookup — no APK rescan
+LX/0Bey;
+LX/0BUf;
+LX/0YAv;
+LX/0YC0;
+LX/0YBY;
+TIKTOK_SOCIAL_IM
+getImCoreService
+IMCoreService
+SendMessageParams
+sendMessage
+send_message
+sendMessageParams
+IMCore
+MessageContent
+ContentWrapper
+Legacy
