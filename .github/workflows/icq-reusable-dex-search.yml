@@ -1,12 +1,11 @@
 name: ICQ Reusable DEX Search Database
-
 on:
   workflow_dispatch:
     inputs:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0Dbc;LX/0BcQ;LX/0Dcd;LX/0Bez;LX/0Dbb;LX/0YBJ;LX/0BcN;LX/0BZc;LX/0BZY;LX/0YBK;SendMessageAssem;SendMessageResponseBody;LJIILJJIL;LJFF;LJI;LIZ"
+        default: "LX/0YB5;LX/0Dbx;LX/0Dby;LX/0Dbz;LX/0BcQ;LX/0Dbc;LX/0YBJ;LX/0YBC;LX/0YBc;SendMessageResponseBody;LJIILJJIL;LJFF;LJI;LIZ"
         type: string
   push:
     branches:
@@ -14,11 +13,9 @@ on:
     paths:
       - ".github/workflows/icq-reusable-dex-search.yml"
       - "tools/icq/build_search_database.py"
-
 permissions:
   actions: read
   contents: read
-
 jobs:
   search:
     runs-on: ubuntu-latest
@@ -66,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/1E00;LX/0YtY;LX/0N4f;LX/0EpN;BaseContentParserKt;TextContent;MessageListSubmitListAbilityImpl;MessageListComponentFactoryImpl;TextReceivePowerCell;TextBigEmojiReceivePowerCell;TextTranslateReceiveCell;MarkdownReceiverPowerCell;LX/1E00;->LIZJ;LX/0YtY;->LIZ;BaseContentParserKt;->getOrParseJsonContent;getOrParseJsonContent;getRichTextInfos;getText;setText;TuxTextView' }}
-          FOCUS_CLASSES: 'LX/0Dbc;LX/0BcQ;LX/0Dcd;LX/0Bez;LX/0Dbb;LX/0YBJ;LX/0BcN;LX/0BZc;LX/0BZY;LX/0YBK'
+          TERMS: ${{ inputs.terms || 'LX/0YB5;LX/0Dbx;LX/0Dby;LX/0Dbz;LX/0BcQ;LX/0Dbc;LX/0YBJ;LX/0YBC;LX/0YBc;SendMessageResponseBody;LJIILJJIL;LJFF;LJI;LIZ' }}
+          FOCUS_CLASSES: 'LX/0Dbc;LX/0BcQ;LX/0Dcd;LX/0Bez;LX/0Dbb;LX/0YBJ;LX/0YB5;LX/0Dbx;LX/0Dby;LX/0Dbz;LX/0BcN;LX/0BZc;LX/0BZY;LX/0YBK'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
