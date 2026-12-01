@@ -53,24 +53,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$QUERY" ]; then
-            QUERY_FILE="$(python3 - <<'PY'
-import json, os
-with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
-    event = json.load(f)
-head = event.get("head_commit") or {}
-paths = head.get("added", []) + head.get("modified", [])
-candidates = [p for p in paths if p.startswith("research-queries/") and p.endswith(".txt") and p != "research-queries/icq-initial-sweep.txt"]
-print(candidates[0] if len(candidates) == 1 else "")
-PY
-)"
-            if [ -z "$QUERY_FILE" ]; then
-              echo "Expected exactly one changed research query file; refusing to run a fallback query." >&2
-              exit 1
-            fi
+            QUERY_FILE="research-queries/im-core-provider-implementors.txt"
+            test -s "$QUERY_FILE"
             QUERY="$(cat "$QUERY_FILE")"
             echo "Using query file: $QUERY_FILE"
             echo "Query terms:"
-            printf '%s\\n' "$QUERY"
+            printf '%s\n' "$QUERY"
           else
             echo "Using manually supplied query string"
           fi
