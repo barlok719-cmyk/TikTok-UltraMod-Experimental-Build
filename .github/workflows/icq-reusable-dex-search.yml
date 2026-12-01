@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0EsG;StickerTemplate;StickerTemplate.encode;ImageComponent;AttachmentComponent;StickerCardFallbackInfoComponent;BaseTemplate;LX/1FIV;LX/1FI5;LX/1E01;StickerTemplateDecoder;MessageTemplate;TemplateFactory;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent"
+        default: "LX/1FHB;LX/1FHC;LX/1FH9;LX/0YEX;LX/0EsG.LJIIZILJ;StickerTemplate;BaseTemplate;StickerTemplate.decode;ProtoAdapter.decode;BaseImage;LX/1EP1;StickerTemplateFactory;MessageTemplate;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate;Lcom/ss/android/ugc/aweme/im/message/template/card/BaseTemplate;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0EsG;StickerTemplate;StickerTemplate.encode;ImageComponent;AttachmentComponent;StickerCardFallbackInfoComponent;BaseTemplate;LX/1FIV;LX/1FI5;LX/1E01;StickerTemplateDecoder;MessageTemplate;TemplateFactory;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent' }}
-          FOCUS_CLASSES: 'LX/0EsG;LX/1FIV;LX/1FI5;LX/1E01;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/BaseTemplate;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;LX/0XAx'
+          TERMS: ${{ inputs.terms || 'LX/1FHB;LX/1FHC;LX/1FH9;LX/0YEX;LX/0EsG.LJIIZILJ;StickerTemplate;BaseTemplate;StickerTemplate.decode;ProtoAdapter.decode;BaseImage;LX/1EP1;StickerTemplateFactory;MessageTemplate;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate;Lcom/ss/android/ugc/aweme/im/message/template/card/BaseTemplate;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler' }}
+          FOCUS_CLASSES: 'LX/1FHB;LX/1FHC;LX/1FH9;LX/0YEX;LX/0EsG;LX/1FI5;LX/1FI6;LX/1EP1;LX/1EPJ;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate;Lcom/ss/android/ugc/aweme/im/message/template/card/BaseTemplate;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;LX/0XAx'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
