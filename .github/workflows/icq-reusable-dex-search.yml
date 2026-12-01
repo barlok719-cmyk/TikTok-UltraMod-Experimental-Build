@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0XTi;LX/0DoP;LX/0DzH;LX/0Y8m;LX/0Y8n;LX/0Y8o;LX/0XTh;LX/0Dcd;SendMessageRequestBody;send_message_body;upload;MediaURLStruct;StickerTemplate;Giphy;LX/0EAL"
+        default: "MediaMsgSendManager;IMediaMsgSendManager;MediaMsgSendManager$Service;DefaultStickerClickHandler;StickerTemplate;SendMessageTemplateTask;SendMediaRequest;MediaURLStruct;LX/0EsG;LX/0EFu;LX/1FU3;LX/0EAL;upload;uploaded id;getUploadState;setMediaUrlStruct;setUploadUri"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0XTi;LX/0DoP;LX/0DzH;LX/0Y8m;LX/0Y8n;LX/0Y8o;LX/0XTh;LX/0Dcd;SendMessageRequestBody;send_message_body;upload;MediaURLStruct;StickerTemplate;Giphy;LX/0EAL' }}
-          FOCUS_CLASSES: 'LX/0XTi;LX/0DoP;LX/0DzH;LX/0Y8m;LX/0Y8n;LX/0Y8o;LX/0XTh;LX/0Dcd;LX/0Y8l;LX/0Bzr;LX/0EAL;LX/0Dwm;LX/0XHK'
+          TERMS: ${{ inputs.terms || 'MediaMsgSendManager;IMediaMsgSendManager;MediaMsgSendManager$Service;DefaultStickerClickHandler;StickerTemplate;SendMessageTemplateTask;SendMediaRequest;MediaURLStruct;LX/0EsG;LX/0EFu;LX/1FU3;LX/0EAL;upload;uploaded id;getUploadState;setMediaUrlStruct;setUploadUri' }}
+          FOCUS_CLASSES: 'LX/0EsG;LX/0EFu;LX/1FU3;LX/0EAL;Lcom/ss/android/ugc/aweme/creation/sender/MediaMsgSendManager;Lcom/ss/android/ugc/aweme/creation/sender/IMediaMsgSendManager;Lcom/ss/android/ugc/aweme/creation/sender/MediaMsgSendManager$Service;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;Lcom/ss/android/ugc/aweme/im/message/template/service/SendMessageTemplateTask;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
