@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "MediaMsgSendManager;IMediaMsgSendManager;MediaMsgSendManager$Service;DefaultStickerClickHandler;StickerTemplate;SendMessageTemplateTask;SendMediaRequest;MediaURLStruct;LX/0EsG;LX/0EFu;LX/1FU3;LX/0EAL;upload;uploaded id;getUploadState;setMediaUrlStruct;setUploadUri"
+        default: "LX/0EsG;StickerTemplate;StickerTemplate.encode;ImageComponent;AttachmentComponent;StickerCardFallbackInfoComponent;BaseTemplate;LX/1FIV;LX/1FI5;LX/1E01;StickerTemplateDecoder;MessageTemplate;TemplateFactory;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'MediaMsgSendManager;IMediaMsgSendManager;MediaMsgSendManager$Service;DefaultStickerClickHandler;StickerTemplate;SendMessageTemplateTask;SendMediaRequest;MediaURLStruct;LX/0EsG;LX/0EFu;LX/1FU3;LX/0EAL;upload;uploaded id;getUploadState;setMediaUrlStruct;setUploadUri' }}
-          FOCUS_CLASSES: 'LX/0EsG;LX/0EFu;LX/1FU3;LX/0EAL;Lcom/ss/android/ugc/aweme/creation/sender/MediaMsgSendManager;Lcom/ss/android/ugc/aweme/creation/sender/IMediaMsgSendManager;Lcom/ss/android/ugc/aweme/creation/sender/MediaMsgSendManager$Service;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;Lcom/ss/android/ugc/aweme/im/message/template/service/SendMessageTemplateTask;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate'
+          TERMS: ${{ inputs.terms || 'LX/0EsG;StickerTemplate;StickerTemplate.encode;ImageComponent;AttachmentComponent;StickerCardFallbackInfoComponent;BaseTemplate;LX/1FIV;LX/1FI5;LX/1E01;StickerTemplateDecoder;MessageTemplate;TemplateFactory;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent' }}
+          FOCUS_CLASSES: 'LX/0EsG;LX/1FIV;LX/1FI5;LX/1E01;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/StickerCardFallbackInfoComponent;Lcom/ss/android/ugc/aweme/im/message/template/component/BaseTemplate;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;LX/0XAx'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
