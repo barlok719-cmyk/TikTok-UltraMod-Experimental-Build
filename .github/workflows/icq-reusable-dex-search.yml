@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0Yoc;LX/0NBy;LX/0NGp;LX/0NGn;LX/0NHB;LX/1FI4;LX/1EMv;LX/0YuF;LX/0Ypc;LX/0Yob;LX/0XAx;LX/0EsG;LX/1FHB;LX/1FH9;StickerTemplate;ImageComponent;StickerTemplateReceive;StickerMessageCell;SmartImageView;"
+        default: "LX/0Yoc;LX/0Yoa;LX/0Ypc;LX/0Mz2;LX/0Mr6;LX/0NGn;LX/0NGq;StoreStickerCardReusedUISlot;AnimatedImage;AnimatedDrawable;ImageRequest;DraweeController;setImageURI;setController;ImageLoader;Fresco;SmartImageView"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0Yoc;LX/0NBy;LX/0NGp;LX/0NGn;LX/0NHB;LX/1FI4;LX/1EMv;LX/0YuF;LX/0Ypc;LX/0Yob;LX/0XAx;LX/0EsG;LX/1FHB;LX/1FH9;StickerTemplate;ImageComponent;StickerTemplateReceive;StickerMessageCell;SmartImageView;' }}
-          FOCUS_CLASSES: 'LX/0Yoc;LX/0NBy;LX/0NGp;LX/0NGn;LX/0NHB;LX/1FI4;LX/1EMv;LX/0YuF;LX/0Ypc;LX/0Yob;LX/0XAx;LX/0EsG;LX/1FHB;LX/1FH9;Lcom/ss/android/ugc/aweme/im/message/template/card/StickerTemplate;Lcom/ss/android/ugc/aweme/im/message/template/component/ImageComponent;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/DefaultStickerClickHandler;Lcom/ss/android/ugc/aweme/im/messagelist/api/ability/MessageListStickerClickAbility'
+          TERMS: ${{ inputs.terms || 'LX/0Yoc;LX/0Yoa;LX/0Ypc;LX/0Mz2;LX/0Mr6;LX/0NGn;LX/0NGq;StoreStickerCardReusedUISlot;AnimatedImage;AnimatedDrawable;ImageRequest;DraweeController;setImageURI;setController;ImageLoader;Fresco;SmartImageView' }}
+          FOCUS_CLASSES: 'LX/0Yoc;LX/0Yoa;LX/0Ypc;LX/0Mz2;LX/0Mr6;LX/0NGn;LX/0NGq;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerCardReusedUISlot'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
