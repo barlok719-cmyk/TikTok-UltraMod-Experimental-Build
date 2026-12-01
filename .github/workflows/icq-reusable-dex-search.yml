@@ -6,7 +6,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "SendMessageAssem;SendMessageResponseBody;LX/0Bez;LX/0YBK;LX/0YBJ;LX/0Dbb;LX/0BcN;LX/0BZc;LX/0BZY;LJIILJJIL;LJIIJ;LJFF;LJI;LIZ;IM Core;ServiceProvider;Provider;MessageSend;sendMessage;sendMessageAssem"
+        default: "LX/0Dbc;LX/0BcQ;LX/0Dcd;LX/0Bez;LX/0Dbb;LX/0YBJ;LX/0BcN;LX/0BZc;LX/0BZY;LX/0YBK;SendMessageAssem;SendMessageResponseBody;LJIILJJIL;LJFF;LJI;LIZ"
         type: string
   push:
     branches:
@@ -67,7 +67,7 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
           TERMS: ${{ inputs.terms || 'LX/1E00;LX/0YtY;LX/0N4f;LX/0EpN;BaseContentParserKt;TextContent;MessageListSubmitListAbilityImpl;MessageListComponentFactoryImpl;TextReceivePowerCell;TextBigEmojiReceivePowerCell;TextTranslateReceiveCell;MarkdownReceiverPowerCell;LX/1E00;->LIZJ;LX/0YtY;->LIZ;BaseContentParserKt;->getOrParseJsonContent;getOrParseJsonContent;getRichTextInfos;getText;setText;TuxTextView' }}
-          FOCUS_CLASSES: 'LX/0Bez;LX/0YBK;LX/0YBJ;LX/0Dbb;LX/0BcN;LX/0BZc;LX/0BZY;SendMessageAssem;SendMessageResponseBody'
+          FOCUS_CLASSES: 'LX/0Dbc;LX/0BcQ;LX/0Dcd;LX/0Bez;LX/0Dbb;LX/0YBJ;LX/0BcN;LX/0BZc;LX/0BZY;LX/0YBK'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
