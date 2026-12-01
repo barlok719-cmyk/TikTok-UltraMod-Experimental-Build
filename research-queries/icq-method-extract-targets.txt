@@ -74,3 +74,9 @@ LX/0Bez;|LIZ,LJIILL
 LX/0YB3;|LIZ
 LX/0BZY;|LJIIIIZZ
 LX/0DnM;|LIZIZ
+# Next hop: send coroutine delegates to IM message manager interface
+LX/0YBJ;|*
+LX/0Bez;|LJIILJJIL,LIZ
+LX/0YBf;|LIZ,onEvent
+LX/0YBR;|*
+LX/0YB3;|LIZ
