@@ -86,3 +86,4 @@ jobs:
           path: ${{ runner.temp }}/search-results/
           if-no-files-found: error
           retention-days: 30
+# Trigger a fresh cached-Dex research run after updating the scan targets.
