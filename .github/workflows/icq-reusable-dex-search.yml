@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0YB5;LX/0Dbx;LX/0Dby;LX/0Dbz;LX/0BcQ;LX/0Dbc;LX/0YBJ;LX/0YBC;LX/0YBc;SendMessageResponseBody;LJIILJJIL;LJFF;LJI;LIZ"
+        default: "LX/0YAu;LX/0XWB;LX/0Dwm;LX/0YB4;LX/0YBG;LX/0YBP;LX/0Bzr;LX/0BcT;LX/0YAw;LX/0YAx;LX/0YCB;SendMessageResponseBody;LJI;LIZJ;LIZLLL"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0YB5;LX/0Dbx;LX/0Dby;LX/0Dbz;LX/0BcQ;LX/0Dbc;LX/0YBJ;LX/0YBC;LX/0YBc;SendMessageResponseBody;LJIILJJIL;LJFF;LJI;LIZ' }}
-          FOCUS_CLASSES: 'LX/0Dbc;LX/0BcQ;LX/0Dcd;LX/0Bez;LX/0Dbb;LX/0YBJ;LX/0YB5;LX/0Dbx;LX/0Dby;LX/0Dbz;LX/0BcN;LX/0BZc;LX/0BZY;LX/0YBK'
+          TERMS: ${{ inputs.terms || 'LX/0YAu;LX/0XWB;LX/0Dwm;LX/0YB4;LX/0YBG;LX/0YBP;LX/0Bzr;LX/0BcT;LX/0YAw;LX/0YAx;LX/0YCB;SendMessageResponseBody;LJI;LIZJ;LIZLLL' }}
+          FOCUS_CLASSES: 'LX/0YAu;LX/0XWB;LX/0Dwm;LX/0YB4;LX/0YBG;LX/0YBP;LX/0Bzr;LX/0BcT;LX/0YAw;LX/0YAx;LX/0YCB;LX/0YB5;LX/0Dbc;LX/0BcQ'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
