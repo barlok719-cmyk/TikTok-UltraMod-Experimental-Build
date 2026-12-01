@@ -80,3 +80,10 @@ LX/0Bez;|LJIILJJIL,LIZ
 LX/0YBf;|LIZ,onEvent
 LX/0YBR;|*
 LX/0YB3;|LIZ
+# Resolve domain service provider behind LX/0YBJ send manager interface
+LX/0Dbb;|*
+LX/0BcN;|*
+LX/0BZc;|*
+LX/0BZY;|*
+LX/0YBJ;|*
+LX/0YB3;|*
