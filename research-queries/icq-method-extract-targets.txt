@@ -67,3 +67,10 @@ LX/0YBR;|*
 LX/0BZY;|*
 LX/0BZZ;|*
 LX/0Bey;|LJIIJ
+# Exact single-message coroutine and helper methods (verified constructor call sites)
+LX/0YBK;|*
+LX/0YBC;|*
+LX/0Bez;|LIZ,LJIILL
+LX/0YB3;|LIZ
+LX/0BZY;|LJIIIIZZ
+LX/0DnM;|LIZIZ
