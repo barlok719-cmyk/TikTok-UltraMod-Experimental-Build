@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "SuggestedEmojiAssem;LX/0kPW;LX/0kPY;LX/0kLa;LX/0Hfm;LX/0DqR;Emoji;animate_url;sticker_type;sticker_id;GifContent;GiphyInfo;IMGiphyInfo;giphy;tenor"
+        default: "ChatroomEmojiPanelAssem;BaseEmojiPanelAssem;SuggestedEmojiViewModel;IMStickerInputPanelService;getImStickerInputPanelService;LX/0NKm;SystemSmallEmojiPageCellV2;Emoji;StickerItem;SetSticker;StickerResourceManager;repository;fetch;request;api;category;tab;page"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'SuggestedEmojiAssem;LX/0kPW;LX/0kPY;LX/0kLa;LX/0Hfm;LX/0DqR;Emoji;animate_url;sticker_type;sticker_id;GifContent;GiphyInfo;IMGiphyInfo;giphy;tenor' }}
-          FOCUS_CLASSES: 'Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/suggestedemoji/SuggestedEmojiAssem;LX/0kPW;LX/0kPY;LX/0kLa;LX/0Hfm;LX/0DqR;LX/0kN2;LX/0kQe;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/common/model/IMGiphyInfo;Lcom/ss/android/ugc/aweme/im/common/model/StickerItem'
+          TERMS: ${{ inputs.terms || 'ChatroomEmojiPanelAssem;BaseEmojiPanelAssem;SuggestedEmojiViewModel;IMStickerInputPanelService;getImStickerInputPanelService;LX/0NKm;SystemSmallEmojiPageCellV2;Emoji;StickerItem;SetSticker;StickerResourceManager;repository;fetch;request;api;category;tab;page' }}
+          FOCUS_CLASSES: 'Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/panel/ChatroomEmojiPanelAssem;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/panel/BaseEmojiPanelAssem;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/suggestedemoji/SuggestedEmojiViewModel;Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;Lcom/ss/android/ugc/aweme/im/sticker/impl/panel/ui/adapter/powercells/SystemSmallEmojiPageCellV2;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;LX/0NKm;LX/0DqR;'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
@@ -86,4 +86,4 @@ jobs:
           path: ${{ runner.temp }}/search-results/
           if-no-files-found: error
           retention-days: 30
-# Focus: DM suggested-smiley panel, its adapter/click callback, and the data source feeding Emoji/Giphy items.
+# Focus: full DM emoji/sticker picker, panel page adapters, service interface and data-source callers. Suggested row is only a secondary trace.
