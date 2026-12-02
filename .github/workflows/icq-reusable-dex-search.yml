@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0Cek;LX/0BUf;LX/0BPN;LJIIJJI;TIKTOK_SOCIAL_IM;FeatureAttachmentContent;FeatureAttachmentData;PersistentExtraData;AttachmentTypeComponent;GifContent;SendMessageAssem;LX/0YEG;LX/0YVG;LX/0Bey;LX/0YAv;LX/0kN2;LX/0kQe;LX/0Bvb;serialize;toJson;attachment;image_id;package_id;image_type;url"
+        default: "LX/0Cel;LX/0DVI;LJIIJJI;GifContent;FeatureAttachmentContent;featureAttachment;attachmentContent;FeatureAttachmentData;AttachmentTypeComponent;ATTACHMENT_TYPE_DEFAULT;image_id;package_id;image_type;url;SendMessageAssem;LX/0YEG;LX/0Bey;LX/0YAv;LX/0kN2;LX/0kQe"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0Cek;LX/0BUf;LX/0BPN;LJIIJJI;TIKTOK_SOCIAL_IM;FeatureAttachmentContent;FeatureAttachmentData;PersistentExtraData;AttachmentTypeComponent;GifContent;SendMessageAssem;LX/0YEG;LX/0YVG;LX/0Bey;LX/0YAv;LX/0kN2;LX/0kQe;LX/0Bvb;sendMessage;send_message;imageId;packageId;animateUrl;animateType;resourcesId;attachment;serialize;toJson;Gson' }}
-          FOCUS_CLASSES: 'LX/0Cek;LX/0BUf;LX/0BPN;LX/0YEG;LX/0YC0;LX/0YAv;LX/0YVG;LX/0Bey;LX/0YBZ;LX/0kN2;LX/0kQe;LX/0kQc;LX/0Bvb;Lcom/ss/android/ugc/aweme/im/message/content/GifContent;Lcom/ss/android/ugc/aweme/im/message/content/BaseContent;Lcom/ss/android/ugc/aweme/im/message/content/FeatureAttachmentContent;Lcom/ss/android/ugc/aweme/im/message/persistentext/adapter/FeatureAttachmentData;Lcom/ss/android/ugc/aweme/im/message/persistentext/adapter/PersistentExtraData;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentTypeComponent;Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageAssem;LX/0YAu;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh'
+          TERMS: ${{ inputs.terms || 'LX/0Cel;LX/0DVI;LX/0Cek;LX/0BUf;LJIIJJI;GifContent;FeatureAttachmentContent;featureAttachment;attachmentContent;FeatureAttachmentData;AttachmentTypeComponent;ATTACHMENT_TYPE_DEFAULT;SendMessageAssem;LX/0YEG;LX/0Bey;LX/0YAv;LX/0kN2;LX/0kQe;imageId;packageId;animateUrl;animateType;resourcesId;attachment' }}
+          FOCUS_CLASSES: 'LX/0Cel;LX/0DVI;LX/0Cek;LX/0BUf;LX/0BPN;LX/0YEG;LX/0YC0;LX/0YAv;LX/0YVG;LX/0Bey;LX/0YBZ;LX/0kN2;LX/0kQe;LX/0kQc;LX/0Bvb;Lcom/ss/android/ugc/aweme/im/message/content/GifContent;Lcom/ss/android/ugc/aweme/im/message/content/BaseContent;Lcom/ss/android/ugc/aweme/im/message/content/FeatureAttachmentContent;Lcom/ss/android/ugc/aweme/im/message/persistentext/adapter/FeatureAttachmentData;Lcom/ss/android/ugc/aweme/im/message/persistentext/adapter/PersistentExtraData;Lcom/ss/android/ugc/aweme/im/message/template/component/AttachmentTypeComponent;Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageAssem;LX/0YAu;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
@@ -86,4 +86,4 @@ jobs:
           path: ${{ runner.temp }}/search-results/
           if-no-files-found: error
           retention-days: 30
-# Focus next pass on social-IM message-type mapping and native GIF attachment construction.
+# Focus next pass on complete GifContent type mapper and actual composer attachment source.
