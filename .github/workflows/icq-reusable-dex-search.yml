@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0Yoc;LX/0Yoa;LX/0Ypc;LX/0Mz2;LX/0Mr6;LX/0NGn;LX/0NGq;StoreStickerCardReusedUISlot;AnimatedImage;AnimatedDrawable;ImageRequest;DraweeController;setImageURI;setController;ImageLoader;Fresco;SmartImageView"
+        default: "LX/0N1I;LX/1Eph;LX/0N1L;LX/0NGm;LX/0N1H;LX/11EV;LX/05AV;LX/05AT;LX/0A5a;LX/1FGh;LX/1F8v;LX/1EvK;LX/1EvJ;AnimatedDrawable2;AnimatedImage;ImageRequestBuilder;DecodeOptions;ImageDecoder;GifDrawable;LightInteractionCommonResource;LJJJJJL;LJJIJIIJI;Animatable"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0Yoc;LX/0Yoa;LX/0Ypc;LX/0Mz2;LX/0Mr6;LX/0NGn;LX/0NGq;StoreStickerCardReusedUISlot;AnimatedImage;AnimatedDrawable;ImageRequest;DraweeController;setImageURI;setController;ImageLoader;Fresco;SmartImageView' }}
-          FOCUS_CLASSES: 'LX/0Yoc;LX/0Yoa;LX/0Ypc;LX/0Mz2;LX/0Mr6;LX/0NGn;LX/0NGq;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerCardReusedUISlot'
+          TERMS: ${{ inputs.terms || 'LX/0N1I;LX/1Eph;LX/0N1L;LX/0NGm;LX/0N1H;LX/11EV;LX/05AV;LX/05AT;LX/0A5a;LX/1FGh;LX/1F8v;LX/1EvK;LX/1EvJ;AnimatedDrawable2;AnimatedImage;ImageRequestBuilder;DecodeOptions;ImageDecoder;GifDrawable;LightInteractionCommonResource;LJJJJJL;LJJIJIIJI;Animatable' }}
+          FOCUS_CLASSES: 'LX/0N1I;LX/1Eph;LX/0N1L;LX/0NGm;LX/0N1H;LX/11EV;LX/05AV;LX/05AT;LX/0A5a;LX/1FGh;LX/1F8v;LX/1EvK;LX/1EvJ;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerCardReusedUISlot'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
