@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/1EUh;LJIIIIZZ;getImStickerMessageService;LX/0Myx;AnimatedMessageConsumer;GifContent;sendGif;SendGif;gif;webp;UrlModel;ImageRequest;ImageDecoder;AnimatedDrawable2;LX/1Eph"
+        default: "LX/0kQe;Emoji;getAnimateUrl;getAnimateType;getResourcesId;GifContent;setImageId;setPackageId;contentType;content_type;sendMessage;send_message;BaseContentParser;toJson;serialize;JsonAdapter;imageId;packageId;imageType;version;LX/0YAu;LX/0Y8l;LX/0XTi;LX/0XHK;LX/0XTh"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/1EUh;LJIIIIZZ;getImStickerMessageService;LX/0Myx;AnimatedMessageConsumer;GifContent;sendGif;SendGif;gif;webp;UrlModel;ImageRequest;ImageDecoder;AnimatedDrawable2;LX/1Eph' }}
-          FOCUS_CLASSES: 'LX/1EUh;LX/1EU4;LX/1EU5;LX/1EU6;LX/1EU0;LX/1EU1;LX/1EU2;LX/1EU3;LX/1EU7;LX/1EU8;LX/1EU9;LX/1EUA;LX/1EUB;LX/1EUC;LX/1EUD;LX/1EUE;LX/1EUJ;LX/1EUK;LX/1EUL;LX/1EUM;LX/1EUN;LX/1EUO;LX/1EUP;LX/1EUQ;LX/1EUR;LX/1EUS;LX/1EUT;LX/1EUU;LX/1EUV;LX/1EUW;LX/1EUZ;LX/1EUa;LX/1EUb;LX/1EUc;LX/1EUd;LX/1EUe;LX/1EUf;LX/1EUg;LX/1EUi;LX/1EUj;LX/1EUk;LX/1EUl;LX/1EUm;LX/1EUn;LX/1EUo;LX/1EUp;LX/1EUv;LX/1EUw;LX/1EUx;LX/1EUq;LX/1EUr;LX/1EUs;LX/1EUt;LX/1EUu;LX/1EUy;LX/1EUF;LX/1EUG;LX/1EUH;LX/1EUI;LX/1EUX;LX/1EUY;LX/1EUz;LX/0Myx;LX/0Mwv;LX/05Sx;LX/0Yxw;LX/1Eph;LX/0N1I;LX/0NGm;LX/0N1L;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/StoreStickerCardReusedUISlot'
+          TERMS: ${{ inputs.terms || 'LX/0kQe;Emoji;getAnimateUrl;getAnimateType;getResourcesId;GifContent;setImageId;setPackageId;contentType;content_type;sendMessage;send_message;BaseContentParser;toJson;serialize;JsonAdapter;imageId;packageId;imageType;version;LX/0YAu;LX/0Y8l;LX/0XTi;LX/0XHK;LX/0XTh' }}
+          FOCUS_CLASSES: 'LX/0kQe;LX/0kQc;LX/0YpJ;LX/0YpH;LX/0YpI;LX/0Muu;LX/0N1M;LX/0N1I;LX/0YAu;LX/0YAv;LX/0YB5;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh;LX/0Bez;LX/0Dcd;LX/0Dwm;Lcom/ss/android/ugc/aweme/im/message/content/GifContent;Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/GifCardReusedUISlot;LX/0Myx;LX/1Eph;LX/1EUg;LX/1EUf'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
