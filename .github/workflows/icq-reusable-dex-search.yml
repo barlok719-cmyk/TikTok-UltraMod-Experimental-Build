@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0YSJ;FeatureAttachmentContent;SendMessageAssem.Eq;SendMessageAssem;LX/0kQe;Emoji;animateUrl;resourcesId;animateType;imageId;packageId;download;upload;sticker_id;GifContent"
+        default: "LX/0DqR;LX/0kQd;LX/0kNU;LX/0kPW;LX/0DSt;StickerResourceManager;Emoji;animate_url;origin_package_id;sticker_type;sticker_id;animateUrl;resourcesId;repository;fetch;request;api"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0YSJ;FeatureAttachmentContent;SendMessageAssem.Eq;SendMessageAssem;LX/0kQe;Emoji;animateUrl;resourcesId;animateType;imageId;packageId;download;upload;sticker_id;GifContent' }}
-          FOCUS_CLASSES: 'LX/0YSJ;LX/0kQe;LX/0kN2;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/message/content/GifContent;Lcom/ss/android/ugc/aweme/im/message/content/FeatureAttachmentContent;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageAssem;LX/0YSJ'
+          TERMS: ${{ inputs.terms || 'LX/0DqR;LX/0kQd;LX/0kNU;LX/0kPW;LX/0DSt;StickerResourceManager;Emoji;animate_url;origin_package_id;sticker_type;sticker_id;animateUrl;resourcesId;repository;fetch;request;api' }}
+          FOCUS_CLASSES: 'LX/0DqR;LX/0kQd;LX/0kNU;LX/0kPW;LX/0DSt;Lcom/ss/android/ugc/aweme/emoji/common/systembigemoji/StickerResourceManager;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/sticker/impl/panel/ui/adapter/powercells/SystemSmallEmojiPageCellV2;LX/0kN2;LX/0kQe'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
@@ -86,4 +86,4 @@ jobs:
           path: ${{ runner.temp }}/search-results/
           if-no-files-found: error
           retention-days: 30
-# Focus next pass on composer attachment state and native Emoji catalogue metadata.
+# Next: trace native Emoji catalogue producers and data/API source.
