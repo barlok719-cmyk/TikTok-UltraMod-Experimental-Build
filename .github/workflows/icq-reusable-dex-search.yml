@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "LX/0kQe;Emoji;getAnimateUrl;getAnimateType;getResourcesId;GifContent;setImageId;setPackageId;contentType;content_type;sendMessage;send_message;BaseContentParser;toJson;serialize;JsonAdapter;imageId;packageId;imageType;version;LX/0YAu;LX/0Y8l;LX/0XTi;LX/0XHK;LX/0XTh"
+        default: "LX/0kQe;Emoji;GifContent;SendMessageAssem;sendMessage;send_message;imageId;packageId;animateUrl;animateType;resourcesId;contentType;content_type;BaseContentParser;serialize;toJson;Gson;JsonAdapter;LX/0YAu;LX/0YAv;LX/0YB5;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'LX/0kQe;Emoji;getAnimateUrl;getAnimateType;getResourcesId;GifContent;setImageId;setPackageId;contentType;content_type;sendMessage;send_message;BaseContentParser;toJson;serialize;JsonAdapter;imageId;packageId;imageType;version;LX/0YAu;LX/0Y8l;LX/0XTi;LX/0XHK;LX/0XTh' }}
-          FOCUS_CLASSES: 'LX/0kQe;LX/0kQc;LX/0YpJ;LX/0YpH;LX/0YpI;LX/0Muu;LX/0N1M;LX/0N1I;LX/0YAu;LX/0YAv;LX/0YB5;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh;LX/0Bez;LX/0Dcd;LX/0Dwm;Lcom/ss/android/ugc/aweme/im/message/content/GifContent;Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/gif/GifCardReusedUISlot;LX/0Myx;LX/1Eph;LX/1EUg;LX/1EUf'
+          TERMS: ${{ inputs.terms || 'LX/0kQe;Emoji;GifContent;SendMessageAssem;sendMessage;send_message;imageId;packageId;animateUrl;animateType;resourcesId;contentType;content_type;BaseContentParser;serialize;toJson;Gson;JsonAdapter;LX/0YAu;LX/0YAv;LX/0YB5;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh' }}
+          FOCUS_CLASSES: 'Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/sendmsg/SendMessageAssem;Lcom/ss/android/ugc/aweme/im/message/content/GifContent;Lcom/ss/android/ugc/aweme/im/message/content/adapter/BaseContentParserKt;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;LX/0kQe;LX/0kQc;LX/0YpJ;LX/0YpH;LX/0YpI;LX/0YAu;LX/0YAv;LX/0YB5;LX/0Y8l;LX/0Y8o;LX/0XTi;LX/0XHK;LX/0XTh;LX/0Bez;LX/0Dcd;LX/0Dwm;LX/0Myx;LX/1Eph'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
@@ -86,4 +86,4 @@ jobs:
           path: ${{ runner.temp }}/search-results/
           if-no-files-found: error
           retention-days: 30
-# Trigger a fresh cached-Dex research run after updating the scan targets.
+# Focus next pass on the real DM GifContent sender and its parser/serializer.
