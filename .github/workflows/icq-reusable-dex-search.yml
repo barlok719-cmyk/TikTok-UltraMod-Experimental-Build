@@ -5,7 +5,7 @@ on:
       terms:
         description: "Search terms separated by semicolons"
         required: true
-        default: "ChatroomEmojiPanelAssem;BaseEmojiPanelAssem;SuggestedEmojiViewModel;IMStickerInputPanelService;getImStickerInputPanelService;LX/0NKm;SystemSmallEmojiPageCellV2;Emoji;StickerItem;SetSticker;StickerResourceManager;repository;fetch;request;api;category;tab;page"
+        default: "BasicStickerPanelAssem;StickerPanelAssemViewModel;LX/0NKQ;ImSysEmojiModel;SystemSmallEmojiCell;SmallEmojiSectionTitleCell;BasicIMStickerImpl;IMStickerApi;getImStickerInputPanelService;LX/0NKm;Emoji;GifContent;StickerItem;SetSticker;repository;fetch;request;api;category;tab;page"
         type: string
   push:
     branches:
@@ -63,8 +63,8 @@ jobs:
       - name: Build or reuse decoded DEX database and search
         env:
           JAVA_TOOL_OPTIONS: "-Xms512m -Xmx6g -XX:+UseG1GC -XX:+ExitOnOutOfMemoryError"
-          TERMS: ${{ inputs.terms || 'ChatroomEmojiPanelAssem;BaseEmojiPanelAssem;SuggestedEmojiViewModel;IMStickerInputPanelService;getImStickerInputPanelService;LX/0NKm;SystemSmallEmojiPageCellV2;Emoji;StickerItem;SetSticker;StickerResourceManager;repository;fetch;request;api;category;tab;page' }}
-          FOCUS_CLASSES: 'Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/panel/ChatroomEmojiPanelAssem;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/panel/BaseEmojiPanelAssem;Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/base/assems/input/suggestedemoji/SuggestedEmojiViewModel;Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;Lcom/ss/android/ugc/aweme/im/sticker/impl/panel/ui/adapter/powercells/SystemSmallEmojiPageCellV2;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;LX/0NKm;LX/0DqR;'
+          TERMS: ${{ inputs.terms || 'BasicStickerPanelAssem;StickerPanelAssemViewModel;LX/0NKQ;ImSysEmojiModel;SystemSmallEmojiCell;SmallEmojiSectionTitleCell;BasicIMStickerImpl;IMStickerApi;getImStickerInputPanelService;LX/0NKm;Emoji;GifContent;StickerItem;SetSticker;repository;fetch;request;api;category;tab;page' }}
+          FOCUS_CLASSES: 'Lcom/ss/android/ugc/aweme/im/sticker/basic/panel/BasicStickerPanelAssem;Lcom/ss/android/ugc/aweme/viewmodel/StickerPanelAssemViewModel;LX/0NKQ;Lcom/ss/android/ugc/aweme/emoji/common/sysemoji/ImSysEmojiModel;Lcom/ss/android/ugc/aweme/im/sticker/impl/panel/ui/adapter/poweritems/SystemSmallEmojiCell;Lcom/ss/android/ugc/aweme/im/sticker/impl/panel/ui/adapter/poweritems/SmallEmojiSectionTitleCell;Lcom/ss/android/ugc/aweme/im/sticker/basic/provider/BasicIMStickerImpl;Lcom/ss/android/ugc/aweme/im/sticker/api/IMStickerApi;Lcom/ss/android/ugc/aweme/emoji/model/Emoji;Lcom/ss/android/ugc/aweme/im/common/model/StickerItem;LX/0NKm;LX/0DqR;'
         run: |
           set -euo pipefail
           if [ -n "$(find "$RUNNER_TEMP/icq-smali-db" -name .complete -print -quit 2>/dev/null || true)" ]; then
