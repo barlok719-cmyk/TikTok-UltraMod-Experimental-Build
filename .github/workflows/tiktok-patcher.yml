@@ -7,6 +7,7 @@ on:
       - ultramod/experimental-full-build
     paths:
       - .github/workflows/tiktok-patcher.yml
+      - "revanced-patches/**"
   schedule:
     - cron: "0 0 */14 * *" # Run every 14 days
   workflow_dispatch: # Allow manual trigger
@@ -29,9 +30,9 @@ on:
           - auto
           - manual
       tiktok_version:
-        description: "Exact TikTok version for manual mode (example: 47.9.3)"
+        description: "Exact TikTok version for manual mode (example: 48.1.2)"
         required: false
-        default: "47.9.3"
+        default: "48.1.2"
         type: string
       accent_preset:
         description: "Main TikTok accent color preset"
@@ -65,7 +66,7 @@ jobs:
     env:
       BUILD_VARIANT: ${{ github.event.inputs.variant || 'original' }}
       VERSION_MODE: ${{ github.event.inputs.version_mode || 'manual' }}
-      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '47.9.3' }}
+      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.1.2' }}
       ACCENT_PRESET: ${{ github.event.inputs.accent_preset || 'original' }}
       CUSTOM_ACCENT_HEX: ${{ github.event.inputs.accent_hex || '' }}
 
@@ -797,6 +798,7 @@ jobs:
 
       - name: Upload patch report
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: tiktok-patch-report
@@ -811,6 +813,7 @@ jobs:
 
       - name: Upload resource analysis
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: tiktok-resource-analysis
@@ -823,6 +826,7 @@ jobs:
           compression-level: 0
       - name: Upload DEX fingerprint analysis
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: tiktok-dex-fingerprint-analysis
@@ -882,6 +886,7 @@ jobs:
 
       - name: Upload prototype APK
         if: github.ref != 'refs/heads/main'
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: tiktok-ultramod-apk
@@ -893,6 +898,7 @@ jobs:
 
       - name: Upload prototype color analysis
         if: github.ref != 'refs/heads/main'
+        continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
           name: tiktok-ultramod-color-analysis
@@ -904,7 +910,7 @@ jobs:
           compression-level: 0
 
       - name: Create GitHub Release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ultramod/experimental-full-build'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -915,16 +921,16 @@ jobs:
             echo "Automated build of tiktok-rv."
             echo
 
-            if [ -f tiktok-rv-original.apk ]; then
+            if [ -f "Tik-Tok UltraMod 1.1.apk" ]; then
               ORIGINAL_VERSION=$($AAPT dump badging raw-base-original.apk | grep -oP "versionName='\K[^']+")
               echo "- original: com.zhiliaoapp.musically v${ORIGINAL_VERSION}"
-              ASSETS+=(tiktok-rv-original.apk)
+              ASSETS+=("Tik-Tok UltraMod 1.1.apk")
             fi
 
-            if [ -f tiktok-rv-asia.apk ]; then
+            if [ -f "Tik-Tok UltraMod 1.1 (Asia).apk" ]; then
               ASIA_VERSION=$($AAPT dump badging raw-base-asia.apk | grep -oP "versionName='\K[^']+")
               echo "- asia: com.ss.android.ugc.trill v${ASIA_VERSION}"
-              ASSETS+=(tiktok-rv-asia.apk)
+              ASSETS+=("Tik-Tok UltraMod 1.1 (Asia).apk")
             fi
 
             for VARIANT in original asia; do
@@ -936,10 +942,20 @@ jobs:
             done
           } > release-notes.md
 
-          TAG="v$(date +'%Y.%m.%d')"
-          # Delete existing release with same tag if it exists (idempotent re-runs)
-          gh release delete "$TAG" --yes 2>/dev/null || true
-          git push origin --delete "$TAG" 2>/dev/null || true
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            TAG="v$(date +'%Y.%m.%d')"
+            # Preserve the existing main-branch release behavior.
+            gh release delete "$TAG" --yes 2>/dev/null || true
+            git push origin --delete "$TAG" 2>/dev/null || true
+            RELEASE_TITLE="tiktok-rv $TAG"
+          else
+            TAG="ultramod-48.1.2-${GITHUB_SHA:0:7}"
+            RELEASE_TITLE="Tik-Tok UltraMod 1.1 — TikTok 48.1.2 (${GITHUB_SHA:0:7})"
+          fi
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "::error::No signed APKs are available for release."
+            exit 1
+          fi
           gh release create "$TAG" "${ASSETS[@]}" \
-            --title "tiktok-rv $TAG" \
+            --title "$RELEASE_TITLE" \
             --notes-file release-notes.md
