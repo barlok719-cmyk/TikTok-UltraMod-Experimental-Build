@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - ultramod/experimental-full-build
+      - ultramod/ui-experiments
     paths:
       - .github/workflows/tiktok-patcher.yml
       - "revanced-patches/**"
@@ -649,6 +650,16 @@ jobs:
             FULL_AUDIT="color-audit-full-${VARIANT}.txt"
             COMPACT_AUDIT="color-audit-${VARIANT}.txt"
             if "$AAPT" dump resources "$RAW_MERGED" > "$FULL_AUDIT"; then
+              if [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] && [ "$VARIANT" = "original" ]; then
+                echo "Checking feed action resource IDs against the actual TikTok APK..."
+                for ID in lkv ifn gf_ gfb gfa ex0 er0 eqz ie6 id5 id4 wjj wfq wfp pss; do
+                  if ! grep -Fq "com.zhiliaoapp.musically:id/${ID}:" "$FULL_AUDIT"; then
+                    echo "::error::Feed action resource ID is missing from this APK: ${ID}"
+                    exit 1
+                  fi
+                done
+                echo "All feed action resource IDs are present."
+              fi
               grep -iE -B 2 -A 2 'color|#[0-9a-f]{6,8}' "$FULL_AUDIT" \
                 | sed -E 's/[[:space:]]+/ /g' > "$COMPACT_AUDIT" || true
               {
@@ -698,6 +709,11 @@ jobs:
             # fingerprint mismatch fatal so an unsupported upstream version is never shipped.
             PROFILE_BACKGROUND_ARGS=()
             REQUIRED_PATCH_PATTERN='Settings|BytecodePatch@.*'
+            FEED_ACTION_ARGS=()
+            if [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] && [ "$VARIANT" = "original" ]; then
+              FEED_ACTION_ARGS=(-e "Feed action visibility")
+              REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Feed action visibility"
+            fi
             if [ "$VARIANT" = "original" ]; then
               PROFILE_BACKGROUND_ARGS=(-e "Profile background")
               REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Profile background"
@@ -711,6 +727,7 @@ jobs:
               --exclusive \
               -e "Settings" \
               -e "Feed filter" \
+              "${FEED_ACTION_ARGS[@]}" \
               -e "Downloads" \
               -e "SIM spoof" \
               -e "Remember clear display" \

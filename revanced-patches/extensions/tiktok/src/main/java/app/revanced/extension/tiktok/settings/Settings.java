@@ -15,6 +15,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_SHOP = new BooleanSetting("hide_shop", FALSE, true);
     public static final BooleanSetting HIDE_STORY = new BooleanSetting("hide_story", FALSE, true);
     public static final BooleanSetting HIDE_IMAGE = new BooleanSetting("hide_image", FALSE, true);
+
+    // Individual controls in the feed's right-hand action rail.
+    public static final BooleanSetting HIDE_FEED_LIKES = new BooleanSetting("hide_feed_likes", FALSE);
+    public static final BooleanSetting HIDE_FEED_COMMENTS = new BooleanSetting("hide_feed_comments", FALSE);
+    public static final BooleanSetting HIDE_FEED_FAVORITES = new BooleanSetting("hide_feed_favorites", FALSE);
+    public static final BooleanSetting HIDE_FEED_SHARE = new BooleanSetting("hide_feed_share", FALSE);
+    public static final BooleanSetting HIDE_FEED_AVATAR = new BooleanSetting("hide_feed_avatar", FALSE);
+    public static final BooleanSetting HIDE_FEED_MUSIC = new BooleanSetting("hide_feed_music", FALSE);
     public static final StringSetting DOWNLOAD_PATH = new StringSetting("down_path", "Pictures/TikTok");
     public static final BooleanSetting DOWNLOAD_WATERMARK = new BooleanSetting("down_watermark", TRUE);
     public static final BooleanSetting CLEAR_DISPLAY = new BooleanSetting("clear_display", FALSE);

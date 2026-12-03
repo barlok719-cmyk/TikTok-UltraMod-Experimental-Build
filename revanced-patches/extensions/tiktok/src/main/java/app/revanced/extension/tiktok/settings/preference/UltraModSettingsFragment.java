@@ -35,6 +35,7 @@ import app.revanced.extension.shared.settings.BaseSettings;
 import app.revanced.extension.shared.settings.BooleanSetting;
 import app.revanced.extension.shared.settings.Setting;
 import app.revanced.extension.shared.settings.StringSetting;
+import app.revanced.extension.tiktok.feed.FeedActionVisibility;
 import app.revanced.extension.tiktok.settings.Settings;
 import app.revanced.extension.tiktok.settings.SettingsStatus;
 
@@ -278,6 +279,15 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать прямые эфиры", "Не показывать прямые эфиры в ленте.", Settings.HIDE_LIVE);
             addToggle("Скрывать истории", "Не показывать истории в ленте.", Settings.HIDE_STORY);
             addToggle("Скрывать публикации с фото", "Не показывать публикации с изображениями.", Settings.HIDE_IMAGE);
+
+            addSectionLabel("КНОПКИ ПОВЕРХ ВИДЕО");
+            addToggle("Скрывать лайки", "Убирать кнопку лайка и её счётчик.", Settings.HIDE_FEED_LIKES, FeedActionVisibility::refresh);
+            addToggle("Скрывать комментарии", "Убирать кнопку комментариев и её счётчик.", Settings.HIDE_FEED_COMMENTS, FeedActionVisibility::refresh);
+            addToggle("Скрывать избранное", "Убирать кнопку добавления в избранное и её счётчик.", Settings.HIDE_FEED_FAVORITES, FeedActionVisibility::refresh);
+            addToggle("Скрывать «Поделиться»", "Убирать кнопку отправки и её счётчик.", Settings.HIDE_FEED_SHARE, FeedActionVisibility::refresh);
+            addToggle("Скрывать аватар автора", "Убирать аватар из правой панели видео.", Settings.HIDE_FEED_AVATAR, FeedActionVisibility::refresh);
+            addToggle("Скрывать музыкальный диск", "Убирать вращающийся диск звука.", Settings.HIDE_FEED_MUSIC, FeedActionVisibility::refresh);
+            addInfo("Эти переключатели скрывают элементы только в основной ленте. Перемещение кнопок будет отдельным этапом.");
         } else if ("downloads".equals(page)) {
             addSectionLabel("СОХРАНЕНИЕ");
             addActionRow("Папка загрузок", currentDownloadPath(), "Выбрать расположение и имя подпапки", this::showDownloadPathDialog);
@@ -303,6 +313,10 @@ public class UltraModSettingsFragment extends Fragment {
     }
 
     private void addToggle(String title, String summary, BooleanSetting setting) {
+        addToggle(title, summary, setting, null);
+    }
+
+    private void addToggle(String title, String summary, BooleanSetting setting, Runnable afterChange) {
         LinearLayout row = panel();
         LinearLayout texts = new LinearLayout(getActivity());
         texts.setOrientation(LinearLayout.VERTICAL);
@@ -331,6 +345,7 @@ public class UltraModSettingsFragment extends Fragment {
         row.addView(toggle, switchParams);
         toggle.setOnCheckedChangeListener((button, checked) -> {
             setting.save(checked);
+            if (afterChange != null) afterChange.run();
             if (setting.rebootApp) {
                 showRestartPrompt();
             }
