@@ -39,6 +39,10 @@ public final class FeedActionVisibility {
 
     private static WeakReference<Activity> activeActivity = new WeakReference<>(null);
     private static String lastDiagnostic = "";
+    private static volatile boolean installed;
+    private static volatile int lastTargetCount;
+    private static volatile int lastHiddenCount;
+    private static volatile int lastResolvedCount;
 
     private FeedActionVisibility() {
     }
@@ -70,8 +74,17 @@ public final class FeedActionVisibility {
             }
         }
 
+        installed = true;
         activeActivity = new WeakReference<>(activity);
         apply(activity, root);
+    }
+
+    /** Short status shown in UltraMod settings to distinguish a missing hook from missing IDs. */
+    public static String diagnosticSummary() {
+        return "Контроллер: " + (installed ? "запущен" : "не запущен")
+                + " · ID: " + lastResolvedCount + "/" + ALL_TARGET_IDS.length
+                + " · элементы: " + lastTargetCount
+                + " · скрыто: " + lastHiddenCount;
     }
 
     /** Refresh immediately after a setting changes. */
@@ -88,8 +101,11 @@ public final class FeedActionVisibility {
         int[] counts = new int[2]; // [0] matched target views, [1] currently hidden views
         try {
             applyToTree(activity, root, counts);
+            lastTargetCount = counts[0];
+            lastHiddenCount = counts[1];
+            lastResolvedCount = resolvedIdCount(activity);
             String diagnostic = "targets=" + counts[0] + ", hidden=" + counts[1]
-                    + ", ids=" + resolvedIdCount(activity);
+                    + ", ids=" + lastResolvedCount;
             if (!diagnostic.equals(lastDiagnostic)) {
                 lastDiagnostic = diagnostic;
                 Log.d(TAG, diagnostic);
