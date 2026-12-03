@@ -11,22 +11,29 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val PROFILE_BACKGROUND_HOLDER = "LX/0Ngv;"
+private const val PROFILE_BACKGROUND_HOLDER_OLD = "LX/0Ngv;"
+private const val PROFILE_BACKGROUND_SNAPSHOT_OLD = "LX/0NhE;"
+private const val PROFILE_BACKGROUND_HOLDER_48X = "LX/0QQJ;"
+private const val PROFILE_BACKGROUND_SNAPSHOT_48X = "LX/0QQc;"
 private const val PROFILE_BACKGROUND_READER = "LIZ"
 private const val PROFILE_BACKGROUND_ALLOW_LIST_KEY = "profile_bg_in_allow_list"
 
 /*
- * TikTok 47.9.3: LX/0Ngv.LIZ() reads profile_bg_in_allow_list and stores the
- * result in its UID-scoped LX/0NhE snapshot. That same snapshot controls the
- * component-registration gate and is sent by both self/other profile requests.
- *
- * Keep the fingerprint narrow. If TikTok moves or changes the holder/read path,
- * the patch must fail rather than silently changing an unrelated AB value.
+ * TikTok 47.9.3 used LX/0Ngv -> LX/0NhE. TikTok 48.1.2 moved the
+ * account-scoped allow-list snapshot to LX/0QQJ -> LX/0QQc.
+ * Keep both fingerprints exact and fail closed when neither is present.
  */
 internal val BytecodePatchContext.profileBackgroundAllowListReader by gettingFirstMethodDeclaratively {
-    definingClass(PROFILE_BACKGROUND_HOLDER)
+    definingClass(PROFILE_BACKGROUND_HOLDER_OLD)
     name(PROFILE_BACKGROUND_READER)
-    returnType("LX/0NhE;")
+    returnType(PROFILE_BACKGROUND_SNAPSHOT_OLD)
+    parameterTypes()
+}
+
+internal val BytecodePatchContext.profileBackgroundAllowListReader48x by gettingFirstMethodDeclaratively {
+    definingClass(PROFILE_BACKGROUND_HOLDER_48X)
+    name(PROFILE_BACKGROUND_READER)
+    returnType(PROFILE_BACKGROUND_SNAPSHOT_48X)
     parameterTypes()
 }
 
@@ -40,16 +47,25 @@ val profileBackgroundPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        val reader = profileBackgroundAllowListReader
-        if (reader.definingClass != PROFILE_BACKGROUND_HOLDER ||
-            reader.name != PROFILE_BACKGROUND_READER ||
+        val reader = runCatching { profileBackgroundAllowListReader }.getOrNull()
+            ?: runCatching { profileBackgroundAllowListReader48x }.getOrNull()
+            ?: throw PatchException("Profile background: no supported account-scoped allow-list reader was found.")
+
+        val expectedSnapshot = when (reader.definingClass) {
+            PROFILE_BACKGROUND_HOLDER_OLD -> PROFILE_BACKGROUND_SNAPSHOT_OLD
+            PROFILE_BACKGROUND_HOLDER_48X -> PROFILE_BACKGROUND_SNAPSHOT_48X
+            else -> throw PatchException(
+                "Profile background: unsupported snapshot holder ${reader.definingClass}.",
+            )
+        }
+
+        if (reader.name != PROFILE_BACKGROUND_READER ||
             reader.parameterTypes.isNotEmpty() ||
-            reader.returnType != "LX/0NhE;"
+            reader.returnType != expectedSnapshot
         ) {
             throw PatchException(
-                "Profile background: expected ${PROFILE_BACKGROUND_HOLDER}->${PROFILE_BACKGROUND_READER}() " +
-                    "to return the account-scoped snapshot, found " +
-                    "${reader.definingClass}->${reader.name}(${reader.parameterTypes.joinToString()})${reader.returnType}",
+                "Profile background: unexpected reader " +
+                    "${reader.definingClass}->${reader.name}(${reader.parameterTypes.joinToString()})${reader.returnType}.",
             )
         }
 
@@ -67,16 +83,21 @@ val profileBackgroundPatch = bytecodePatch(
             )
         }
 
-        // The AB store's integer read follows this key and its result is consumed
-        // immediately by the existing snapshot-construction logic.
+        // The AB store's integer read follows this key and its result is
+        // consumed by the snapshot constructor. Confirm the exact method
+        // reference and result instruction before changing the snapshot value.
         val keyIndex = keyIndexes.single()
-        val readIndex = (keyIndex + 1 until instructions.size).firstOrNull { index ->
-            instructions[index].getReference<MethodReference>()?.returnType == "I"
-        } ?: throw PatchException(
-            "Profile background: no integer AB read follows $PROFILE_BACKGROUND_ALLOW_LIST_KEY.",
-        )
+        val readCandidates = (keyIndex + 1 until instructions.size).filter { index ->
+            val reference = instructions[index].getReference<MethodReference>()
+            reference != null && reference.returnType == "I"
+        }
+        if (readCandidates.size != 1) {
+            throw PatchException(
+                "Profile background: expected one integer AB read after the allow-list key, found ${readCandidates.size}.",
+            )
+        }
 
-        val moveResultIndex = readIndex + 1
+        val moveResultIndex = readCandidates.single() + 1
         val moveResult = instructions.getOrNull(moveResultIndex)
         if (moveResult?.opcode != Opcode.MOVE_RESULT) {
             throw PatchException(
@@ -86,20 +107,15 @@ val profileBackgroundPatch = bytecodePatch(
 
         val valueRegister = (moveResult as? OneRegisterInstruction)?.registerA
             ?: throw PatchException("Profile background: could not resolve the AB result register.")
-        if (valueRegister !in 0..255) {
+        if (valueRegister !in 0..15) {
             throw PatchException(
-                "Profile background: AB result register v$valueRegister is outside the supported encoding range.",
+                "Profile background: AB result register v$valueRegister is outside the supported const/4 encoding range.",
             )
         }
 
-        val forceEnabled = if (valueRegister <= 15) {
-            "const/4 v$valueRegister, 0x1"
-        } else {
-            "const/16 v$valueRegister, 0x1"
-        }
-
-        // Override only the value stored in the account-scoped snapshot. The
-        // original avatar-layout/isEnableAvatarOpt checks in LJFF(Z) remain intact.
-        reader.addInstructions(moveResultIndex + 1, forceEnabled)
+        // Only override the account-scoped allow-list snapshot. The separate
+        // native feature/layout gate in LJFF(Z) and server-side validation
+        // remain intact.
+        reader.addInstructions(moveResultIndex + 1, "const/4 v$valueRegister, 0x1")
     }
 }
