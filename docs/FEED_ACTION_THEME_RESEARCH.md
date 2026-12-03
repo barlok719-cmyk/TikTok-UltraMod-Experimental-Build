@@ -101,3 +101,48 @@ HushFeed's `AccentPick` and `AmoledTheme` patch TikTok theme creation hooks and 
 - Overlay patch: research candidate identified; 48.1.2 compatibility not yet proven.
 - Live theme patch: implementation model identified; no UltraMod code changed yet.
 - APK builds: none launched by this research.
+
+## 5. Code-level audit (2026-12-03)
+
+### UltraMod feed controller
+
+Reviewed:
+- `revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/feed/FeedActionVisibility.java`
+- `revanced-patches/patches/src/main/kotlin/app/revanced/patches/tiktok/interaction/overlays/FeedActionVisibilityPatch.kt`
+
+Confirmed from source:
+- The patch resolves and injects only `MainActivity.onCreate`.
+- The extension stores one `activeActivity` reference and attaches a listener to that activity's `android.R.id.content` root.
+- The recursive walk scans the entire selected root, but it does not identify the foreground feed window, does not attach to a detail pager, and does not scope rail targets to a feed cell.
+- Diagnostics report total IDs resolved, total views matched and total hidden. They do not identify which of the 14 names matched, nor the Activity class/root being scanned.
+- The observed device result (14/14 resolved, 3 matched, 0 hidden) is therefore insufficient to distinguish a wrong window from changed/misidentified 48.1.2 controls.
+
+### HushFeed lifecycle and target selection
+
+Additional source inspection confirms:
+- Its detail pager class is `com.ss.android.ugc.aweme.detail.ui.DetailActivity`; main feed class is `com.ss.android.ugc.aweme.main.MainActivity`.
+- It injects the same install entry point into both `onCreate` methods.
+- Its `FrontWindow` tracks resumed feed activities and moves the listener to the activity actually in front. This also handles duplicate/recreated MainActivity instances.
+- Its `GlobalLayoutHook` owns one listener and detaches/rebinds it when the content root or its ViewTreeObserver changes.
+- It scopes feed furniture under `view_rootview` when that root is available, then selects current candidates. It pairs each action icon with its count row and count text; hiding an icon alone can leave the count visible and make the switch appear ineffective.
+- Its resource table and hierarchy notes are explicitly tied to TikTok 48.0.4 (and earlier observations); they are not proof of 48.1.2 compatibility.
+
+### Live theme implementation scope
+
+Additional TikTokMi inspection confirms:
+- `Accent.set()` clears cached translations and triggers visible-root repainting.
+- `Themes.repaintVisible()` increments the palette epoch, revisits weakly tracked roots, repaints theme-owned drawing calls and semantically named views, and invalidates the roots.
+- `AppearanceColors` stores per-role overrides and remembers original text colors, backgrounds and image filters per view so recycled views can be restored safely.
+- Its walk is bounded and avoids media artwork; it does not recolor every arbitrary pixel or every view indiscriminately.
+- UltraMod's current TikTok extension tree has no equivalent TikTok live-theme controller. Existing generic color-picker UI is not itself a live theme engine.
+
+## 6. Implementation gate before any APK build
+
+Do not port the 48.0.4 resource table as-is. First prepare a 48.1.2 diagnostic/controller change on this branch only:
+1. Add foreground-window tracking for the patched MainActivity and, if the 48.1.2 fingerprint resolves, DetailActivity.
+2. Report the active Activity class, content-root identity, and per-resource-name view counts (not only the aggregate).
+3. Record whether each matched control is inside a `view_rootview` feed cell and whether its paired count row/text exists.
+4. Keep visibility changes disabled in the diagnostic until the 48.1.2 mappings are verified; this prevents hiding unrelated views if an obfuscated name was reassigned.
+5. Separately design a small live-theme prototype around palette invalidation and visible-root repaint. Do not copy TikTokMi wholesale; its cache, settings, role classifier, drawable handling and patch hooks are interdependent.
+
+No APK build was launched and no application source or workflow was modified during this code-level audit.
