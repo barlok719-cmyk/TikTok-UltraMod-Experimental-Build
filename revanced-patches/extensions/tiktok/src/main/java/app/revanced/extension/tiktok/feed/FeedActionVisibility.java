@@ -1,176 +1,248 @@
 package app.revanced.extension.tiktok.feed;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.res.Resources;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
-import app.revanced.extension.tiktok.settings.Settings;
-
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
- * Hides selected feed controls by their resource IDs.
+ * Diagnostic-only feed action probe.
  *
- * TikTok's feed is recycled and its view hierarchy differs between releases. Therefore this
- * controller scans the complete activity content tree instead of assuming that every control
- * is a descendant of one fixed action-rail container.
+ * TikTok may display the same feed cell in MainActivity or DetailActivity. Track the
+ * foreground feed window through Application lifecycle callbacks and report each target
+ * resource separately before enabling any visibility changes.
  */
 public final class FeedActionVisibility {
     private static final String TAG = "UltraMod-FeedUI";
+    private static final String MAIN_ACTIVITY =
+            "com.ss.android.ugc.aweme.main.MainActivity";
+    private static final String DETAIL_ACTIVITY =
+            "com.ss.android.ugc.aweme.detail.ui.DetailActivity";
+    private static final String CELL_ROOT_ID = "view_rootview";
+
+    // Deliberately diagnostic-only. Do not hide views until 48.1.2 mappings are verified.
+    private static final boolean DIAGNOSTIC_ONLY = true;
 
     private static final String[] ALL_TARGET_IDS = {
-            "gf_", "gfb", "gfa",       // Like button and count
-            "ex0", "er0", "eqz",       // Comment button and count
-            "ie6", "id5", "id4",       // Favorite button and count
-            "wjj", "wfq", "wfp",       // Share button and count
-            "ifn",                    // Creator avatar
-            "pss"                     // Music disc
+            "gf_", "gfb", "gfa",
+            "ex0", "er0", "eqz",
+            "ie6", "id5", "id4",
+            "wjj", "wfq", "wfp",
+            "ifn", "pss"
     };
 
-    private static final Map<View, Integer> HIDDEN_HERE = new WeakHashMap<>();
-    private static final Map<View, LayoutListener> LISTENERS = new WeakHashMap<>();
     private static final Map<String, Integer> RESOURCE_IDS = new HashMap<>();
-
     private static WeakReference<Activity> activeActivity = new WeakReference<>(null);
-    private static String lastDiagnostic = "";
-    private static volatile boolean installed;
-    private static volatile int lastTargetCount;
-    private static volatile int lastHiddenCount;
-    private static volatile int lastResolvedCount;
+    private static WeakReference<View> activeRoot = new WeakReference<>(null);
+    private static ViewTreeObserver.OnGlobalLayoutListener activeListener;
+    private static boolean callbacksRegistered;
+    private static boolean installed;
+    private static String lastDiagnostic = "Ожидание активной ленты";
+    private static int lastTargetCount;
+    private static int lastResolvedCount;
+    private static int lastCellCount;
 
-    private FeedActionVisibility() {
-    }
+    private static final Application.ActivityLifecycleCallbacks LIFECYCLE =
+            new Application.ActivityLifecycleCallbacks() {
+        @Override public void onActivityCreated(Activity activity, android.os.Bundle state) { }
+        @Override public void onActivityStarted(Activity activity) { }
 
-    /** Called from MainActivity.onCreate; installation waits for the activity content to exist. */
-    public static void install(Activity activity) {
-        if (activity == null || activity.isFinishing() || activity.getWindow() == null) return;
-        activeActivity = new WeakReference<>(activity);
-        activity.getWindow().getDecorView().post(() -> installNow(activity));
-    }
-
-    private static void installNow(Activity activity) {
-        if (activity == null || activity.isFinishing()) return;
-        View root = activity.findViewById(android.R.id.content);
-        if (root == null) {
-            Log.w(TAG, "Activity content root is not ready");
-            return;
-        }
-
-        synchronized (LISTENERS) {
-            LayoutListener listener = LISTENERS.get(root);
-            if (listener == null) {
-                listener = new LayoutListener(activity, root);
-                LISTENERS.put(root, listener);
-                ViewTreeObserver observer = root.getViewTreeObserver();
-                if (observer.isAlive()) observer.addOnGlobalLayoutListener(listener);
-            } else {
-                listener.setActivity(activity);
+        @Override
+        public void onActivityResumed(Activity activity) {
+            if (isFeedActivity(activity)) {
+                activity.getWindow().getDecorView().post(() -> installNow(activity));
             }
         }
 
-        installed = true;
+        @Override
+        public void onActivityPaused(Activity activity) {
+            Activity current = activeActivity.get();
+            if (current == activity) detachActiveRoot();
+        }
+
+        @Override public void onActivityStopped(Activity activity) { }
+        @Override public void onActivitySaveInstanceState(Activity activity, android.os.Bundle state) { }
+        @Override public void onActivityDestroyed(Activity activity) {
+            Activity current = activeActivity.get();
+            if (current == activity) detachActiveRoot();
+        }
+    };
+
+    private FeedActionVisibility() { }
+
+    /** Called from MainActivity.onCreate; lifecycle callbacks also capture DetailActivity. */
+    public static void install(Activity activity) {
+        if (activity == null || activity.getApplication() == null) return;
+        synchronized (FeedActionVisibility.class) {
+            if (!callbacksRegistered) {
+                activity.getApplication().registerActivityLifecycleCallbacks(LIFECYCLE);
+                callbacksRegistered = true;
+                installed = true;
+            }
+        }
+        // onCreate may run before the Activity is resumed. The lifecycle callback installs
+        // the listener once this window actually reaches the foreground.
+        if (activity.getClass().getName().equals(MAIN_ACTIVITY)
+                && !activity.isFinishing()) {
+            activity.getWindow().getDecorView().post(() -> {
+                if (activity.hasWindowFocus()) installNow(activity);
+            });
+        }
+    }
+
+    private static boolean isFeedActivity(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.getWindow() == null) return false;
+        String name = activity.getClass().getName();
+        return MAIN_ACTIVITY.equals(name) || DETAIL_ACTIVITY.equals(name);
+    }
+
+    private static void installNow(Activity activity) {
+        if (!isFeedActivity(activity)) return;
+        View root = activity.findViewById(android.R.id.content);
+        if (root == null) {
+            Log.w(TAG, "No content root for " + activity.getClass().getName());
+            return;
+        }
+
+        detachActiveRoot();
         activeActivity = new WeakReference<>(activity);
+        activeRoot = new WeakReference<>(root);
+        ViewTreeObserver observer = root.getViewTreeObserver();
+        if (observer.isAlive()) {
+            activeListener = () -> apply(activity, root);
+            observer.addOnGlobalLayoutListener(activeListener);
+        }
         apply(activity, root);
     }
 
-    /** Short status shown in UltraMod settings to distinguish a missing hook from missing IDs. */
-    public static String diagnosticSummary() {
-        return "Контроллер: " + (installed ? "запущен" : "не запущен")
-                + " · ID: " + lastResolvedCount + "/" + ALL_TARGET_IDS.length
-                + " · элементы: " + lastTargetCount
-                + " · скрыто: " + lastHiddenCount;
+    private static void detachActiveRoot() {
+        View root = activeRoot.get();
+        ViewTreeObserver.OnGlobalLayoutListener listener = activeListener;
+        if (root != null && listener != null) {
+            ViewTreeObserver observer = root.getViewTreeObserver();
+            if (observer.isAlive()) observer.removeOnGlobalLayoutListener(listener);
+        }
+        activeListener = null;
+        activeRoot = new WeakReference<>(null);
+        activeActivity = new WeakReference<>(null);
     }
 
-    /** Refresh immediately after a setting changes. */
+    /** Status displayed in the Feed page of UltraMod settings. */
+    public static String diagnosticSummary() {
+        return lastDiagnostic;
+    }
+
+    /** Kept for the existing settings callback; refreshes the currently active feed root. */
     public static void refresh() {
         Activity activity = activeActivity.get();
-        if (activity == null || activity.isFinishing()) return;
-        View root = activity.findViewById(android.R.id.content);
-        if (root != null) root.post(() -> apply(activity, root));
+        View root = activeRoot.get();
+        if (activity != null && root != null) root.post(() -> apply(activity, root));
     }
 
     private static void apply(Activity activity, View root) {
         if (activity == null || root == null || activity.isFinishing()) return;
 
-        int[] counts = new int[2]; // [0] matched target views, [1] currently hidden views
+        Map<String, int[]> counts = new HashMap<>();
+        for (String name : ALL_TARGET_IDS) counts.put(name, new int[2]); // [all, inside cell]
+        int[] cells = new int[1];
         try {
-            applyToTree(activity, root, counts);
-            lastTargetCount = counts[0];
-            lastHiddenCount = counts[1];
-            lastResolvedCount = resolvedIdCount(activity);
-            String diagnostic = "targets=" + counts[0] + ", hidden=" + counts[1]
-                    + ", ids=" + lastResolvedCount;
-            if (!diagnostic.equals(lastDiagnostic)) {
-                lastDiagnostic = diagnostic;
-                Log.d(TAG, diagnostic);
+            scanTree(activity, root, counts, cells);
+            int resolved = resolvedIdCount(activity);
+            int matched = 0;
+            for (int[] value : counts.values()) matched += value[0];
+
+            StringBuilder report = new StringBuilder();
+            report.append("Окно: ").append(activity.getClass().getSimpleName())
+                    .append(" · root#").append(Integer.toHexString(System.identityHashCode(root)))
+                    .append("\nЯчеек ").append(cells[0])
+                    .append(" · совпадений ").append(matched)
+                    .append(" · ID ").append(resolved).append('/').append(ALL_TARGET_IDS.length)
+                    .append("\n");
+            for (int i = 0; i < ALL_TARGET_IDS.length; i++) {
+                String name = ALL_TARGET_IDS[i];
+                int[] value = counts.get(name);
+                if (i > 0) report.append("  ");
+                report.append(name).append(':').append(value[0])
+                        .append("(яч ").append(value[1]).append(')');
+                if (i == 6) report.append("\n");
+            }
+            report.append("\nРежим: диагностика, скрытие выключено");
+
+            lastResolvedCount = resolved;
+            lastTargetCount = matched;
+            lastCellCount = cells[0];
+            String summary = report.toString();
+            if (!summary.equals(lastDiagnostic)) {
+                lastDiagnostic = summary;
+                Log.d(TAG, summary.replace('\n', ' '));
             }
         } catch (RuntimeException error) {
-            Log.e(TAG, "Could not apply feed visibility settings", error);
+            Log.e(TAG, "Feed hierarchy diagnostic failed", error);
+            lastDiagnostic = "Ошибка диагностики: " + error.getClass().getSimpleName();
         }
     }
 
-    private static void applyToTree(Activity activity, View view, int[] counts) {
-        int id = view.getId();
-        if (isTargetId(activity, id)) {
-            counts[0]++;
-            if (shouldHide(activity, id)) {
-                hide(view);
-                counts[1]++;
-            } else {
-                restore(view);
+    private static void scanTree(Activity activity, View view,
+                                 Map<String, int[]> counts, int[] cells) {
+        String entryName = resourceEntryName(activity, view.getId());
+        boolean isCellRoot = CELL_ROOT_ID.equals(entryName);
+        if (isCellRoot) cells[0]++;
+
+        if (view.getId() != View.NO_ID && view.getId() != 0) {
+            for (String name : ALL_TARGET_IDS) {
+                int targetId = resourceId(activity, name);
+                if (targetId != 0 && view.getId() == targetId) {
+                    int[] value = counts.get(name);
+                    value[0]++;
+                    if (isInsideCell(activity, view)) value[1]++;
+                }
             }
         }
 
-        // Walk every feed cell and every sibling branch. TikTok can keep adjacent/recycled
-        // video cells in the same content tree, and the music disc may live outside the rail.
+        if (!DIAGNOSTIC_ONLY) {
+            // Intentionally reserved for a later, version-verified implementation.
+            // No visibility mutations are allowed in this diagnostic revision.
+        }
+
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                applyToTree(activity, group.getChildAt(i), counts);
+                scanTree(activity, group.getChildAt(i), counts, cells);
             }
         }
     }
 
-    private static boolean isTargetId(Activity activity, int viewId) {
-        if (viewId == View.NO_ID || viewId == 0) return false;
-        for (String name : ALL_TARGET_IDS) {
-            if (viewId == resourceId(activity, name)) return true;
+    private static boolean isInsideCell(Activity activity, View view) {
+        android.view.ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            View ancestor = (View) parent;
+            if (CELL_ROOT_ID.equals(resourceEntryName(activity, ancestor.getId()))) return true;
+            if (ancestor.getId() == android.R.id.content) break;
+            parent = ancestor.getParent();
         }
         return false;
     }
 
-    private static boolean shouldHide(Activity activity, int viewId) {
-        if (Settings.HIDE_FEED_LIKES.get()
-                && matches(activity, viewId, "gf_", "gfb", "gfa")) return true;
-        if (Settings.HIDE_FEED_COMMENTS.get()
-                && matches(activity, viewId, "ex0", "er0", "eqz")) return true;
-        if (Settings.HIDE_FEED_FAVORITES.get()
-                && matches(activity, viewId, "ie6", "id5", "id4")) return true;
-        if (Settings.HIDE_FEED_SHARE.get()
-                && matches(activity, viewId, "wjj", "wfq", "wfp")) return true;
-        if (Settings.HIDE_FEED_AVATAR.get() && matches(activity, viewId, "ifn")) return true;
-        return Settings.HIDE_FEED_MUSIC.get() && matches(activity, viewId, "pss");
-    }
-
-    private static boolean matches(Activity activity, int viewId, String... names) {
-        for (String name : names) {
-            int targetId = resourceId(activity, name);
-            if (targetId != 0 && viewId == targetId) return true;
+    private static String resourceEntryName(Activity activity, int id) {
+        if (id == View.NO_ID || id == 0) return "";
+        try {
+            return activity.getResources().getResourceEntryName(id);
+        } catch (Resources.NotFoundException ignored) {
+            return "";
         }
-        return false;
     }
 
     private static int resourceId(Activity activity, String name) {
         String key = activity.getPackageName() + ":id/" + name;
         Integer cached = RESOURCE_IDS.get(key);
         if (cached != null) return cached;
-
         int resolved;
         try {
             resolved = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
@@ -188,42 +260,5 @@ public final class FeedActionVisibility {
             if (resourceId(activity, name) != 0) count++;
         }
         return count;
-    }
-
-    private static void hide(View view) {
-        if (!HIDDEN_HERE.containsKey(view)) {
-            HIDDEN_HERE.put(view, view.getVisibility());
-        }
-        if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
-    }
-
-    private static void restore(View view) {
-        Integer previous = HIDDEN_HERE.remove(view);
-        if (previous != null && view.getVisibility() == View.GONE) {
-            view.setVisibility(previous);
-        }
-    }
-
-    private static final class LayoutListener implements ViewTreeObserver.OnGlobalLayoutListener {
-        private final WeakReference<View> root;
-        private WeakReference<Activity> activity;
-
-        LayoutListener(Activity activity, View root) {
-            this.activity = new WeakReference<>(activity);
-            this.root = new WeakReference<>(root);
-        }
-
-        void setActivity(Activity value) {
-            activity = new WeakReference<>(value);
-        }
-
-        @Override
-        public void onGlobalLayout() {
-            Activity currentActivity = activity.get();
-            View currentRoot = root.get();
-            if (currentActivity != null && currentRoot != null && !currentActivity.isFinishing()) {
-                apply(currentActivity, currentRoot);
-            }
-        }
     }
 }
