@@ -9,10 +9,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val SEEK_BAR_HOLDER = "LX/06Bt;"
+private const val OLD_SEEK_BAR_HOLDER = "LX/06Bt;"
+private const val NEW_SEEK_BAR_HOLDER = "LX/050O;"
 private const val AWEME_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
-private const val INVERSE_EXPERIMENT_HOLDER = "LX/0991;"
-private const val INVERSE_EXPERIMENT_METHOD = "LIZ"
+private const val OLD_INVERSE_EXPERIMENT_HOLDER = "LX/0991;"
+private const val NEW_INVERSE_EXPERIMENT_HOLDER = "LX/075Y;"
 private const val CURRENT_AWEME_FIELD = "LLJLL"
 
 @Suppress("unused")
@@ -26,11 +27,24 @@ val showSeekbarPatch = bytecodePatch(
     )
 
     apply {
-        // Keep the native eligibility method intact. Bypass only the inverse
-        // experiment check that otherwise suppresses the ordinary-video path.
-        val eligibilityMethod = shouldShowSeekBarMethod
-        if (eligibilityMethod.definingClass != SEEK_BAR_HOLDER ||
-            eligibilityMethod.name != "LJI" ||
+        // Resolve the exact known controller generation. Never fall back to a
+        // broad class/name match if neither supported signature is present.
+        val eligibilityMethod = runCatching { shouldShowSeekBarMethod }.getOrNull()
+            ?: runCatching { shouldShowSeekBarMethod48x }.getOrNull()
+            ?: throw PatchException("Show seekbar: no supported TikTok eligibility method was found.")
+
+        val is48x = eligibilityMethod.definingClass == NEW_SEEK_BAR_HOLDER
+        val holder = if (is48x) NEW_SEEK_BAR_HOLDER else OLD_SEEK_BAR_HOLDER
+        val inverseHolder = if (is48x) NEW_INVERSE_EXPERIMENT_HOLDER else OLD_INVERSE_EXPERIMENT_HOLDER
+        val expectedEligibilityName = if (is48x) "LJFF" else "LJI"
+        val selectorMethod = if (is48x) {
+            runCatching { seekBarShowTypeSelectorMethod48x }.getOrNull()
+        } else {
+            runCatching { seekBarShowTypeSelectorMethod }.getOrNull()
+        } ?: throw PatchException("Show seekbar: matching show-type selector was not found for $holder.")
+
+        if (eligibilityMethod.definingClass != holder ||
+            eligibilityMethod.name != expectedEligibilityName ||
             eligibilityMethod.parameterTypes.map { it.toString() } != listOf(AWEME_DESCRIPTOR) ||
             eligibilityMethod.returnType != "Z"
         ) {
@@ -47,14 +61,14 @@ val showSeekbarPatch = bytecodePatch(
         val inverseGateIndexes = eligibilityInstructions.indices.filter { index ->
             val reference = eligibilityInstructions[index].getReference<MethodReference>()
             reference != null &&
-                reference.definingClass == INVERSE_EXPERIMENT_HOLDER &&
-                reference.name == INVERSE_EXPERIMENT_METHOD &&
+                reference.definingClass == inverseHolder &&
+                reference.name == "LIZ" &&
                 reference.parameterTypes.map { it.toString() } == listOf(AWEME_DESCRIPTOR) &&
                 reference.returnType == "Z"
         }
         if (inverseGateIndexes.size != 1) {
             throw PatchException(
-                "Show seekbar: expected one inverse-experiment check in eligibility method, found ${inverseGateIndexes.size}.",
+                "Show seekbar: expected one inverse-experiment check in $holder eligibility method, found ${inverseGateIndexes.size}.",
             )
         }
 
@@ -69,20 +83,17 @@ val showSeekbarPatch = bytecodePatch(
             throw PatchException("Show seekbar: inverse-experiment result register is not encodable.")
         }
 
-        // The following if-nez consumes this result. Set only this experiment
-        // result to true; lifecycle, page, story, drag, mask, prompt and
-        // prohibited-video checks continue to run unchanged.
+        // Both known controller generations use if-nez to continue past the
+        // inverse-experiment gate. Force only that result to true. All other
+        // native eligibility checks remain untouched.
         eligibilityMethod.addInstructions(
             inverseMoveResultIndex + 1,
             "const/4 v$inverseResultRegister, 0x1",
         )
 
-        // TikTok's feed controller computes a native show type in this method.
-        // Promote it to the existing visible type only when the full native
-        // eligibility method accepts the controller's current Aweme.
-        val selectorMethod = seekBarShowTypeSelectorMethod
-        if (selectorMethod.definingClass != SEEK_BAR_HOLDER ||
-            selectorMethod.name != "LJIIJJI" ||
+        val expectedSelectorName = if (is48x) "LJIIJ" else "LJIIJJI"
+        if (selectorMethod.definingClass != holder ||
+            selectorMethod.name != expectedSelectorName ||
             selectorMethod.parameterTypes.map { it.toString() } != listOf("Z") ||
             selectorMethod.returnType != "I"
         ) {
@@ -105,7 +116,7 @@ val showSeekbarPatch = bytecodePatch(
         val currentAwemeFields = selectorInstructions.filter { instruction ->
             val reference = instruction.getReference<FieldReference>()
             reference != null &&
-                reference.definingClass == SEEK_BAR_HOLDER &&
+                reference.definingClass == holder &&
                 reference.name == CURRENT_AWEME_FIELD &&
                 reference.type == AWEME_DESCRIPTOR
         }
@@ -134,15 +145,18 @@ val showSeekbarPatch = bytecodePatch(
             )
         }
 
-        // Insert in reverse order so the original instruction indexes remain valid.
+        // Preserve TikTok's native show type unless the complete eligibility
+        // method accepts the current video. The special visible type 0x64 is
+        // retained from the existing implementation and is applied on both
+        // selector return paths only after that native gate passes.
         returnIndexes.sortedDescending().forEach { returnIndex ->
-            val keepNativeTypeLabel = "show_seekbar_keep_native_type_$returnIndex"
+            val keepNativeTypeLabel = "show_seekbar_keep_native_type_${returnIndex}"
             selectorMethod.addInstructions(
                 returnIndex,
                 """
-                    iget-object v1, p0, $SEEK_BAR_HOLDER->$CURRENT_AWEME_FIELD:$AWEME_DESCRIPTOR
+                    iget-object v1, p0, $holder->$CURRENT_AWEME_FIELD:$AWEME_DESCRIPTOR
                     if-eqz v1, :$keepNativeTypeLabel
-                    invoke-virtual {p0, v1}, $SEEK_BAR_HOLDER->LJI($AWEME_DESCRIPTOR)Z
+                    invoke-virtual {p0, v1}, $holder->$expectedEligibilityName($AWEME_DESCRIPTOR)Z
                     move-result v0
                     if-eqz v0, :$keepNativeTypeLabel
                     const/16 v2, 0x64
