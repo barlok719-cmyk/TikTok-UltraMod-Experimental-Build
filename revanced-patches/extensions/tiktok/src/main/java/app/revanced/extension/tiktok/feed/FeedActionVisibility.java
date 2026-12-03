@@ -283,3 +283,5 @@ public final class FeedActionVisibility {
         return count;
     }
 }
+
+// Diagnostic APK build trigger: source behavior remains unchanged.
