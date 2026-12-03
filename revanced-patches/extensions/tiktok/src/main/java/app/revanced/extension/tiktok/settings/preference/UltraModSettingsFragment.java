@@ -287,6 +287,7 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать «Поделиться»", "Убирать кнопку отправки и её счётчик.", Settings.HIDE_FEED_SHARE, FeedActionVisibility::refresh);
             addToggle("Скрывать аватар автора", "Убирать аватар из правой панели видео.", Settings.HIDE_FEED_AVATAR, FeedActionVisibility::refresh);
             addToggle("Скрывать музыкальный диск", "Убирать вращающийся диск звука.", Settings.HIDE_FEED_MUSIC, FeedActionVisibility::refresh);
+            addInfo(FeedActionVisibility.diagnosticSummary());
             addInfo("Эти переключатели скрывают элементы только в основной ленте. Перемещение кнопок будет отдельным этапом.");
         } else if ("downloads".equals(page)) {
             addSectionLabel("СОХРАНЕНИЕ");
