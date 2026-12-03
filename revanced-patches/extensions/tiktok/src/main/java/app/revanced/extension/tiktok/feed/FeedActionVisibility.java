@@ -1,6 +1,8 @@
 package app.revanced.extension.tiktok.feed;
 
 import android.app.Activity;
+import android.content.res.Resources;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -13,34 +15,48 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Hides selected controls in TikTok's main-feed action rail.
+ * Hides selected feed controls by their resource IDs.
  *
- * Resource names are checked by the experimental workflow against the target APK before
- * this patch is applied. Only views inside the action-rail container are touched.
+ * TikTok's feed is recycled and its view hierarchy differs between releases. Therefore this
+ * controller scans the complete activity content tree instead of assuming that every control
+ * is a descendant of one fixed action-rail container.
  */
 public final class FeedActionVisibility {
-    private static final String ACTION_RAIL_ID = "lkv";
+    private static final String TAG = "UltraMod-FeedUI";
+
+    private static final String[] ALL_TARGET_IDS = {
+            "gf_", "gfb", "gfa",       // Like button and count
+            "ex0", "er0", "eqz",       // Comment button and count
+            "ie6", "id5", "id4",       // Favorite button and count
+            "wjj", "wfq", "wfp",       // Share button and count
+            "ifn",                    // Creator avatar
+            "pss"                     // Music disc
+    };
 
     private static final Map<View, Integer> HIDDEN_HERE = new WeakHashMap<>();
     private static final Map<View, LayoutListener> LISTENERS = new WeakHashMap<>();
     private static final Map<String, Integer> RESOURCE_IDS = new HashMap<>();
+
     private static WeakReference<Activity> activeActivity = new WeakReference<>(null);
+    private static String lastDiagnostic = "";
 
     private FeedActionVisibility() {
     }
 
-    /** Called from MainActivity.onCreate. The decor view posts until TikTok has built its content. */
+    /** Called from MainActivity.onCreate; installation waits for the activity content to exist. */
     public static void install(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.getWindow() == null) return;
         activeActivity = new WeakReference<>(activity);
-        View decor = activity.getWindow().getDecorView();
-        decor.post(() -> installNow(activity));
+        activity.getWindow().getDecorView().post(() -> installNow(activity));
     }
 
     private static void installNow(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
         View root = activity.findViewById(android.R.id.content);
-        if (root == null) return;
+        if (root == null) {
+            Log.w(TAG, "Activity content root is not ready");
+            return;
+        }
 
         synchronized (LISTENERS) {
             LayoutListener listener = LISTENERS.get(root);
@@ -58,67 +74,62 @@ public final class FeedActionVisibility {
         apply(activity, root);
     }
 
-    /** Called by the settings screen so a switch takes effect without waiting for another video. */
+    /** Refresh immediately after a setting changes. */
     public static void refresh() {
         Activity activity = activeActivity.get();
         if (activity == null || activity.isFinishing()) return;
         View root = activity.findViewById(android.R.id.content);
-        if (root != null) apply(activity, root);
+        if (root != null) root.post(() -> apply(activity, root));
     }
 
     private static void apply(Activity activity, View root) {
+        if (activity == null || root == null || activity.isFinishing()) return;
+
+        int[] counts = new int[2]; // [0] matched target views, [1] currently hidden views
         try {
-            int railId = resourceId(activity, ACTION_RAIL_ID);
-            if (railId == 0) return;
-            findActionRails(activity, root, railId);
-        } catch (Throwable ignored) {
-            // A cosmetic preference must never take down the TikTok activity.
+            applyToTree(activity, root, counts);
+            String diagnostic = "targets=" + counts[0] + ", hidden=" + counts[1]
+                    + ", ids=" + resolvedIdCount(activity);
+            if (!diagnostic.equals(lastDiagnostic)) {
+                lastDiagnostic = diagnostic;
+                Log.d(TAG, diagnostic);
+            }
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Could not apply feed visibility settings", error);
         }
     }
 
-    private static void findActionRails(Activity activity, View view, int railId) {
-        if (view.getId() == railId) {
-            processActionRail(activity, view, true);
-            return;
+    private static void applyToTree(Activity activity, View view, int[] counts) {
+        int id = view.getId();
+        if (isTargetId(activity, id)) {
+            counts[0]++;
+            if (shouldHide(activity, id)) {
+                hide(view);
+                counts[1]++;
+            } else {
+                restore(view);
+            }
         }
+
+        // Walk every feed cell and every sibling branch. TikTok can keep adjacent/recycled
+        // video cells in the same content tree, and the music disc may live outside the rail.
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                findActionRails(activity, group.getChildAt(i), railId);
+                applyToTree(activity, group.getChildAt(i), counts);
             }
         }
     }
 
-    /**
-     * Walks the rail bottom-up. Empty wrappers are collapsed so hidden buttons do not leave
-     * unnecessary gaps; the rail itself is kept in place.
-     */
-    private static boolean processActionRail(Activity activity, View view, boolean railRoot) {
-        if (shouldHide(activity, view.getId())) {
-            hide(view);
-            return false;
+    private static boolean isTargetId(Activity activity, int viewId) {
+        if (viewId == View.NO_ID || viewId == 0) return false;
+        for (String name : ALL_TARGET_IDS) {
+            if (viewId == resourceId(activity, name)) return true;
         }
-
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            int count = group.getChildCount();
-            boolean hasVisibleChild = false;
-            for (int i = 0; i < count; i++) {
-                hasVisibleChild |= processActionRail(activity, group.getChildAt(i), false);
-            }
-            if (!railRoot && count > 0 && !hasVisibleChild) {
-                hide(view);
-                return false;
-            }
-        }
-
-        restore(view);
-        return view.getVisibility() != View.GONE;
+        return false;
     }
 
     private static boolean shouldHide(Activity activity, int viewId) {
-        if (viewId == 0 || viewId == View.NO_ID) return false;
-
         if (Settings.HIDE_FEED_LIKES.get()
                 && matches(activity, viewId, "gf_", "gfb", "gfa")) return true;
         if (Settings.HIDE_FEED_COMMENTS.get()
@@ -127,32 +138,44 @@ public final class FeedActionVisibility {
                 && matches(activity, viewId, "ie6", "id5", "id4")) return true;
         if (Settings.HIDE_FEED_SHARE.get()
                 && matches(activity, viewId, "wjj", "wfq", "wfp")) return true;
-        if (Settings.HIDE_FEED_AVATAR.get()
-                && matches(activity, viewId, "ifn")) return true;
+        if (Settings.HIDE_FEED_AVATAR.get() && matches(activity, viewId, "ifn")) return true;
         return Settings.HIDE_FEED_MUSIC.get() && matches(activity, viewId, "pss");
     }
 
     private static boolean matches(Activity activity, int viewId, String... names) {
         for (String name : names) {
-            if (viewId == resourceId(activity, name)) return true;
+            int targetId = resourceId(activity, name);
+            if (targetId != 0 && viewId == targetId) return true;
         }
         return false;
     }
 
     private static int resourceId(Activity activity, String name) {
-        String key = activity.getPackageName() + ":" + name;
+        String key = activity.getPackageName() + ":id/" + name;
         Integer cached = RESOURCE_IDS.get(key);
         if (cached != null) return cached;
-        int resolved = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+
+        int resolved;
+        try {
+            resolved = activity.getResources().getIdentifier(name, "id", activity.getPackageName());
+        } catch (Resources.NotFoundException error) {
+            resolved = 0;
+            Log.w(TAG, "Could not resolve resource id: " + name, error);
+        }
         RESOURCE_IDS.put(key, resolved);
         return resolved;
     }
 
+    private static int resolvedIdCount(Activity activity) {
+        int count = 0;
+        for (String name : ALL_TARGET_IDS) {
+            if (resourceId(activity, name) != 0) count++;
+        }
+        return count;
+    }
+
     private static void hide(View view) {
         if (!HIDDEN_HERE.containsKey(view)) {
-            HIDDEN_HERE.put(view, view.getVisibility());
-        } else if (view.getVisibility() != View.GONE) {
-            // TikTok may have rebound the view since the last layout pass.
             HIDDEN_HERE.put(view, view.getVisibility());
         }
         if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
