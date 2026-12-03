@@ -90,7 +90,7 @@ public final class FeedActionVisibility {
         // onCreate may run before the Activity is resumed. The lifecycle callback installs
         // the listener once this window actually reaches the foreground.
         if (activity.getClass().getName().equals(MAIN_ACTIVITY)
-                && !activity.isFinishing()) {
+                && !activity.isFinishing() && activity.getWindow() != null) {
             activity.getWindow().getDecorView().post(() -> {
                 if (activity.hasWindowFocus()) installNow(activity);
             });
@@ -150,10 +150,11 @@ public final class FeedActionVisibility {
         if (activity == null || root == null || activity.isFinishing()) return;
 
         Map<String, int[]> counts = new HashMap<>();
+        Map<String, String> parents = new HashMap<>();
         for (String name : ALL_TARGET_IDS) counts.put(name, new int[2]); // [all, inside cell]
         int[] cells = new int[1];
         try {
-            scanTree(activity, root, counts, cells);
+            scanTree(activity, root, counts, parents, cells);
             int resolved = resolvedIdCount(activity);
             int matched = 0;
             for (int[] value : counts.values()) matched += value[0];
@@ -171,6 +172,8 @@ public final class FeedActionVisibility {
                 if (i > 0) report.append("  ");
                 report.append(name).append(':').append(value[0])
                         .append("(яч ").append(value[1]).append(')');
+                String parent = parents.get(name);
+                if (parent != null) report.append('@').append(parent);
                 if (i == 6) report.append("\n");
             }
             report.append("\nРежим: диагностика, скрытие выключено");
@@ -190,7 +193,8 @@ public final class FeedActionVisibility {
     }
 
     private static void scanTree(Activity activity, View view,
-                                 Map<String, int[]> counts, int[] cells) {
+                                 Map<String, int[]> counts, Map<String, String> parents,
+                                 int[] cells) {
         String entryName = resourceEntryName(activity, view.getId());
         boolean isCellRoot = CELL_ROOT_ID.equals(entryName);
         if (isCellRoot) cells[0]++;
@@ -202,6 +206,7 @@ public final class FeedActionVisibility {
                     int[] value = counts.get(name);
                     value[0]++;
                     if (isInsideCell(activity, view)) value[1]++;
+                    if (!parents.containsKey(name)) parents.put(name, parentDescription(activity, view));
                 }
             }
         }
@@ -214,7 +219,7 @@ public final class FeedActionVisibility {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
-                scanTree(activity, group.getChildAt(i), counts, cells);
+                scanTree(activity, group.getChildAt(i), counts, parents, cells);
             }
         }
     }
@@ -228,6 +233,22 @@ public final class FeedActionVisibility {
             parent = ancestor.getParent();
         }
         return false;
+    }
+
+    private static String parentDescription(Activity activity, View view) {
+        StringBuilder result = new StringBuilder();
+        android.view.ViewParent parent = view.getParent();
+        int depth = 0;
+        while (parent instanceof View && depth < 3) {
+            View ancestor = (View) parent;
+            if (depth > 0) result.append('/');
+            String name = resourceEntryName(activity, ancestor.getId());
+            result.append(name.isEmpty() ? ancestor.getClass().getSimpleName() : name);
+            if (CELL_ROOT_ID.equals(name) || ancestor.getId() == android.R.id.content) break;
+            parent = ancestor.getParent();
+            depth++;
+        }
+        return result.length() == 0 ? "root?" : result.toString();
     }
 
     private static String resourceEntryName(Activity activity, int id) {
