@@ -5,6 +5,8 @@ import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
+import app.revanced.util.indexOfFirstInstruction
+import com.android.tools.smali.dexlib2.Opcode
 
 internal val BytecodePatchContext.mainActivityOnCreateMethod by gettingFirstMethodDeclaratively {
     name("onCreate")
@@ -23,10 +25,14 @@ val feedActionVisibilityPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        // Install after the activity's content has been created; install() posts once more
-        // through the decor view to wait for TikTok's first layout.
+        // Do not call into the Activity before its superclass has initialized the window.
+        // MainActivity.onCreate can run before TikTok has attached its content view; the
+        // extension posts to the decor view, so installing immediately after super is safe.
+        val afterSuper = mainActivityOnCreateMethod.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(afterSuper > 0) { "MainActivity.onCreate has no superclass call" }
+
         mainActivityOnCreateMethod.addInstruction(
-            0,
+            afterSuper,
             "invoke-static/range { p0 .. p0 }, " +
                 "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;->install(Landroid/app/Activity;)V",
         )
