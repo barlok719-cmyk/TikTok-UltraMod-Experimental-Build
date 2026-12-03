@@ -146,3 +146,20 @@ Do not port the 48.0.4 resource table as-is. First prepare a 48.1.2 diagnostic/c
 5. Separately design a small live-theme prototype around palette invalidation and visible-root repaint. Do not copy TikTokMi wholesale; its cache, settings, role classifier, drawable handling and patch hooks are interdependent.
 
 No APK build was launched and no application source or workflow was modified during this code-level audit.
+
+## 7. Diagnostic probe implemented (2026-12-03)
+
+Branch: `ultramod/ui-experiments`
+
+Source change:
+- `FeedActionVisibility` now registers `Application.ActivityLifecycleCallbacks` from the existing MainActivity hook.
+- It tracks the foreground `MainActivity` and `DetailActivity` by lifecycle state and attaches the layout listener only to the active content root.
+- The probe reports every target resource separately, total matches, `view_rootview` cell count, whether each target is nested inside a cell, and the first matched target's parent path.
+- It detaches the listener when the tracked Activity pauses or is destroyed.
+- The existing settings diagnostic line now displays this richer report.
+
+Safety gate:
+- This revision is diagnostic-only. It contains no `setVisibility` calls and does not hide or alter any TikTok views.
+- The existing MainActivity injection point remains after `INVOKE_SUPER`; no DetailActivity bytecode fingerprint was added because lifecycle callbacks capture the foreground detail window without introducing another fragile fingerprint.
+- No APK build or workflow run was launched. Runtime compatibility is not yet established.
+- Next validation is one controlled build only after static review of the Java/patch sources; install and inspect the per-ID report in both the main feed and a video opened into DetailActivity before implementing visibility changes.
