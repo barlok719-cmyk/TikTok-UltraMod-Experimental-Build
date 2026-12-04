@@ -630,3 +630,36 @@ This validates the `INVISIBLE` approach for preserving layout slots in the user'
 ### Next implementation task
 
 Design an in-app position editor on this experimental branch only, with independent X/Y offsets and reset controls for Like, Comment, Favorite and Share. Preserve native layout/translation baselines, apply offsets without changing measurement, and avoid modifying stable/private branches. Group the work into one controlled build after static review.
+
+
+## 19. Feed action position editor prototype (2026-12-04)
+
+Branch: `ultramod/ui-experiments`  
+Target: TikTok 48.1.2 / UltraMod 1.1
+
+### Implemented prototype
+
+Added independent persisted X/Y offsets (in dp) for:
+- Like
+- Comment
+- Favorite
+- Share
+
+The feed settings page now contains a "РАСПОЛОЖЕНИЕ КНОПОК" section. Each action opens an editor with X and Y numeric fields, Save and Reset controls. Values are limited to -200..200 dp; zero is the default.
+
+The controller applies offsets to each verified component-local action container using `translationX` and `translationY`. It captures the view's original translations once, then computes each new position from that baseline plus the saved offset, avoiding cumulative movement. The existing visibility handling remains in place, and refresh reapplies both visibility and position.
+
+### Build workflow note
+
+Three automatic Actions runs were triggered because the three source files were committed separately:
+- `47293912475` — settings fields only; intermediate snapshot.
+- `47293917452` — settings plus controller; intermediate snapshot.
+- `47293922844` — complete editor implementation; authoritative run.
+
+Only run `47293922844` contains the complete feature and should be used for validation. The extra runs are an undesirable consequence of separate commits; future multi-file changes must be prepared as one commit before pushing.
+
+### Validation status
+
+At the time of this note, authoritative run `47293922844` is still in progress, currently downloading TikTok APKs. Compilation, patch application and device behavior are not yet confirmed. Do not distribute or treat this prototype as complete until the authoritative run succeeds and the offsets are tested on-device.
+
+No stable/private branch was modified.
