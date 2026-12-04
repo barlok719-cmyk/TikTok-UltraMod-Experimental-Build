@@ -2,10 +2,12 @@ package app.revanced.patches.tiktok.interaction.overlays
 
 import app.revanced.patcher.*
 import app.revanced.patcher.extensions.addInstruction
+import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.revanced.util.indexOfFirstInstruction
+import app.revanced.util.indexOfFirstInstructionReversed
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val CONTROLLER =
@@ -39,10 +41,31 @@ internal val BytecodePatchContext.shareComponentOnViewCreated by gettingFirstMet
     parameterTypes("Landroid/view/View;")
 }
 
+internal val BytecodePatchContext.avatarComponentOnViewCreated by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/avatar/FeedAvatarAssemWrap;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.musicComponentOnViewCreated by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/music/VideoMusicCoverAssem;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.favoriteStateChanged by gettingFirstMethodDeclaratively {
+    name("pt")
+    definingClass("/feed/favorite/VideoFavoriteAssem;")
+    returnType("V")
+    parameterTypes("LX/06rB;")
+}
+
 @Suppress("unused")
 val feedActionVisibilityPatch = bytecodePatch(
     name = "Feed action visibility",
-    description = "Hides individual feed action controls using their owning TikTok 48.1.2 components.",
+    description = "Hides individual feed controls and reapplies favorite visibility after TikTok state updates.",
 ) {
     dependsOn(sharedExtensionPatch)
 
@@ -75,6 +98,33 @@ val feedActionVisibilityPatch = bytecodePatch(
         shareComponentOnViewCreated.addInstruction(
             shareAfterSuper,
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onShareViewCreated(Landroid/view/View;)V",
+        )
+
+        val avatarAfterSuper = avatarComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(avatarAfterSuper > 0) { "FeedAvatarAssemWrap.onViewCreated has no superclass call" }
+        avatarComponentOnViewCreated.addInstruction(
+            avatarAfterSuper,
+            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onAvatarViewCreated(Landroid/view/View;)V",
+        )
+
+        val musicAfterSuper = musicComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(musicAfterSuper > 0) { "VideoMusicCoverAssem.onViewCreated has no superclass call" }
+        musicComponentOnViewCreated.addInstruction(
+            musicAfterSuper,
+            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onMusicViewCreated(Landroid/view/View;)V",
+        )
+
+        // VideoFavoriteAssem.pt(state) changes the native favorite container
+        // visibility. Reapply our setting after its final normal-return path.
+        val favoriteStateReturn = favoriteStateChanged.indexOfFirstInstructionReversed(Opcode.RETURN)
+        check(favoriteStateReturn >= 0) { "VideoFavoriteAssem.pt(state) has no return instruction" }
+        favoriteStateChanged.addInstructions(
+            favoriteStateReturn,
+            """
+                invoke-virtual { p0 }, Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;->getContentView()Landroid/view/View;
+                move-result-object v0
+                invoke-static { v0 }, ${CONTROLLER}->onFavoriteStateChanged(Landroid/view/View;)V
+            """.trimIndent(),
         )
     }
 }
