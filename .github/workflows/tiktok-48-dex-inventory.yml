@@ -1,4 +1,5 @@
 name: Analyze existing TikTok 48.1.2 APK (no rebuild)
+# Manual dispatch is enabled from main; execution always checks out the research branch.
 
 on:
   push:
