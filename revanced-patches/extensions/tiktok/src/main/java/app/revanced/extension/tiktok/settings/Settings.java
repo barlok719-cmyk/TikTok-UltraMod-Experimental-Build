@@ -5,6 +5,7 @@ import static java.lang.Boolean.TRUE;
 
 import app.revanced.extension.shared.settings.BaseSettings;
 import app.revanced.extension.shared.settings.BooleanSetting;
+import app.revanced.extension.shared.settings.FloatSetting;
 import app.revanced.extension.shared.settings.StringSetting;
 
 public class Settings extends BaseSettings {

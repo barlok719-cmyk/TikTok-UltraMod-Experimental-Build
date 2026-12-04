@@ -18,7 +18,7 @@ val hideFeedTopPanelPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        val constructor = TopTabLayoutConstructorFingerprint.method
+        val constructor = topTabLayoutConstructor
         val instructions = constructor.implementation!!.instructions
         val returnIndex = instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
         check(returnIndex >= 0) {
