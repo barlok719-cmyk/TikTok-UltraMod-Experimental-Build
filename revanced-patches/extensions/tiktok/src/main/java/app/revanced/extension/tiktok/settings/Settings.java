@@ -15,6 +15,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_STORY = new BooleanSetting("hide_story", FALSE, true);
     public static final BooleanSetting HIDE_IMAGE = new BooleanSetting("hide_image", FALSE, true);
 
+    // Hides TikTok's top feed-tab strip; the search control remains separate.
+    public static final BooleanSetting HIDE_FEED_TOP_PANEL = new BooleanSetting("hide_feed_top_panel", FALSE, true);
+
     // Individual controls in the feed's right-hand action rail.
     public static final BooleanSetting HIDE_FEED_LIKES = new BooleanSetting("hide_feed_likes", FALSE);
     public static final BooleanSetting HIDE_FEED_COMMENTS = new BooleanSetting("hide_feed_comments", FALSE);

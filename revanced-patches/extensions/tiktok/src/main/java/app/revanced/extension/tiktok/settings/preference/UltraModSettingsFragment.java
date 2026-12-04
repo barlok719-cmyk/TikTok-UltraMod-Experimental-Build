@@ -280,6 +280,9 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать истории", "Не показывать истории в ленте.", Settings.HIDE_STORY);
             addToggle("Скрывать публикации с фото", "Не показывать публикации с изображениями.", Settings.HIDE_IMAGE);
 
+            addSectionLabel("ВЕРХНЯЯ ПАНЕЛЬ");
+            addToggle("Скрыть верхнюю панель", "Убирает вкладки «Для вас», «Подписки» и LIVE. Поиск и переключение ленты свайпом остаются.", Settings.HIDE_FEED_TOP_PANEL);
+
             addSectionLabel("КНОПКИ ПОВЕРХ ВИДЕО");
             addToggle("Скрывать лайки", "Убирать кнопку лайка и её счётчик.", Settings.HIDE_FEED_LIKES, FeedActionVisibility::refresh);
             addToggle("Скрывать комментарии", "Убирать кнопку комментариев и её счётчик.", Settings.HIDE_FEED_COMMENTS, FeedActionVisibility::refresh);
