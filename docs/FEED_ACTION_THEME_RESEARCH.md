@@ -386,3 +386,60 @@ The first report header says all 60 DEX files contain target strings/API markers
 - Overlay: **static lifecycle anchors found in 48.1.2**. Proceed to a focused manual Smali review of the exact candidates; do not implement visibility changes yet.
 - Theme: **inventory obtained, but not yet classified enough for a safe hook**. Narrow and group the relevant color callsites before proposing code.
 - No application source, stable/private branch, patch behavior or APK build was changed by this workflow.
+
+
+## 14. Manual Smali review of lifecycle anchors (2026-12-04)
+
+Reviewed the retained candidate Smali from run `47237174927` directly, rather than relying on the scanner's readable-string matches.
+
+### Confirmed direct lifecycle implementations
+
+The following full, non-obfuscated class descriptors are present in the 48.1.2 APK and each directly declares `onViewCreated(Landroid/view/View;)V`:
+
+| Component | DEX | Superclass |
+|---|---|---|
+| `feed.assem.digg.VideoDiggAssem` | classes2.dex | `BaseCellSlotComponent` |
+| `feed.assem.videocomment.VideoCommentAssem` | classes8.dex | `BaseCellSlotComponent` |
+| `feed.favorite.VideoFavoriteAssem` | classes31.dex | `BaseCellSlotComponent` |
+| `feed.assem.share.VideoShareAssem` | classes39.dex | `BaseCellSlotComponent` |
+| `feed.assem.music.VideoMusicCoverAssem` | classes2.dex | `BaseMusicCoverAssem` |
+| `feed.assem.music.VideoMusicTitleAssem` | classes14.dex | `BaseCellSlotComponent` |
+| `feed.assem.desc.VideoDescAssem` | classes31.dex | `BaseCellSlotComponent` |
+| `feed.assem.videoauthorinfo.VideoAuthorInfoRelationAssem` | classes5.dex | `BaseCellSlotComponent` |
+| `feed.assem.avatar.FeedAvatarAssemWrap` | classes17.dex | `BaseCellSlotComponent` |
+| `feed.assem.tikbot.TakoAssem` | classes6.dex | `BaseCellSlotComponent` |
+| `feed.assem.tikbot.TakoAssemRoof` | classes5.dex | `BaseCellSlotComponent` |
+
+The first nine are the core action/metadata elements relevant to feed overlays; Tako components are additional feed UI. This is a much stronger anchor set than obfuscated aliases: the full class descriptors, superclass declarations and method signatures are present in retained Smali.
+
+### Method-body verification
+
+For the core classes, reviewed method bodies show that:
+- The `View` argument is passed to the superclass `onViewCreated(View)` implementation.
+- The component then performs its own initialization against that same view argument or obtains its content view through the component API.
+- The methods are concrete instance methods, not merely string references or synthetic lambda holders.
+- The component classes share the `BaseCellSlotComponent` lifecycle contract, except `VideoMusicCoverAssem`, which derives from `BaseMusicCoverAssem` and still directly overrides the same lifecycle signature.
+
+This confirms a plausible post-invocation interception point for these exact component types. It does not yet prove that every component root is the specific icon/count view to hide: the argument is the component's content root, so the next stage must map descendants and pair icon/count controls.
+
+### Important distinction: interaction-area container
+
+The full class `com.ss.android.ugc.feed.platform.componentmanager.view.InteractAreaRootLayout` is also present, but it is an Android view container subclass, not an Assem component. It does not declare `onViewCreated(View)`. Treat it as a hierarchy anchor/container, not as a lifecycle hook target.
+
+### What this unlocks
+
+A narrow ReVanced patch can now be designed around the 11 exact component descriptors above, rather than broad reflection or guessed names. The likely callback contract is: after each verified component's own `onViewCreated(View)` completes, pass the component identity and content-root view to an UltraMod extension controller. The controller can then resolve intended child targets, track them weakly, and restore only changes made by UltraMod.
+
+Before implementing that callback, still inspect:
+1. Exact method instruction boundaries and register/parameter layouts for each target.
+2. Whether the current ReVanced patch framework can fingerprint these class/method descriptors robustly across this APK.
+3. The component's actual content layout ID and its `onViewCreated` child lookups for icon, count wrapper and count text.
+4. Whether a component is reused across feed cells and whether its root is rebound; avoid retaining stale views.
+5. Whether the right-rail controls are nested under a single `view_rootview` or split between cell and overlay roots.
+
+### Decision
+
+- Lifecycle anchor feasibility: confirmed statically for 11 exact component classes in 48.1.2.
+- Safe hide/show mapping: not yet confirmed.
+- No source code or patch behavior was changed. No APK build was launched.
+- Next action: extract each component's `contentLayoutId()` and its `onViewCreated` child lookups, then correlate those resource IDs with the existing 48.1.2 resource-name table and HushFeed's logical icon/count groups. Only after this mapping should the diagnostic hook be added.
