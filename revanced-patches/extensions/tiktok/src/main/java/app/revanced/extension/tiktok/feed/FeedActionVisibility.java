@@ -83,7 +83,12 @@ public final class FeedActionVisibility {
     private static void registerTarget(View target, int action) {
         synchronized (TARGETS) {
             TARGETS.put(target, action);
-            ORIGINAL_VISIBILITY.put(target, target.getVisibility());
+            // Keep TikTok's original visibility. Re-registration happens during native
+            // favorite-state updates; capturing our own INVISIBLE state here would make
+            // the action impossible to restore when the user switches hiding off.
+            if (!ORIGINAL_VISIBILITY.containsKey(target)) {
+                ORIGINAL_VISIBILITY.put(target, target.getVisibility());
+            }
         }
         if (action == FAVORITE) ensureFavoriteGuard(target);
         apply(target, action);
