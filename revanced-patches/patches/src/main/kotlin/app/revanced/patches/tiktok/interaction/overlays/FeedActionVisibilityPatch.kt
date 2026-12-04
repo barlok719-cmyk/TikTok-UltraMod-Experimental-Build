@@ -8,33 +8,60 @@ import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.revanced.util.indexOfFirstInstruction
 import com.android.tools.smali.dexlib2.Opcode
 
-internal val BytecodePatchContext.mainActivityOnCreateMethod by gettingFirstMethodDeclaratively {
-    name("onCreate")
-    definingClass("/main/MainActivity;")
+private const val CONTROLLER =
+    "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;"
+
+internal val BytecodePatchContext.likeComponentOnViewCreated by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/digg/VideoDiggAssem;")
     returnType("V")
-    parameterTypes("Landroid/os/Bundle;")
+    parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.commentComponentOnViewCreated by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/videocomment/VideoCommentAssem;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.favoriteComponentOnViewCreated by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/favorite/VideoFavoriteAssem;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.shareComponentOnViewCreated by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/share/VideoShareAssem;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
 }
 
 @Suppress("unused")
 val feedActionVisibilityPatch = bytecodePatch(
     name = "Feed action visibility",
-    description = "Lets you hide individual buttons in the main feed's right-hand action rail.",
+    description = "Hides individual feed action controls using their owning TikTok 48.1.2 components.",
 ) {
     dependsOn(sharedExtensionPatch)
 
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        // Do not call into the Activity before its superclass has initialized the window.
-        // MainActivity.onCreate can run before TikTok has attached its content view; the
-        // extension posts to the decor view, so installing immediately after super is safe.
-        val afterSuper = mainActivityOnCreateMethod.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
-        check(afterSuper > 0) { "MainActivity.onCreate has no superclass call" }
+        fun injectComponentHook(method: app.revanced.patcher.patch.MethodFingerprint, callback: String) {
+            val afterSuper = method.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+            check(afterSuper > 0) { "${callback}: onViewCreated has no superclass call" }
+            method.addInstruction(
+                afterSuper,
+                "invoke-static/range { p1 .. p1 }, " +
+                    "${CONTROLLER}->${callback}(Landroid/view/View;)V",
+            )
+        }
 
-        mainActivityOnCreateMethod.addInstruction(
-            afterSuper,
-            "invoke-static/range { p0 .. p0 }, " +
-                "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;->install(Landroid/app/Activity;)V",
-        )
+        injectComponentHook(likeComponentOnViewCreated, "onLikeViewCreated")
+        injectComponentHook(commentComponentOnViewCreated, "onCommentViewCreated")
+        injectComponentHook(favoriteComponentOnViewCreated, "onFavoriteViewCreated")
+        injectComponentHook(shareComponentOnViewCreated, "onShareViewCreated")
     }
 }
