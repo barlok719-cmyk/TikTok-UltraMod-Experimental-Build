@@ -710,9 +710,11 @@ jobs:
             PROFILE_BACKGROUND_ARGS=()
             REQUIRED_PATCH_PATTERN='Settings|BytecodePatch@.*'
             FEED_ACTION_ARGS=()
+            FEED_TOP_PANEL_ARGS=()
             if [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] && [ "$VARIANT" = "original" ]; then
               FEED_ACTION_ARGS=(-e "Feed action visibility")
-              REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Feed action visibility"
+              FEED_TOP_PANEL_ARGS=(-e "Hide feed top panel")
+              REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Feed action visibility|Hide feed top panel"
             fi
             if [ "$VARIANT" = "original" ]; then
               PROFILE_BACKGROUND_ARGS=(-e "Profile background")
@@ -728,6 +730,7 @@ jobs:
               -e "Settings" \
               -e "Feed filter" \
               "${FEED_ACTION_ARGS[@]}" \
+              "${FEED_TOP_PANEL_ARGS[@]}" \
               -e "Downloads" \
               -e "SIM spoof" \
               -e "Remember clear display" \
