@@ -4,15 +4,17 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewTreeObserver;
 
 import app.revanced.extension.tiktok.settings.Settings;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
  * Component-scoped feed visibility controller for TikTok 48.1.2.
- * Each target is resolved below its owning component root because short
+ * Targets are resolved below their owning component root because short
  * resource IDs can be reused by unrelated layouts.
  */
 public final class FeedActionVisibility {
@@ -27,6 +29,7 @@ public final class FeedActionVisibility {
 
     private static final Map<View, Integer> TARGETS = new WeakHashMap<>();
     private static final Map<View, Integer> ORIGINAL_VISIBILITY = new WeakHashMap<>();
+    private static final Map<View, FavoriteVisibilityGuard> FAVORITE_GUARDS = new WeakHashMap<>();
 
     private static volatile String lastDiagnostic =
             "Компонентные хуки ленты ожидают создания элементов";
@@ -46,16 +49,16 @@ public final class FeedActionVisibility {
     }
 
     /**
-     * TikTok calls VideoFavoriteAssem.pt(state) after it updates the favorite
-     * container visibility. Re-registering here snapshots that fresh native
-     * state and hides the container again, instead of losing to TikTok's bind.
+     * Called after TikTok's native favorite-state renderer. TikTok also routes
+     * visibility changes through LX/05XF animation helpers, so the final
+     * pre-draw guard below enforces the preference after those updates.
      */
     public static void onFavoriteStateChanged(View componentRoot) {
         register(componentRoot, FAVORITE, "iff");
     }
 
     public static void onShareViewCreated(View componentRoot) {
-        // ggb is reused by the like layout; this lookup is scoped to VideoShareAssem.
+        // ggb is reused by the like layout; this lookup is component-scoped.
         register(componentRoot, SHARE, "ggb");
     }
 
@@ -91,12 +94,33 @@ public final class FeedActionVisibility {
     private static void registerTarget(View target, int action) {
         synchronized (TARGETS) {
             TARGETS.put(target, action);
-            // Refresh the baseline on each native component/state callback.
-            // This matters for Favorite, whose native state renderer toggles
-            // the same container between visible and gone for different items.
+            // Capture TikTok's current state on each native bind. This is
+            // important for recycled favorite components and their state flags.
             ORIGINAL_VISIBILITY.put(target, target.getVisibility());
         }
+
+        if (action == FAVORITE) {
+            ensureFavoriteGuard(target);
+        }
         apply(target, action);
+    }
+
+    /**
+     * TikTok's favorite renderer calls LX/05XF.LJ for the container and its
+     * children. The helper can finish its visibility/animation work after pt()
+     * returns. A pre-draw guard catches that final native write before pixels
+     * are rendered, avoiding a visible one-frame flash.
+     */
+    private static void ensureFavoriteGuard(View target) {
+        synchronized (FAVORITE_GUARDS) {
+            FavoriteVisibilityGuard guard = FAVORITE_GUARDS.get(target);
+            if (guard == null) {
+                guard = new FavoriteVisibilityGuard(target);
+                FAVORITE_GUARDS.put(target, guard);
+                target.addOnAttachStateChangeListener(guard);
+            }
+            guard.attach(target);
+        }
     }
 
     /** Called by settings switches after the user changes a visibility option. */
@@ -120,12 +144,18 @@ public final class FeedActionVisibility {
     private static void apply(View target, int action) {
         if (target == null) return;
         if (isEnabled(action)) {
-            if (target.getVisibility() != View.GONE) {
-                target.setVisibility(View.GONE);
+            // INVISIBLE removes pixels but retains the measured layout slot.
+            // GONE caused TikTok to collapse the action column and shift peers.
+            if (target.getVisibility() != View.INVISIBLE) {
+                target.setVisibility(View.INVISIBLE);
             }
             return;
         }
 
+        restoreOriginalVisibility(target);
+    }
+
+    private static void restoreOriginalVisibility(View target) {
         Integer original;
         synchronized (TARGETS) {
             original = ORIGINAL_VISIBILITY.get(target);
@@ -174,5 +204,60 @@ public final class FeedActionVisibility {
     private static void updateDiagnostic(String message) {
         lastDiagnostic = message;
         Log.d(TAG, message);
+    }
+
+    private static final class FavoriteVisibilityGuard
+            implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        private final WeakReference<View> targetRef;
+        private ViewTreeObserver observedTree;
+
+        FavoriteVisibilityGuard(View target) {
+            targetRef = new WeakReference<>(target);
+        }
+
+        void attach(View target) {
+            if (!target.isAttachedToWindow()) return;
+            ViewTreeObserver tree = target.getViewTreeObserver();
+            if (tree.isAlive() && tree != observedTree) {
+                detachObserver();
+                observedTree = tree;
+                tree.addOnPreDrawListener(this);
+            }
+        }
+
+        private void detachObserver() {
+            if (observedTree != null && observedTree.isAlive()) {
+                observedTree.removeOnPreDrawListener(this);
+            }
+            observedTree = null;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            View target = targetRef.get();
+            if (target == null) {
+                detachObserver();
+                return true;
+            }
+
+            if (isEnabled(FAVORITE)) {
+                if (target.getVisibility() != View.INVISIBLE) {
+                    target.setVisibility(View.INVISIBLE);
+                }
+            } else {
+                restoreOriginalVisibility(target);
+            }
+            return true;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            attach(view);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            detachObserver();
+        }
     }
 }
