@@ -443,3 +443,56 @@ Before implementing that callback, still inspect:
 - Safe hide/show mapping: not yet confirmed.
 - No source code or patch behavior was changed. No APK build was launched.
 - Next action: extract each component's `contentLayoutId()` and its `onViewCreated` child lookups, then correlate those resource IDs with the existing 48.1.2 resource-name table and HushFeed's logical icon/count groups. Only after this mapping should the diagnostic hook be added.
+
+
+## 15. Component layout and child-ID correlation (2026-12-04)
+
+Extracted the exact `contentLayoutId()` values from the 48.1.2 component Smali and resolved those resource IDs against the original APK resource-table audit artifact from run `47134295222`.
+
+### Core component layouts
+
+| Component | Layout resource ID | Resource entry | Child IDs directly looked up in `onViewCreated` |
+|---|---:|---|---|
+| VideoDiggAssem | `0x7f0d0977` | `layout/b_y` | `gg0`, `gfv`, `gg1`; also `ggb` is passed to the hardware-layer helper |
+| VideoCommentAssem | `0x7f0d0974` | `layout/b_v` | `erl`, `eri`, `et1`, `est`, `esp`, `es9`, `exo`, `ero` |
+| VideoFavoriteAssem | `0x7f0d097a` | `layout/ba1` | `iff`, `iea`, `ie5`, `iec` |
+| VideoShareAssem | `0x7f0d097e` | `layout/ba5` | `wey`, `wee`, `web`, `gnz` |
+| VideoMusicCoverAssem | `0x7f0d0975` | `layout/b_w` | `ppx`, `ppq`, `pq0`, `qqw`, `q9x`, `ppy`, `eaf`, `ppz`, `psc`, `psn`, `psl`, `zh5`, `ppv`, `ptz`, `pty`, `pu0`, `pu1`, `fgl`, `psm` |
+| VideoMusicTitleAssem | `0x7f0d0983` | `layout/ba_` | `pti`, `ptm`, `pry`, `oaw`, `q40`, `pos`, `psj`, `poj`, `pok`, `poi` |
+| VideoDescAssem | `0x7f0d0976` | `layout/b_x` | No direct `findViewById` call in its `onViewCreated` body; it uses the component content root and delegated setup |
+| VideoAuthorInfoRelationAssem | `0x7f0d0982` | `layout/ba9` | `tv_post_time`, `v4y`, `xyc`, `title`, `xvu`, `ynp`, `yno`, `xaa`, `xa_`, `xab`, `elr`, `elo`, `elt`, `els`, `axr`, `axt`, `axs` |
+| FeedAvatarAssemWrap | `0x7f0d0946` | `layout/b9m` | `bxa`, `igw`, `user_avatar`, `user_avatar_border`, `x51`, `x4y`, `th4`, `user_avatar_live`, `bxe`, `j40`, `j3_`, `j4h`, `iwq`, `user_avatar_layout_indicator` |
+
+The inventory also contains `TakoAssem` (`layout/b_o`) and `TakoAssemRoof` (`layout/b_q`), which are separate feed assistant UI elements rather than the core right-rail controls. `FeedAvatarAssemWrap` also returns a second layout ID (`0x7f0d0952`, `layout/b9y`) in a conditional path; this needs to be preserved when mapping avatar variants.
+
+### Important mismatch with the current UltraMod diagnostic IDs
+
+The current `FeedActionVisibility.java` scans these 14 names:
+- Like: `gf_`, `gfb`, `gfa`
+- Comment: `ex0`, `er0`, `eqz`
+- Favorite: `ie6`, `id5`, `id4`
+- Share: `wjj`, `wfq`, `wfp`
+- Avatar: `ifn`
+- Music: `pss`
+
+None of those exact names appears in the direct `findViewById` child-ID lists extracted from the corresponding core component methods above. This does **not** prove they are irrelevant: they may belong to a wrapper or a different ancestor/layout branch. But it does prove that the old diagnostic's 14/14 resource resolution cannot be treated as confirmation that it is observing the component-owned controls.
+
+Some names are visually similar but not identical (for example, `exo` versus `ex0`, `ero` versus `er0`); they must not be conflated. The component methods also directly bind several actual child views into fields, providing a better starting point for role classification than guessing from short resource names.
+
+### Consequence for implementation
+
+Do not simply replace the current ID list with every child ID above. Each component layout contains auxiliary views, state-specific variants and multiple sub-elements. The next step is to inspect the layout XML (or equivalent inflation metadata) and the relevant component field usage to classify, for each logical control:
+1. icon/image view;
+2. count text;
+3. count/background wrapper;
+4. any outer container that controls spacing/touch area;
+5. alternate views for liked/favorited/shared/hidden states.
+
+Then correlate these child groups with the HushFeed logical target model. Keep the existing diagnostic-only behavior until the mapping is complete.
+
+### Updated decision
+
+- Exact component roots/layout IDs: identified for all core components.
+- Direct child resource IDs: extracted and resolved to resource names.
+- Existing 14-name diagnostic: not yet proven to target those component-owned controls; none is a direct child lookup in the reviewed component methods.
+- Next research task: decode only the relevant layout XMLs from the existing 48.1.2 APK and inspect component field use to pair icons/counts. No source behavior or APK has been changed.
