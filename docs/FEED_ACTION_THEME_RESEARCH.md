@@ -337,3 +337,52 @@ Safety boundary: read-only analysis only. It does not modify the APK, DEX, patch
 
 To start it, open the workflow on the experimental repository and choose **Run workflow** on branch `ultramod/ui-experiments`, leaving source run ID `47134295222`:
 https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/workflows/tiktok-48-dex-inventory.yml
+
+
+## 13. Targeted DEX inventory results — TikTok 48.1.2 (2026-12-04)
+
+The corrected read-only workflow completed successfully:
+- Run: [47237174927](https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/47237174927)
+- Source branch: `ultramod/ui-experiments`
+- Artifact: `tiktok-48.1.2-overlay-theme-dex-inventory` (artifact ID `15789697415`)
+- APK inside the artifact: `Tik-Tok UltraMod 1.1.apk`
+- APK SHA-256: `214ba07bfb5637ba8ca17ef09f6995b764c3b5359caceaa953dae05772f2b2f1`
+- 60 DEX files were scanned; no APK or DEX entry was modified.
+
+### Overlay component findings
+
+The report finds all 13 requested component-name fingerprints somewhere in the 48.1.2 DEX set, including:
+- `VideoDiggAssem`
+- `VideoCommentAssem`
+- `VideoFavoriteAssem`
+- `VideoShareAssem`
+- `VideoMusicCoverAssem`
+- `VideoMusicTitleAssem`
+- `FeedAvatarAssemWrap`
+- `VideoDescAssem`
+- `VideoAuthorInfoRelationAssem`
+- `VideoInfoGenreTagContainerAssem`
+- `TakoAssem` and `TakoAssemRoof`
+- feed interaction-area/root-related fingerprints.
+
+More importantly, the candidate inventory contains concrete classes that directly declare `onViewCreated(Landroid/view/View;)V`, including the named feed classes `VideoDiggAssem`, `VideoCommentAssem`, `VideoFavoriteAssem`, `VideoShareAssem`, `VideoMusicCoverAssem`, `VideoMusicTitleAssem`, `FeedAvatarAssemWrap`, `VideoDescAssem`, `VideoAuthorInfoRelationAssem`, and `TakoAssem`, plus related feed containers. This is the first static evidence that the lifecycle-hook approach has usable 48.1.2 anchors; it is materially stronger than the earlier resource-ID-only diagnostic.
+
+Caution: the report also contains obfuscated aliases, synthetic/lambda classes and multiple implementations associated with the same readable component string. A readable-name string match alone is not a safe bytecode fingerprint. Before writing a patch, inspect the retained Smali for the exact class descriptor, superclass, method body, invocation shape and view argument semantics. Then select one stable implementation per logical control and verify it against the feed hierarchy.
+
+### Theme/color findings
+
+The broad inventory reports:
+- 6,519 classes with color-related calls retained;
+- 6,579 methods with matching Android color calls.
+
+This is intentionally a broad callsite census, not a ready-made theme patch map. Generic methods such as `setTextColor`, `getColor` and `setBackgroundColor` occur throughout the app, so the raw total is not evidence that all of those sites should be hooked. The report includes feed-related owners and methods that can now be filtered into a smaller semantic set. No color hook or recoloring code was added.
+
+### Scanner limitation discovered
+
+The first report header says all 60 DEX files contain target strings/API markers. This is largely caused by common Android color API names being present in many DEX files; it does not mean every DEX contains a relevant feed component. The component-coverage section and retained candidate Smali are more useful than the per-DEX marker count. A follow-up should narrow the theme analysis to specific TikTok design-system owners, feed component owners, theme attribute/resource resolution, and actual drawable/tint call chains.
+
+### Decision / next step
+
+- Overlay: **static lifecycle anchors found in 48.1.2**. Proceed to a focused manual Smali review of the exact candidates; do not implement visibility changes yet.
+- Theme: **inventory obtained, but not yet classified enough for a safe hook**. Narrow and group the relevant color callsites before proposing code.
+- No application source, stable/private branch, patch behavior or APK build was changed by this workflow.
