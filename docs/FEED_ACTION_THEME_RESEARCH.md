@@ -263,3 +263,55 @@ Recommended implementation design (not yet implemented):
 - UltraMod source: no implementation changes made in this pass.
 - No APK build or workflow run launched.
 - Next gate: inspect the exact 48.1.2 APK/Dex artifact and its available diagnostic output; map overlay component anchors and colour call sites. Only after that should a minimal implementation be proposed.
+
+
+## 11. Run #25 artifact review against the actual TikTok 48.1.2 APK (2026-12-04)
+
+Reviewed the retained artifacts from workflow run `47134295222` / commit `b85493494db1d9a1debe0bb355cb4efbb4602df0`.
+
+Source APK identity from `build-context.txt`:
+- Package: `com.zhiliaoapp.musically`
+- Version: `48.1.2`
+- Version code: `2024801020`
+- SHA-256: `67aae21055e34b925c5a30533d7644a4bdf99525eee989e6348e748e39d1bbf7`
+- DEX files: 60
+
+### What the retained DEX report does and does not prove
+
+The `tiktok-dex-fingerprint-analysis` artifact contains a selective candidate-smali report for older seekbar/profile-background markers. It retained 15 candidate classes across the DEX set, but it is not a full class/method inventory and did not scan for the HushFeed action-rail candidates or the TiktokPatchXposed component hooks.
+
+Therefore:
+- It does not establish whether the Xposed project's component classes exist in 48.1.2.
+- It does not establish whether compatible `onViewCreated(View)` methods exist.
+- It does not identify the 48.1.2 theme/color method call sites.
+- The previous statement that the probe's IDs resolved 14/14 is only a resource lookup result, not proof that those IDs are the correct action controls.
+
+### Resource-table colour audit
+
+The retained `color-audit-full-original.txt.gz` is a full resource-table dump from the official, pre-patched 48.1.2 APK. The contextual audit reports 2,116 colour-resource entries across five packages; 1,883 belong to the main `com.zhiliaoapp.musically` package.
+
+In the main package, the audit exposes only five colour resources with night-qualified values (`dx`, `hy`, `hz`, `i0`, `i1`) and one night-qualified style (`s6`). Examples of the default/night pairs include:
+- `dx`: `#FFB20AFF` / `#FFD63CFF`
+- `hy`: white / black
+- `hz`: black / white
+- `i0` and `i1`: dark-theme greys / translucent white
+
+Interpretation:
+- The resource table alone is not a ready-made full palette map. Most of TikTok's 48.1.2 appearance cannot be explained by a large set of simple `values-night` colour overrides.
+- This supports investigating the runtime theme/design-system path and color-acquisition methods, as in TikTokMi/TokkiYou, rather than attempting a broad resource replacement.
+- It does not prove that every runtime colour is reachable through a single Android API hook. The DEX call sites still need to be enumerated and classified.
+
+### Run #25 build status
+
+The patch log confirms that `Feed action visibility` patched successfully and the APK pipeline completed. The diagnostic controller is still diagnostic-only; no view visibility mutation was introduced by this run. The run's retained artifacts are analysis outputs, not evidence of successful live hide/show behavior on a device.
+
+### Updated next gate
+
+Before implementation, add a separate targeted DEX inventory pass (analysis-only) that:
+1. Searches all 60 DEX files for component classes and inherited `onViewCreated(View)` methods identified from TiktokPatchXposed.
+2. Searches for HushFeed's relevant component/anchor fingerprints and class/method descriptors, not just its resource IDs.
+3. Enumerates colour acquisition and drawing call sites (Resources/Context/TypedArray, theme attribute resolution, Paint/Drawable/icon tint paths) and groups them by owner/descriptor.
+4. Retains only the matching class smali plus a compact report, rather than exporting all DEX contents.
+5. Does not alter app source, patch behavior, stable/private branches or build outputs.
+
+After that targeted report, compare exact method descriptors and class inheritance against the public reference implementations. Only then decide whether the overlay controller or a minimal live-theme prototype is ready for a code change.
