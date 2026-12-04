@@ -1,0 +1,85 @@
+name: Analyze existing TikTok 48.1.2 APK (no rebuild)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Existing Actions run containing tiktok-ultramod-apk"
+        required: true
+        default: "47134295222"
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  dex-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout experimental research branch
+        uses: actions/checkout@v4
+        with:
+          ref: ultramod/ui-experiments
+
+      - name: Download existing APK artifact (no build)
+        uses: actions/download-artifact@v4
+        with:
+          name: tiktok-ultramod-apk
+          path: input
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.source_run_id }}
+
+      - name: Verify APK artifact and record identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find input -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          echo "APK=$APK" >> "$GITHUB_ENV"
+          sha256sum "$APK" | tee apk-sha256.txt
+          unzip -tq "$APK"
+          DEX_COUNT="$(unzip -Z1 "$APK" | grep -Ec '^classes([2-9]|[1-9][0-9]+)?\.dex$' || true)"
+          echo "DEX entries: $DEX_COUNT"
+          test "$DEX_COUNT" -ge 1
+          echo "APK archive verified; no APK modifications will be made."
+
+      - name: Set up Python and Java
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download pinned Smali toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p tools
+          wget -q https://repo1.maven.org/maven2/org/apktool/apktool-cli/3.0.3/apktool-cli-3.0.3.jar -O tools/apktool-cli.jar
+          test -s tools/apktool-cli.jar
+
+      - name: Run read-only overlay and theme DEX inventory
+        env:
+          JAVA_TOOL_OPTIONS: "-Xms512m -Xmx4g -XX:+UseG1GC"
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/tiktok_accent/dex_inventory.py
+          python3 -m tools.tiktok_accent.dex_inventory "$APK" \
+            --smali-jar tools/apktool-cli.jar \
+            --output dex-inventory --api 35 --expected-version 48.1.2
+
+      - name: Upload inventory report and retained Smali
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.1.2-overlay-theme-dex-inventory
+          path: |
+            dex-inventory/
+            apk-sha256.txt
+          if-no-files-found: warn
+          retention-days: 14
