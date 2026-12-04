@@ -163,3 +163,103 @@ Safety gate:
 - The existing MainActivity injection point remains after `INVOKE_SUPER`; no DetailActivity bytecode fingerprint was added because lifecycle callbacks capture the foreground detail window without introducing another fragile fingerprint.
 - No APK build or workflow run was launched. Runtime compatibility is not yet established.
 - Next validation is one controlled build only after static review of the Java/patch sources; install and inspect the per-ID report in both the main feed and a video opened into DetailActivity before implementing visibility changes.
+
+
+## 8. Architecture comparison: HushFeed overlay controller (2026-12-04)
+
+Inspected the actual extension and shared listener source at:
+- https://github.com/SysAdminDoc/HushFeed/blob/408def46f9926a62d606af7b3d04126ef388cb93/extensions/tiktok/src/main/java/app/morphe/extension/tiktok/feed/VideoOverlayHider.java
+- https://github.com/SysAdminDoc/HushFeed/blob/408def46f9926a62d606af7b3d04126ef388cb93/extensions/shared/library/src/main/java/app/morphe/extension/shared/GlobalLayoutHook.java
+
+Confirmed implementation details:
+- HushFeed performs a grouped hierarchy traversal, collecting candidate views for multiple logical targets in one walk.
+- It selects the first currently present candidate for each logical target, then applies each setting to the selected target rather than indiscriminately hiding every view with a matching short ID.
+- The target model separates the action rail, avatar, like/comment/favourite/share controls, count rows, count text, music title and music-cover/disc. It also accounts for elements outside the feed cell and for the detail pager.
+- The source explicitly identifies `view_rootview` as the feed-cell root and scopes selected targets to a cell where required. It notes that `long_press_layout` is a sibling, not an ancestor of the action rail.
+- HushFeed preserves/restores visibility state and re-applies its state as TikTok rebinds or relays out views. It uses weak references for tracked views/roots.
+- `GlobalLayoutHook` detaches from replaced roots and observers, including the case where a reused root gets a new ViewTreeObserver. This is safer than the current UltraMod listener lifecycle.
+- HushFeed's controller is much larger than the feature we need; porting the whole file would pull in unrelated Clear Display, fade, navigation, status-bar, search-module and other dependencies. The right approach is to extract the minimal lifecycle, traversal, target-selection and restore-state concepts.
+
+Version caution:
+- The inspected HushFeed source has numerous candidate IDs explicitly tagged `48.0.4`, while its top-level historical comment still describes an earlier declared build (47.1.4). The repository research notes/releases identify v0.86.0 with TikTok 48.0.4, but this mixed historical commentary is another reason to verify the exact release manifest and APK fingerprint rather than treating every constant as authoritative.
+- No HushFeed target ID is yet proven against the UltraMod 48.1.2 APK.
+
+### UltraMod comparison
+
+The current experimental `FeedActionVisibility.java`:
+- tracks the foreground MainActivity/DetailActivity through application lifecycle callbacks;
+- scans the content tree recursively and reports per-ID counts;
+- detects whether a target is inside `view_rootview`;
+- remains diagnostic-only and makes no visibility changes.
+
+It still lacks HushFeed's logical target grouping, per-feed-cell candidate selection, paired icon/count target model, and robust observer rebinding. The current 14 short names are not enough to safely implement the switch.
+
+Implementation decision:
+1. Keep the diagnostic probe until the 48.1.2 live hierarchy is understood.
+2. Design a small UltraMod controller that models each logical control as a group of version-verified candidate IDs, including icon + count row + count text.
+3. Scope feed controls to the active `view_rootview` cell and treat detail-pager-only elements separately.
+4. Track only views changed by UltraMod and restore only those views, without overriding a visibility decision TikTok made later.
+5. Rebind one listener safely when the foreground root/observer changes.
+6. Do not copy HushFeed's complete class or its 48.0.4 IDs as a ready-made implementation.
+
+## 9. Component lifecycle interception reference: TiktokPatchXposed (2026-12-04)
+
+Inspected:
+- https://github.com/hik0w/TiktokPatchXposed/blob/d9619d7bbdc4bcd31bd7c3d02290f1bf5e2ec8c8/source/app/src/main/java/com/golda/patchertiktok/Overlay.java
+
+Confirmed mechanism:
+- It resolves a list of TikTok component classes through its runtime class loader.
+- For each resolved class, it looks up `onViewCreated(View)` (often inherited from the component base class), then hooks the method after execution.
+- It identifies the component kind from the hooked receiver class, obtains the created View argument, stores the View in a weak map, and attaches a pre-draw enforcement callback.
+- It restores visibility only for views the module itself changed. The component route can fall back to position-based overlay detection when expected component classes are absent.
+
+Relevance to ReVanced:
+- This confirms a second viable architecture: component creation interception can give direct ownership of a view instead of repeatedly discovering it by resource ID.
+- Xposed itself is not reusable in the ReVanced patch pipeline. A possible adaptation would be a narrowly fingerprinted bytecode injection into the corresponding TikTok component method, calling an UltraMod extension callback.
+- This is only a research candidate. No evidence yet establishes that the component classes or exact `onViewCreated(View)` methods used by TiktokPatchXposed exist with compatible descriptors in TikTok 48.1.2.
+- Before any implementation, inspect the 48.1.2 DEX for the component class names, inheritance, method owner and descriptor; compare the resulting View role with the live diagnostic hierarchy. Do not add broad reflection hooks or guess class names.
+
+## 10. Live theme architecture comparison (2026-12-04)
+
+Inspected TikTokMi:
+- https://github.com/fuckramochka/tiktokmi/blob/67ccb08b3434790443d084eb767db97fd8cfb3fb/inject/java/mi/tiktokmi/Themes.java
+- https://github.com/fuckramochka/tiktokmi/blob/67ccb08b3434790443d084eb767db97fd8cfb3fb/inject/java/mi/tiktokmi/AppearanceColors.java
+- https://github.com/fuckramochka/tiktokmi/blob/67ccb08b3434790443d084eb767db97fd8cfb3fb/inject/java/mi/tiktokmi/Accent.java
+
+Confirmed design:
+- TikTokMi separates global theme transformation from explicit semantic role overrides (accent, background, surface, text, secondary text, divider, selected tab, navigation icon, controls, switch, progress, profile and nickname).
+- The global theme engine only transforms colours identified as TikTok theme-owned; it deliberately avoids media artwork, brand colours and arbitrary white elements over video.
+- The live refresh mechanism stores weak references to visible screen roots. On a palette change it invalidates its palette epoch/cache and repaints each surviving root, then refreshes role-based colours, badges and accents and invalidates the root.
+- The view walk is bounded by depth and node budget. It avoids an unrestricted full-tree walk on every layout pass because that would be expensive during scrolling.
+- Per-view original text colours, backgrounds, image filters and tints are remembered so recycled views can be restored or recoloured without permanently replacing TikTok's own values.
+- TikTokMi's own source comments explain why build-time bytecode rewriting alone is insufficient: backgrounds inflated from XML are often created by framework code, so already-inflated views need a separate repaint pass.
+
+Inspected TokkiYou's theme source:
+- https://github.com/ReCraftsLabs/TokkiYou/blob/d1ac60f8e9e8d88b1a19de425c7e5f4edbf4fa36/inject/java/cat/narezany/tokkiyou/Themes.java
+- https://github.com/ReCraftsLabs/TokkiYou/blob/d1ac60f8e9e8d88b1a19de425c7e5f4edbf4fa36/inject/java/cat/narezany/tokkiyou/Accent.java
+- https://github.com/ReCraftsLabs/TokkiYou/blob/d1ac60f8e9e8d88b1a19de425c7e5f4edbf4fa36/tokkiyou/dexpatch.py
+
+TokkiYou's inspected code confirms hooks around Android colour acquisition APIs such as Resources.getColor and TypedArray.getColor, plus semantic theme-attribute handling. It is useful corroboration for intercepting colour reads, but it is not evidence that those same call sites cover every TikTok 48.1.2 colour path.
+
+### UltraMod gap and proposed scope
+
+The current experimental branch's research/code review identifies a generic colour-picker UI but no equivalent live theme engine. Existing partial recolouring of selected controls is not a complete palette system.
+
+Recommended implementation design (not yet implemented):
+1. Audit the existing UltraMod colour settings and all current colour-related hooks; preserve their current behavior and settings compatibility.
+2. Extract the exact 48.1.2 colour-read/draw call sites from the target APK and verify their owners/descriptors before writing fingerprints.
+3. Build a small semantic palette model with original-colour fallback. Start with accent, primary background, surface, primary text, secondary text, divider and navigation/control icons.
+4. Add a bounded visible-root repaint mechanism for views that Android inflated from XML and which therefore bypass patched TikTok bytecode.
+5. Track original values per view and avoid media/image artwork, video overlays, creator content, brand colours and arbitrary whites.
+6. Add explicit cache invalidation and a single UI-thread refresh after a setting change; avoid full-tree repainting on every scroll/layout.
+7. Treat icons/drawables and animations as separate follow-up coverage. Some static resources or pre-rendered assets may still require build-time resource changes.
+
+### Status after this research pass
+
+- HushFeed architecture: source inspected; design concepts identified; 48.1.2 IDs not proven.
+- TiktokPatchXposed: component lifecycle strategy inspected; 48.1.2 class/method compatibility not proven.
+- TikTokMi: live palette/cache/repaint architecture inspected.
+- TokkiYou: colour API interception and semantic theme handling inspected.
+- UltraMod source: no implementation changes made in this pass.
+- No APK build or workflow run launched.
+- Next gate: inspect the exact 48.1.2 APK/Dex artifact and its available diagnostic output; map overlay component anchors and colour call sites. Only after that should a minimal implementation be proposed.
