@@ -91,6 +91,25 @@ jobs:
             --smali-jar tools/apktool-cli.jar \
             --output dex-inventory --api 35 --expected-version 48.1.2
 
+      - name: Decode only resource layouts for verified feed components
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -Xms512m -Xmx5g -jar tools/apktool-cli.jar d -f -s "$APK" -o decoded-resources
+          mkdir -p component-layout-xml
+          : > component-layout-xml-index.txt
+          for name in b_y b_v ba1 ba5 b_w ba_ b_x ba9 b9m b9y b_o b_q; do
+            while IFS= read -r file; do
+              rel="${file#decoded-resources/}"
+              cp --parents "$file" component-layout-xml/
+              echo "$rel" >> component-layout-xml-index.txt
+            done < <(find decoded-resources/res -type f -name "$name.xml" -print 2>/dev/null | sort)
+          done
+          sort -u -o component-layout-xml-index.txt component-layout-xml-index.txt
+          echo "Extracted layout XML files:"
+          cat component-layout-xml-index.txt
+          test -s component-layout-xml-index.txt
+
       - name: Upload inventory report and retained Smali
         if: always()
         uses: actions/upload-artifact@v4
@@ -98,6 +117,8 @@ jobs:
           name: tiktok-48.1.2-overlay-theme-dex-inventory
           path: |
             dex-inventory/
+            component-layout-xml/
+            component-layout-xml-index.txt
             apk-sha256.txt
           if-no-files-found: warn
           retention-days: 14
