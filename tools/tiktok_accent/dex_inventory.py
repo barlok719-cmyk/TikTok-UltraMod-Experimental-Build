@@ -88,8 +88,6 @@ def main():
                         dest.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(sf,dest)
                     if class_hits:
                         lines.append("  COMPONENT CLASS "+desc+" :: "+", ".join(class_hits))
-                        for match in re.finditer(r"(?m)^\.method[^\n]*|(?m)^\.end method",src):
-                            pass
                         for m in re.finditer(r"(?ms)^\.method[^\n]*\n(.*?)^\.end method",src):
                             body=m.group(1)
                             if "onViewCreated" in m.group(0) or "Landroid/view/View;" in body:
