@@ -29,6 +29,7 @@ public final class FeedActionVisibility {
 
     private static final Map<View, Integer> TARGETS = new WeakHashMap<>();
     private static final Map<View, Integer> ORIGINAL_VISIBILITY = new WeakHashMap<>();
+    private static final Map<View, float[]> ORIGINAL_TRANSLATIONS = new WeakHashMap<>();
     private static final Map<View, FavoriteVisibilityGuard> FAVORITE_GUARDS = new WeakHashMap<>();
 
     private static volatile String lastDiagnostic =
@@ -97,8 +98,12 @@ public final class FeedActionVisibility {
             // Capture TikTok's current state on each native bind. This is
             // important for recycled favorite components and their state flags.
             ORIGINAL_VISIBILITY.put(target, target.getVisibility());
+            if (!ORIGINAL_TRANSLATIONS.containsKey(target)) {
+                ORIGINAL_TRANSLATIONS.put(target, new float[]{target.getTranslationX(), target.getTranslationY()});
+            }
         }
 
+        applyPosition(target, action);
         if (action == FAVORITE) {
             ensureFavoriteGuard(target);
         }
@@ -130,7 +135,10 @@ public final class FeedActionVisibility {
                 View target = entry.getKey();
                 if (target != null) {
                     int action = entry.getValue();
-                    target.post(() -> apply(target, action));
+                    target.post(() -> {
+                        apply(target, action);
+                        applyPosition(target, action);
+                    });
                 }
             }
         }
@@ -162,6 +170,40 @@ public final class FeedActionVisibility {
         }
         if (original != null && target.getVisibility() != original) {
             target.setVisibility(original);
+        }
+    }
+
+    private static void applyPosition(View target, int action) {
+        float[] original;
+        synchronized (ORIGINAL_TRANSLATIONS) {
+            original = ORIGINAL_TRANSLATIONS.get(target);
+        }
+        if (original == null) return;
+
+        float x = offsetX(action);
+        float y = offsetY(action);
+        float density = target.getResources().getDisplayMetrics().density;
+        target.setTranslationX(original[0] + x * density);
+        target.setTranslationY(original[1] + y * density);
+    }
+
+    private static float offsetX(int action) {
+        switch (action) {
+            case LIKE: return Settings.FEED_LIKE_X.get();
+            case COMMENT: return Settings.FEED_COMMENT_X.get();
+            case FAVORITE: return Settings.FEED_FAVORITE_X.get();
+            case SHARE: return Settings.FEED_SHARE_X.get();
+            default: return 0f;
+        }
+    }
+
+    private static float offsetY(int action) {
+        switch (action) {
+            case LIKE: return Settings.FEED_LIKE_Y.get();
+            case COMMENT: return Settings.FEED_COMMENT_Y.get();
+            case FAVORITE: return Settings.FEED_FAVORITE_Y.get();
+            case SHARE: return Settings.FEED_SHARE_Y.get();
+            default: return 0f;
         }
     }
 
