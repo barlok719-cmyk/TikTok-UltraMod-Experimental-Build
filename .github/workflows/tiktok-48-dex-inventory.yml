@@ -45,7 +45,7 @@ jobs:
           path: build-report
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id || '47134295222' }}
 
       - name: Verify APK artifact and record identity
         shell: bash
