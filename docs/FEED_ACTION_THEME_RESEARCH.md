@@ -575,3 +575,31 @@ Avatar and music-disc toggles are not part of this first component prototype. Th
 ### Validation gate
 
 The code changes are on the experimental research branch only. The resulting Actions build must compile the extension and patch module successfully, and the patch must find all four exact lifecycle methods. No APK should be treated as ready until that build succeeds; device behavior still needs a single controlled test.
+
+## 17. Favorite intermittent visibility root cause + avatar/music hooks (2026-12-04)
+
+### Favorite: confirmed native visibility overwrite
+
+The intermittent behavior is explained by TikTok's own state renderer, not by a guessed saved-count threshold:
+
+- `VideoFavoriteAssem.onViewCreated(View)` is not the only code controlling the favorite control.
+- The component subscribes to favorite state in `onViewAttached(View)` via callback `LX/09u8`.
+- That callback calls `VideoFavoriteAssem.pt(LX/06rB;)`.
+- `pt(LX/06rB;)` obtains the live component content view, resolves resource ID `0x7f0a2c32`, casts it to `LinearLayout`, and calls `LX/00iU.LJZ(0, view)` to set its visibility. In `layout/ba1`, the only matching `LinearLayout` control container is `iff`.
+- The same state-render method also updates the icon frame and count text from state fields.
+
+Therefore the original UltraMod hook ran at `onViewCreated`, then TikTok's later favorite-state callback could set `iff` visible again. This is a deterministic lifecycle ordering conflict. The current static evidence points to favorite-state updates (`LX/06rB`), not a proven dependency on the displayed save count.
+
+### Corrective prototype on `ultramod/ui-experiments`
+
+- Added a second injection at the normal return of `VideoFavoriteAssem.pt(LX/06rB;)`, after TikTok finishes its native visibility update.
+- The controller re-resolves `iff`, snapshots its current native visibility, and reapplies the UltraMod preference.
+- The baseline is refreshed on each favorite state callback, so turning the setting off can restore the current item's native state rather than an old recycled item's state.
+- Added component-scoped hooks for `FeedAvatarAssemWrap` and `VideoMusicCoverAssem`.
+- The existing settings already contain `HIDE_FEED_AVATAR` ("Скрывать аватар автора") and `HIDE_FEED_MUSIC` ("Скрывать музыкальный диск"); these toggles previously called `refresh()` but the controller did not handle them.
+- Avatar target: the `FeedAvatarAssemWrap` component root, covering both conditional layouts `b9m` and `b9y`.
+- Music-disc target: `psl`, the root container in `VideoMusicCoverAssem` layout `b_w`. Music title metadata is a separate component/layout (`ba_`) and is not hidden by this toggle.
+
+### Validation status
+
+The corrective Java controller and Kotlin patch are committed separately on `ultramod/ui-experiments`; GitHub Actions therefore started two automatic builds. The second/latest run is the authoritative build because it contains both commits. Do not copy these changes to the private/stable branch until the latest build succeeds and the three controls (favorite, avatar, music disc) are checked on-device.
