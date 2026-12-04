@@ -496,3 +496,45 @@ Then correlate these child groups with the HushFeed logical target model. Keep t
 - Direct child resource IDs: extracted and resolved to resource names.
 - Existing 14-name diagnostic: not yet proven to target those component-owned controls; none is a direct child lookup in the reviewed component methods.
 - Next research task: decode only the relevant layout XMLs from the existing 48.1.2 APK and inspect component field use to pair icons/counts. No source behavior or APK has been changed.
+
+
+## 16. Decoded 48.1.2 component layout XML — action groups identified (2026-12-04)
+
+The successful read-only workflow run **47241870282** decoded the selected layout resources from the exact UltraMod 1.1 / TikTok 48.1.2 APK (SHA-256 `214ba07bfb5637ba8ca17ef09f6995b764c3b5359caceaa953dae05772f2b2f1`). All 12 requested layout resources were decoded; the archive contains the component XML plus the DEX inventory. No APK or app source was modified.
+
+Workflow: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/47241870282  
+Artifact: `tiktok-48.1.2-overlay-theme-dex-inventory` (ID `15791843621`).
+
+### Confirmed action component structures
+
+The XML now provides the missing parent/child relationships:
+
+| Logical action | Component layout | Component-owned container | Icon / image | Count label |
+|---|---|---|---|---|
+| Like | `layout/b_y` | `ggb` (component root) | `gg0` frame containing `gfv` | `gg2` wrapper containing `gg1` |
+| Comment | `layout/b_v` | `exo` (inside outer `exn`) | `eri` frame; `est` image; optional `esp` badge | `erm` wrapper containing `erl`; alternate `ero` is initially gone |
+| Favorite | `layout/ba1` | `iff` | `iea` frame containing `ie5` | `ied` wrapper containing `iec` |
+| Share | `layout/ba5` | `ggb` (inside outer `wi8`) | `web` container containing `wey`; optional overlays `rwx`/`gnz` | `wef` wrapper containing `wee` |
+
+Important: `ggb` is reused as a root ID in both Like and Share layouts. This is safe to distinguish only when targets are scoped to their exact component instance/layout (or component lifecycle callback), not by a global resource-ID scan.
+
+### Other component layouts
+
+- Music cover/disc: `layout/b_w`; root `psl`, with child groups including `ppx`, `ppq`, `pq0`, `qqw`, `q9x`, `ppy`, `psc`, `psn`, `ppv`, `ptz`, `pty`, `pu0`, `pu1`, `fgl`, `psm`, `ppz`, `zh5`, `eaf`. Several are conditional/initially gone; do not hide the whole music component when the intended setting is only music-cover visibility.
+- Music title: `layout/ba_`; root `oaw`, with alternate/secondary group `poj` and text/icon children `pti`, `ptm`, `pry`, `q40`, `pos`, `psj`, `pok`, `poi`.
+- Description: `layout/b_x`; root `f5g`, with description `desc`, title `title`, and translation/control groups. This is not part of the right action rail.
+- Author info: `layout/ba9`; root `ijl`, author row `v4y`, title `title`, and related metadata children.
+- Avatar: `layout/b9m` and conditional alternate `layout/b9y`; avatar subtree includes `bxa`, `iwq`, `user_avatar`, `user_avatar_layout_indicator`, `user_avatar_border`, `user_avatar_live` and state overlays. Preserve both variants.
+- Tako assistant UI: `layout/b_o` and `layout/b_q`; separate assistant UI, not a like/comment/favorite/share control.
+
+### Correction to the old 14-ID diagnostic
+
+The XML confirms that the old names `gf_`, `gfb`, `gfa`, `ex0`, `er0`, `eqz`, `ie6`, `id5`, `id4`, `wjj`, `wfq`, `wfp`, `ifn`, and `pss` are not the component-owned IDs for these four action layouts. The component-owned IDs are the groups in the table above. Similar-looking names such as `exo` and `ex0`, or `ero` and `er0`, are distinct identifiers.
+
+This explains why the old diagnostic could resolve all 14 resource names yet match only three views and hide none: resource existence was not evidence that the probe was attached to the actual action component descendants.
+
+### Implementation decision — stop broad ID scanning
+
+The static mapping is now sufficient to begin a narrowly scoped prototype based on the verified component lifecycle anchors. Use one callback per exact component type and pass its own content root to the controller. Resolve the component-specific container and its paired icon/count descendants; keep Like and Share separate despite their shared `ggb` short ID. Track/restore only the views changed by UltraMod, and re-apply after component rebinds. Do not globally hide every occurrence of a short resource name.
+
+The next useful step is no longer another broad inventory: implement the minimal component-scoped controller on `ultramod/ui-experiments`, retain diagnostics, and test one control at a time. Keep stable/private branches untouched and do not create an APK build until the static patch review passes. Theme work remains a separate follow-up; this artifact does not yet identify a safe semantic color-hook set.
