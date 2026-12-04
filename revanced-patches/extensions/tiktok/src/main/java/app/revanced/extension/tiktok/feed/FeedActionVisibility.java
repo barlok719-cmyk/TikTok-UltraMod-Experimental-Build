@@ -1,8 +1,10 @@
 package app.revanced.extension.tiktok.feed;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.view.View;
@@ -10,6 +12,7 @@ import android.view.ViewTreeObserver;
 import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -40,6 +43,7 @@ public final class FeedActionVisibility {
     private static final Map<View, Integer> ORIGINAL_VISIBILITY = new WeakHashMap<>();
     private static final Map<View, float[]> ORIGINAL_TRANSLATIONS = new WeakHashMap<>();
     private static final Map<View, FavoriteVisibilityGuard> FAVORITE_GUARDS = new WeakHashMap<>();
+    private static PositionEditorSession activeEditor;
 
     private static volatile String lastDiagnostic =
             "Компонентные хуки ленты ожидают создания элементов";
@@ -143,51 +147,71 @@ public final class FeedActionVisibility {
 
     /** Called by settings switches after the user changes a visibility option. */
     public static void refresh() {
+        // Settings callbacks run on the UI thread. Apply immediately so manual
+        // X/Y edits update the retained feed views before the settings screen is rebuilt.
         synchronized (TARGETS) {
             for (Map.Entry<View, Integer> entry : TARGETS.entrySet()) {
                 View target = entry.getKey();
                 if (target != null) {
                     int action = entry.getValue();
-                    target.post(() -> {
-                        apply(target, action);
-                        applyPosition(target, action);
-                    });
+                    apply(target, action);
+                    applyPosition(target, action);
                 }
             }
         }
     }
 
-
     public static void openPositionEditor(Context context) {
+        if (!(context instanceof Activity)) {
+            Toast.makeText(context, "Не удалось открыть редактор из окна настроек.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        // The editor belongs to the UltraMod settings window, not the feed window.
+        // The feed targets remain attached behind this Activity and are moved by
+        // their real component roots while the draggable handles are shown here.
+        Activity activity = (Activity) context;
+        View content = activity.findViewById(android.R.id.content);
+        if (!(content instanceof ViewGroup)) {
+            Toast.makeText(context, "Не удалось найти область меню UltraMod.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (activeEditor != null && !activeEditor.closed && activeEditor.overlay.getParent() != null) {
+            activeEditor.overlay.bringToFront();
+            return;
+        }
+        activeEditor = null;
+
         Map<Integer, View> attached = new java.util.HashMap<>();
-        ViewGroup decor = null;
         synchronized (TARGETS) {
             for (Map.Entry<View, Integer> entry : TARGETS.entrySet()) {
                 View target = entry.getKey();
                 int action = entry.getValue();
                 if (target == null || action < LIKE || action > SHARE || !target.isAttachedToWindow()) continue;
                 if (!attached.containsKey(action)) attached.put(action, target);
-                if (decor == null && target.getRootView() instanceof ViewGroup) decor = (ViewGroup) target.getRootView();
             }
         }
-        if (decor == null || attached.isEmpty()) {
-            Toast.makeText(context, "Откройте редактор во время просмотра видео в основной ленте.", Toast.LENGTH_LONG).show();
+        if (attached.isEmpty()) {
+            Toast.makeText(context, "Сначала откройте видео в ленте, чтобы TikTok создал кнопки.", Toast.LENGTH_LONG).show();
             return;
         }
-        new PositionEditorSession(context, decor, attached).show();
+
+        activeEditor = new PositionEditorSession(context, (ViewGroup) content, attached);
+        activeEditor.show();
     }
 
     private static final class PositionEditorSession {
         private final Context context;
-        private final ViewGroup decor;
+        private final ViewGroup host;
         private final FrameLayout overlay;
         private final Map<Integer, DragHandle> handles = new java.util.HashMap<>();
         private final Map<Integer, float[]> pending = new java.util.HashMap<>();
         private boolean closed;
 
-        PositionEditorSession(Context context, ViewGroup decor, Map<Integer, View> targets) {
+        PositionEditorSession(Context context, ViewGroup host, Map<Integer, View> targets) {
             this.context = context;
-            this.decor = decor;
+            this.host = host;
             overlay = new FrameLayout(context);
             overlay.setBackgroundColor(0x77000000);
             overlay.setClickable(true);
@@ -220,20 +244,22 @@ public final class FeedActionVisibility {
                 pending.put(action, new float[]{offsetX(action), offsetY(action)});
                 DragHandle handle = new DragHandle(action, target, base);
                 handles.put(action, handle);
-                overlay.addView(handle.view, new FrameLayout.LayoutParams(dp(112), dp(48)));
+                overlay.addView(handle.view, new FrameLayout.LayoutParams(dp(88), dp(76)));
             }
         }
 
         void show() {
-            decor.addView(overlay, new ViewGroup.LayoutParams(-1, -1));
+            if (overlay.getParent() == null) {
+                host.addView(overlay, new ViewGroup.LayoutParams(-1, -1));
+            }
             overlay.post(() -> {
                 int[] overlayLoc = new int[2];
                 overlay.getLocationOnScreen(overlayLoc);
                 for (DragHandle handle : handles.values()) {
                     int[] targetLoc = new int[2];
                     handle.target.getLocationOnScreen(targetLoc);
-                    handle.initialX = clamp(targetLoc[0] - overlayLoc[0] + handle.target.getWidth() / 2f - dp(56), 0, Math.max(0, overlay.getWidth() - dp(112)));
-                    handle.initialY = clamp(targetLoc[1] - overlayLoc[1] + handle.target.getHeight() / 2f - dp(24), dp(92), Math.max(dp(92), overlay.getHeight() - dp(130)));
+                    handle.initialX = clamp(targetLoc[0] - overlayLoc[0] + handle.target.getWidth() / 2f - dp(44), 0, Math.max(0, overlay.getWidth() - dp(88)));
+                    handle.initialY = clamp(targetLoc[1] - overlayLoc[1] + handle.target.getHeight() / 2f - dp(38), dp(92), Math.max(dp(92), overlay.getHeight() - dp(142)));
                     handle.view.setX(handle.initialX);
                     handle.view.setY(handle.initialY);
                 }
@@ -271,15 +297,29 @@ public final class FeedActionVisibility {
             final int action;
             final View target;
             final float[] base;
-            final TextView view;
+            final LinearLayout view;
             float initialX, initialY, downX, downY, viewX, viewY, translationX, translationY;
 
             DragHandle(int action, View target, float[] base) {
                 this.action = action; this.target = target; this.base = base;
-                view = label("⠿  " + actionName(action), 13, Color.WHITE, true);
+                view = new LinearLayout(context);
+                view.setOrientation(LinearLayout.VERTICAL);
                 view.setGravity(Gravity.CENTER);
+                view.setPadding(dp(7), dp(5), dp(7), dp(5));
                 view.setBackground(roundRect(0xEE7445A8, dp(14)));
                 view.setElevation(dp(12));
+
+                ImageView nativeIcon = createNativeIcon(target, action);
+                if (nativeIcon != null) {
+                    view.addView(nativeIcon, new LinearLayout.LayoutParams(dp(28), dp(28)));
+                } else {
+                    TextView fallback = label("●", 21, Color.WHITE, true);
+                    fallback.setGravity(Gravity.CENTER);
+                    view.addView(fallback, new LinearLayout.LayoutParams(dp(28), dp(28)));
+                }
+                TextView caption = label(actionName(action), 9, Color.WHITE, true);
+                caption.setGravity(Gravity.CENTER);
+                view.addView(caption, new LinearLayout.LayoutParams(-1, dp(18)));
                 view.setOnTouchListener((v, event) -> {
                     switch (event.getActionMasked()) {
                         case MotionEvent.ACTION_DOWN:
@@ -289,8 +329,8 @@ public final class FeedActionVisibility {
                             return true;
                         case MotionEvent.ACTION_MOVE:
                             float dx = event.getRawX() - downX, dy = event.getRawY() - downY;
-                            view.setX(clamp(viewX + dx, 0, Math.max(0, overlay.getWidth() - dp(112))));
-                            view.setY(clamp(viewY + dy, dp(92), Math.max(dp(92), overlay.getHeight() - dp(130))));
+                            view.setX(clamp(viewX + dx, 0, Math.max(0, overlay.getWidth() - dp(88))));
+                            view.setY(clamp(viewY + dy, dp(92), Math.max(dp(92), overlay.getHeight() - dp(142))));
                             target.setTranslationX(translationX + dx);
                             target.setTranslationY(translationY + dy);
                             float density = context.getResources().getDisplayMetrics().density;
@@ -320,7 +360,12 @@ public final class FeedActionVisibility {
         }
 
         private void cancel() { close(); refresh(); }
-        private void close() { if (!closed) { closed = true; decor.removeView(overlay); } }
+        private void close() {
+            if (closed) return;
+            closed = true;
+            if (overlay.getParent() == host) host.removeView(overlay);
+            if (activeEditor == this) activeEditor = null;
+        }
     }
 
     private static void saveOffsets(int action, float x, float y) {
@@ -406,6 +451,37 @@ public final class FeedActionVisibility {
             case MUSIC: return Settings.HIDE_FEED_MUSIC.get();
             default: return false;
         }
+    }
+
+    private static ImageView createNativeIcon(View componentRoot, int action) {
+        String resourceName;
+        switch (action) {
+            case LIKE: resourceName = "ggb"; break;
+            case COMMENT: resourceName = "exo"; break;
+            case FAVORITE: resourceName = "iff"; break;
+            case SHARE: resourceName = "ggb"; break;
+            default: return null;
+        }
+
+        View source = findByName(componentRoot, resourceName);
+        if (!(source instanceof ImageView)) return null;
+
+        ImageView sourceImage = (ImageView) source;
+        Drawable drawable = sourceImage.getDrawable();
+        if (drawable == null) return null;
+
+        Drawable.ConstantState state = drawable.getConstantState();
+        Drawable copy = state != null
+                ? state.newDrawable(componentRoot.getResources()).mutate()
+                : drawable.mutate();
+
+        ImageView icon = new ImageView(componentRoot.getContext());
+        icon.setImageDrawable(copy);
+        icon.setScaleType(sourceImage.getScaleType());
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            icon.setImageTintList(sourceImage.getImageTintList());
+        }
+        return icon;
     }
 
     private static View findByName(View root, String name) {
