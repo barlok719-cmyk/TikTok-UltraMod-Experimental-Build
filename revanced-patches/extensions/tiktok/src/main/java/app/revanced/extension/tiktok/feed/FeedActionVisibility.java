@@ -84,7 +84,11 @@ public final class FeedActionVisibility {
 
     private static void registerRoot(View target, int action) {
         if (target == null) return;
-        registerTarget(target, action);
+        // The resource-ID child proves that this is the expected component layout,
+        // but TikTok may attach its click listener to the component root. Control
+        // the complete component so hiding also removes its hit area and moving
+        // it moves the clickable bounds together with the icon and count.
+        registerTarget(componentRoot, action);
         updateDiagnostic(actionName(action) + ": компонент подключён");
     }
 

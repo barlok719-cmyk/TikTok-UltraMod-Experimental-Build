@@ -675,3 +675,17 @@ Added an in-feed overlay editor on the experimental branch:
 - Numeric X/Y controls remain for precise adjustments.
 
 The editor requires registered, attached feed views. If opened without a visible feed, it displays an instruction toast. Compilation and device validation are still pending, including checking whether the settings surface and feed views remain attached at the same time. No stable/private branch was modified.
+
+
+## 21. Hit-area and drag-target correction (2026-12-04)
+
+User found that hidden Save/Share controls could still react when tapping the invisible icon's former location. The visibility implementation previously applied `INVISIBLE` to the inner resource-ID child only. That removes its pixels, but it does not guarantee that a click listener attached to the owning TikTok component root is disabled.
+
+Correction committed on `ultramod/ui-experiments`:
+- Continue resolving the expected child ID below the exact component root as a layout fingerprint.
+- Register and control the owning component root rather than only the inner icon/container child.
+- Hiding the component root with `INVISIBLE` should suppress its entire touch target while preserving its measured layout slot.
+- Position offsets and visual-editor dragging now apply to the component root, so the component's clickable bounds should move with the icon and count instead of leaving the hit area behind.
+- The same component-root rule applies to Like, Comment, Favorite and Share. Existing Avatar/Music root registrations already use their component roots.
+
+Validation still required: successful build, then on-device checks for all six hide switches (including tapping each old icon location), and drag tests confirming that the tap area follows each of the four movable actions. This is a code-level correction, not yet a device-verified result.
