@@ -290,6 +290,8 @@ public class UltraModSettingsFragment extends Fragment {
             addInfo(FeedActionVisibility.diagnosticSummary());
 
             addSectionLabel("РАСПОЛОЖЕНИЕ КНОПОК");
+            addActionRow("Открыть визуальный редактор", "Перетаскивай кнопки пальцем прямо поверх видео", "Редактор с предварительным просмотром", () -> FeedActionVisibility.openPositionEditor(getActivity()));
+            addSectionLabel("ТОЧНАЯ ПОДСТРОЙКА X/Y");
             addActionRow("Лайк", positionSummary(Settings.FEED_LIKE_X, Settings.FEED_LIKE_Y),
                     "Смещение по горизонтали и вертикали · dp",
                     () -> editPosition("Положение лайка", Settings.FEED_LIKE_X, Settings.FEED_LIKE_Y));
@@ -302,7 +304,7 @@ public class UltraModSettingsFragment extends Fragment {
             addActionRow("Поделиться", positionSummary(Settings.FEED_SHARE_X, Settings.FEED_SHARE_Y),
                     "Смещение по горизонтали и вертикали · dp",
                     () -> editPosition("Положение «Поделиться»", Settings.FEED_SHARE_X, Settings.FEED_SHARE_Y));
-            addInfo("X: вправо/влево. Y: вниз/вверх. Значения применяются отдельно к каждой кнопке и не меняют размер её места в ленте.");
+            addInfo("В визуальном редакторе перетаскивай фиолетовые метки. «Сохранить» применит позиции, «Отмена» вернёт прежние, «Сбросить» вернёт исходное расположение.");
         } else if ("downloads".equals(page)) {
             addSectionLabel("СОХРАНЕНИЕ");
             addActionRow("Папка загрузок", currentDownloadPath(), "Выбрать расположение и имя подпапки", this::showDownloadPathDialog);

@@ -663,3 +663,15 @@ Only run `47293922844` contains the complete feature and should be used for vali
 At the time of this note, authoritative run `47293922844` is still in progress, currently downloading TikTok APKs. Compilation, patch application and device behavior are not yet confirmed. Do not distribute or treat this prototype as complete until the authoritative run succeeds and the offsets are tested on-device.
 
 No stable/private branch was modified.
+
+
+## 20. Visual drag editor prototype (2026-12-04)
+
+Added an in-feed overlay editor on the experimental branch:
+- Locates attached Like, Comment, Favorite and Share views.
+- Displays draggable labels at their current screen positions.
+- Dragging previews the corresponding component translation.
+- Save persists X/Y offsets in dp; Cancel restores saved values; Reset stages zero offsets.
+- Numeric X/Y controls remain for precise adjustments.
+
+The editor requires registered, attached feed views. If opened without a visible feed, it displays an instruction toast. Compilation and device validation are still pending, including checking whether the settings surface and feed views remain attached at the same time. No stable/private branch was modified.
