@@ -88,7 +88,7 @@ public final class FeedActionVisibility {
         // but TikTok may attach its click listener to the component root. Control
         // the complete component so hiding also removes its hit area and moving
         // it moves the clickable bounds together with the icon and count.
-        registerTarget(componentRoot, action);
+        registerTarget(target, action);
         updateDiagnostic(actionName(action) + ": компонент подключён");
     }
 
@@ -101,7 +101,7 @@ public final class FeedActionVisibility {
             return;
         }
 
-        registerTarget(target, action);
+        registerTarget(componentRoot, action);
         updateDiagnostic(actionName(action) + ": компонент подключён");
     }
 
