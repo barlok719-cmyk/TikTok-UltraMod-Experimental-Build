@@ -71,13 +71,16 @@ public final class FeedActionVisibility {
 
     private static void register(View componentRoot, int action, String targetName) {
         if (componentRoot == null) return;
-        if (findByName(componentRoot, targetName) == null) {
+        View actionContainer = findByName(componentRoot, targetName);
+        if (actionContainer == null) {
             updateDiagnostic(actionName(action) + ": контейнер " + targetName + " не найден");
             Log.w(TAG, actionName(action) + " target not found below component root");
             return;
         }
-        registerTarget(componentRoot, action);
-        updateDiagnostic(actionName(action) + ": компонент подключён");
+        // Hide the verified action container itself, not the Assem content root.
+        // Some controls (notably comments) are nested inside an outer wrapper.
+        registerTarget(actionContainer, action);
+        updateDiagnostic(actionName(action) + ": контейнер " + targetName + " подключён");
     }
 
     private static void registerTarget(View target, int action) {
