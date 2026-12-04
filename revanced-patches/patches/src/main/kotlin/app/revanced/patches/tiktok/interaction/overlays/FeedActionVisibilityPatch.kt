@@ -116,7 +116,7 @@ val feedActionVisibilityPatch = bytecodePatch(
 
         // VideoFavoriteAssem.pt(state) changes the native favorite container
         // visibility. Reapply our setting after its final normal-return path.
-        val favoriteStateReturn = favoriteStateChanged.indexOfFirstInstructionReversed(Opcode.RETURN)
+        val favoriteStateReturn = favoriteStateChanged.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
         check(favoriteStateReturn >= 0) { "VideoFavoriteAssem.pt(state) has no return instruction" }
         favoriteStateChanged.addInstructions(
             favoriteStateReturn,
