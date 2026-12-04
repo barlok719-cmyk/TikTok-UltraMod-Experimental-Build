@@ -538,3 +538,40 @@ This explains why the old diagnostic could resolve all 14 resource names yet mat
 The static mapping is now sufficient to begin a narrowly scoped prototype based on the verified component lifecycle anchors. Use one callback per exact component type and pass its own content root to the controller. Resolve the component-specific container and its paired icon/count descendants; keep Like and Share separate despite their shared `ggb` short ID. Track/restore only the views changed by UltraMod, and re-apply after component rebinds. Do not globally hide every occurrence of a short resource name.
 
 The next useful step is no longer another broad inventory: implement the minimal component-scoped controller on `ultramod/ui-experiments`, retain diagnostics, and test one control at a time. Keep stable/private branches untouched and do not create an APK build until the static patch review passes. Theme work remains a separate follow-up; this artifact does not yet identify a safe semantic color-hook set.
+
+
+## 16. TikTok 48.1.2 component-scoped visibility prototype (2026-12-04)
+
+This section supersedes the earlier broad resource-ID diagnosis for the four right-rail actions.
+
+### Verified component/layout mapping
+
+The read-only workflow run `47241870282` successfully decoded the actual XML layouts from the exact APK artifact (SHA-256 `214ba07bfb5637ba8ca17ef09f6995b764c3b5359caceaa953dae05772f2b2f1`).
+
+| TikTok component | Layout | Component-local container to hide | Contents |
+|---|---|---|---|
+| `VideoDiggAssem` | `b_y` | `ggb` | `gg0` icon frame, `gfv` icon, `gg2/gg1` count row |
+| `VideoCommentAssem` | `b_v` | `exo` | `eri/et1` icon frame, `est` icon, `erm/erl` count row |
+| `VideoFavoriteAssem` | `ba1` | `iff` | `iea` icon frame, `ie5` icon, `ied/iec` count row |
+| `VideoShareAssem` | `ba5` | `ggb` | `web/wey` icon container, `wef/wee` count row |
+
+Important: `ggb` is reused by the Like and Share layouts. It is only safe when found below the matching component's own `onViewCreated(View)` root. A global activity-tree lookup is ambiguous.
+
+The previous diagnostic IDs `gf_`, `gfb`, `gfa`, `ex0`, `er0`, `eqz`, `ie6`, `id5`, `id4`, `wjj`, `wfq`, and `wfp` are not the verified action containers for these four components. Their 14/14 resource resolution did not prove that the live controls had been matched.
+
+### Prototype changes on `ultramod/ui-experiments`
+
+- Replaced the activity-wide ID scan with component-scoped entry points in `FeedActionVisibility`.
+- Added hooks after the verified superclass call in the four exact `onViewCreated(View)` methods.
+- Each entry point resolves the container only below its own component root.
+- Hiding applies to the complete action container, so icon and count disappear together.
+- Original visibility is remembered per View in weak maps and restored when the setting is switched off.
+- Existing `HIDE_FEED_LIKES`, `HIDE_FEED_COMMENTS`, `HIDE_FEED_FAVORITES`, and `HIDE_FEED_SHARE` settings are reused; the settings screen already calls `FeedActionVisibility.refresh()`.
+
+### Deliberate scope limit
+
+Avatar and music-disc toggles are not part of this first component prototype. Their owning component/layout mappings have not yet been proven to the same standard, so they must not be claimed as implemented by this change.
+
+### Validation gate
+
+The code changes are on the experimental research branch only. The resulting Actions build must compile the extension and patch module successfully, and the patch must find all four exact lifecycle methods. No APK should be treated as ready until that build succeeds; device behavior still needs a single controlled test.
