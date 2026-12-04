@@ -1,6 +1,12 @@
 name: Analyze existing TikTok 48.1.2 APK (no rebuild)
 
 on:
+  push:
+    branches:
+      - ultramod/ui-experiments
+    paths:
+      - ".github/workflows/tiktok-48-dex-inventory.yml"
+      - "tools/tiktok_accent/dex_inventory.py"
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -30,7 +36,7 @@ jobs:
           path: input
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.source_run_id }}
+          run-id: ${{ inputs.source_run_id || '47134295222' }}
 
       - name: Download run metadata for package/version verification
         uses: actions/download-artifact@v4
