@@ -315,3 +315,25 @@ Before implementation, add a separate targeted DEX inventory pass (analysis-only
 5. Does not alter app source, patch behavior, stable/private branches or build outputs.
 
 After that targeted report, compare exact method descriptors and class inheritance against the public reference implementations. Only then decide whether the overlay controller or a minimal live-theme prototype is ready for a code change.
+
+
+## 12. Read-only targeted DEX inventory workflow
+
+Added a dedicated analysis-only workflow and scanner on `ultramod/ui-experiments`:
+
+- `.github/workflows/tiktok-48-dex-inventory.yml`
+- `tools/tiktok_accent/dex_inventory.py`
+
+The workflow is `workflow_dispatch` only. It downloads the existing `tiktok-ultramod-apk` and `tiktok-patch-report` artifacts from run `47134295222`; it does not invoke the patch/build workflow. Before scanning, it checks the APK ZIP, confirms the package and version against `build-context.txt`, records the artifact SHA-256, and counts DEX entries.
+
+The scanner:
+- checks all DEX files for the TiktokPatchXposed component class descriptors and HushFeed anchor markers;
+- disassembles only DEX files containing relevant component/API marker strings;
+- checks whether target component classes directly declare `onViewCreated` candidates;
+- inventories Android color acquisition and view/drawable tint call sites;
+- retains complete candidate Smali classes and emits `overlay-theme-dex-inventory.txt`.
+
+Safety boundary: read-only analysis only. It does not modify the APK, DEX, patch sources, stable/private repository, or any build branch. A class/API string match is evidence for further inspection, not proof of runtime behavior or complete theme coverage.
+
+To start it, open the workflow on the experimental repository and choose **Run workflow** on branch `ultramod/ui-experiments`, leaving source run ID `47134295222`:
+https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/workflows/tiktok-48-dex-inventory.yml
