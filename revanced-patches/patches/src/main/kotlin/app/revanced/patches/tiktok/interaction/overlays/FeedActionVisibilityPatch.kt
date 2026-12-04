@@ -49,19 +49,32 @@ val feedActionVisibilityPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        fun injectComponentHook(method: app.revanced.patcher.patch.MethodFingerprint, callback: String) {
-            val afterSuper = method.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
-            check(afterSuper > 0) { "${callback}: onViewCreated has no superclass call" }
-            method.addInstruction(
-                afterSuper,
-                "invoke-static/range { p1 .. p1 }, " +
-                    "${CONTROLLER}->${callback}(Landroid/view/View;)V",
-            )
-        }
+        val likeAfterSuper = likeComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(likeAfterSuper > 0) { "VideoDiggAssem.onViewCreated has no superclass call" }
+        likeComponentOnViewCreated.addInstruction(
+            likeAfterSuper,
+            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onLikeViewCreated(Landroid/view/View;)V",
+        )
 
-        injectComponentHook(likeComponentOnViewCreated, "onLikeViewCreated")
-        injectComponentHook(commentComponentOnViewCreated, "onCommentViewCreated")
-        injectComponentHook(favoriteComponentOnViewCreated, "onFavoriteViewCreated")
-        injectComponentHook(shareComponentOnViewCreated, "onShareViewCreated")
+        val commentAfterSuper = commentComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(commentAfterSuper > 0) { "VideoCommentAssem.onViewCreated has no superclass call" }
+        commentComponentOnViewCreated.addInstruction(
+            commentAfterSuper,
+            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onCommentViewCreated(Landroid/view/View;)V",
+        )
+
+        val favoriteAfterSuper = favoriteComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(favoriteAfterSuper > 0) { "VideoFavoriteAssem.onViewCreated has no superclass call" }
+        favoriteComponentOnViewCreated.addInstruction(
+            favoriteAfterSuper,
+            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onFavoriteViewCreated(Landroid/view/View;)V",
+        )
+
+        val shareAfterSuper = shareComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(shareAfterSuper > 0) { "VideoShareAssem.onViewCreated has no superclass call" }
+        shareComponentOnViewCreated.addInstruction(
+            shareAfterSuper,
+            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onShareViewCreated(Landroid/view/View;)V",
+        )
     }
 }
