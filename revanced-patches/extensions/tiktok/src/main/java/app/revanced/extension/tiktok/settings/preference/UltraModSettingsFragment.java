@@ -289,22 +289,6 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать музыкальный диск", "Убирать вращающийся диск звука.", Settings.HIDE_FEED_MUSIC, FeedActionVisibility::refresh);
             addInfo(FeedActionVisibility.diagnosticSummary());
 
-            addSectionLabel("РАСПОЛОЖЕНИЕ КНОПОК");
-            addActionRow("Открыть визуальный редактор", "Перетаскивай кнопки пальцем прямо поверх видео", "Редактор с предварительным просмотром", () -> FeedActionVisibility.openPositionEditor(getActivity()));
-            addSectionLabel("ТОЧНАЯ ПОДСТРОЙКА X/Y");
-            addActionRow("Лайк", positionSummary(Settings.FEED_LIKE_X, Settings.FEED_LIKE_Y),
-                    "Смещение по горизонтали и вертикали · dp",
-                    () -> editPosition("Положение лайка", Settings.FEED_LIKE_X, Settings.FEED_LIKE_Y));
-            addActionRow("Комментарии", positionSummary(Settings.FEED_COMMENT_X, Settings.FEED_COMMENT_Y),
-                    "Смещение по горизонтали и вертикали · dp",
-                    () -> editPosition("Положение комментариев", Settings.FEED_COMMENT_X, Settings.FEED_COMMENT_Y));
-            addActionRow("Избранное", positionSummary(Settings.FEED_FAVORITE_X, Settings.FEED_FAVORITE_Y),
-                    "Смещение по горизонтали и вертикали · dp",
-                    () -> editPosition("Положение избранного", Settings.FEED_FAVORITE_X, Settings.FEED_FAVORITE_Y));
-            addActionRow("Поделиться", positionSummary(Settings.FEED_SHARE_X, Settings.FEED_SHARE_Y),
-                    "Смещение по горизонтали и вертикали · dp",
-                    () -> editPosition("Положение «Поделиться»", Settings.FEED_SHARE_X, Settings.FEED_SHARE_Y));
-            addInfo("В визуальном редакторе перетаскивай фиолетовые метки. «Сохранить» применит позиции, «Отмена» вернёт прежние, «Сбросить» вернёт исходное расположение.");
         } else if ("downloads".equals(page)) {
             addSectionLabel("СОХРАНЕНИЕ");
             addActionRow("Папка загрузок", currentDownloadPath(), "Выбрать расположение и имя подпапки", this::showDownloadPathDialog);
@@ -713,77 +697,6 @@ public class UltraModSettingsFragment extends Fragment {
             this.name = name;
             this.mccMnc = mccMnc;
             this.status = status;
-        }
-    }
-
-    private String positionSummary(app.revanced.extension.shared.settings.FloatSetting x,
-                                    app.revanced.extension.shared.settings.FloatSetting y) {
-        return String.format(Locale.US, "X: %.1f dp   ·   Y: %.1f dp", x.get(), y.get());
-    }
-
-    private void editPosition(String title,
-                              app.revanced.extension.shared.settings.FloatSetting xSetting,
-                              app.revanced.extension.shared.settings.FloatSetting ySetting) {
-        LinearLayout wrapper = new LinearLayout(getActivity());
-        wrapper.setOrientation(LinearLayout.VERTICAL);
-        wrapper.setPadding(dp(20), dp(8), dp(20), 0);
-
-        EditText xInput = new EditText(getActivity());
-        xInput.setSingleLine(true);
-        xInput.setHint("X · горизонталь (dp)");
-        xInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        xInput.setText(String.valueOf(xSetting.get()));
-        wrapper.addView(xInput, new LinearLayout.LayoutParams(-1, -2));
-
-        EditText yInput = new EditText(getActivity());
-        yInput.setSingleLine(true);
-        yInput.setHint("Y · вертикаль (dp)");
-        yInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        yInput.setText(String.valueOf(ySetting.get()));
-        LinearLayout.LayoutParams yParams = new LinearLayout.LayoutParams(-1, -2);
-        yParams.topMargin = dp(8);
-        wrapper.addView(yInput, yParams);
-
-        AlertDialog dialog = new AlertDialog.Builder(getActivity())
-                .setTitle(title)
-                .setView(wrapper)
-                .setPositiveButton("Сохранить", null)
-                .setNeutralButton("Сбросить", null)
-                .setNegativeButton("Отмена", null)
-                .create();
-        dialog.setOnShowListener(ignored -> {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                Float x = parseOffset(xInput.getText().toString());
-                Float y = parseOffset(yInput.getText().toString());
-                if (x == null || y == null) {
-                    if (x == null) xInput.setError("Введите число от −200 до 200");
-                    if (y == null) yInput.setError("Введите число от −200 до 200");
-                    return;
-                }
-                xSetting.save(x);
-                ySetting.save(y);
-                dialog.dismiss();
-                FeedActionVisibility.refresh();
-                showPage("feed");
-            });
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-                xSetting.save(0f);
-                ySetting.save(0f);
-                dialog.dismiss();
-                FeedActionVisibility.refresh();
-                showPage("feed");
-            });
-        });
-        dialog.show();
-    }
-
-    private Float parseOffset(String raw) {
-        try {
-            float value = Float.parseFloat(raw.trim().replace(',', '.'));
-            return Float.isNaN(value) || Float.isInfinite(value) || value < -200f || value > 200f
-                    ? null : value;
-        } catch (Exception ignored) {
-            return null;
         }
     }
 

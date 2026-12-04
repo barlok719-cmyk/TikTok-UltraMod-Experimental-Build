@@ -5,7 +5,6 @@ import static java.lang.Boolean.TRUE;
 
 import app.revanced.extension.shared.settings.BaseSettings;
 import app.revanced.extension.shared.settings.BooleanSetting;
-import app.revanced.extension.shared.settings.FloatSetting;
 import app.revanced.extension.shared.settings.StringSetting;
 
 public class Settings extends BaseSettings {
@@ -24,15 +23,6 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_FEED_AVATAR = new BooleanSetting("hide_feed_avatar", FALSE);
     public static final BooleanSetting HIDE_FEED_MUSIC = new BooleanSetting("hide_feed_music", FALSE);
 
-    // Independent feed action offsets, stored in dp and applied at runtime.
-    public static final FloatSetting FEED_LIKE_X = new FloatSetting("feed_like_x", 0f);
-    public static final FloatSetting FEED_LIKE_Y = new FloatSetting("feed_like_y", 0f);
-    public static final FloatSetting FEED_COMMENT_X = new FloatSetting("feed_comment_x", 0f);
-    public static final FloatSetting FEED_COMMENT_Y = new FloatSetting("feed_comment_y", 0f);
-    public static final FloatSetting FEED_FAVORITE_X = new FloatSetting("feed_favorite_x", 0f);
-    public static final FloatSetting FEED_FAVORITE_Y = new FloatSetting("feed_favorite_y", 0f);
-    public static final FloatSetting FEED_SHARE_X = new FloatSetting("feed_share_x", 0f);
-    public static final FloatSetting FEED_SHARE_Y = new FloatSetting("feed_share_y", 0f);
     public static final StringSetting DOWNLOAD_PATH = new StringSetting("down_path", "Pictures/TikTok");
     public static final BooleanSetting DOWNLOAD_WATERMARK = new BooleanSetting("down_watermark", TRUE);
     public static final BooleanSetting CLEAR_DISPLAY = new BooleanSetting("clear_display", FALSE);
