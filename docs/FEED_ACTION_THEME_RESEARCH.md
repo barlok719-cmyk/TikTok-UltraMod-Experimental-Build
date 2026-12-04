@@ -603,3 +603,30 @@ Therefore the original UltraMod hook ran at `onViewCreated`, then TikTok's later
 ### Validation status
 
 The corrective Java controller and Kotlin patch are committed separately on `ultramod/ui-experiments`; GitHub Actions therefore started two automatic builds. The second/latest run is the authoritative build because it contains both commits. Do not copy these changes to the private/stable branch until the latest build succeeds and the three controls (favorite, avatar, music disc) are checked on-device.
+
+## 18. Device validation: build #33 feed action positioning (2026-12-04)
+
+Branch: `ultramod/ui-experiments`  
+Build: #33  
+Workflow run: `47282785717`  
+Commit: `02de350ef163aadddd88cd1339edefff3a6ef720`  
+Target: TikTok 48.1.2 / UltraMod 1.1
+
+### User-reported device result
+
+The user installed and tested build #33 and confirmed:
+
+- Feed action icons remain in their original positions.
+- Hiding controls no longer causes the remaining icons to shift.
+- The position/layout behavior is stable in the tested scenario.
+
+This validates the `INVISIBLE` approach for preserving layout slots in the user's tested feed scenario.
+
+### Still pending
+
+- The intermittent Favorite visibility issue has not yet been explicitly confirmed fixed in this test report; continue monitoring it during scrolling and video changes.
+- Individual button positioning is still a planned feature, not implemented.
+
+### Next implementation task
+
+Design an in-app position editor on this experimental branch only, with independent X/Y offsets and reset controls for Like, Comment, Favorite and Share. Preserve native layout/translation baselines, apply offsets without changing measurement, and avoid modifying stable/private branches. Group the work into one controlled build after static review.
