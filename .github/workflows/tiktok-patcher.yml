@@ -838,7 +838,13 @@ jobs:
                 > "diagnostics/launch-bitmap-target-xmltree-$LABEL.txt" 2>&1 || true
               {
                 echo "=== $LABEL: every packaged axr resource variant ==="
-                unzip -Z1 "$APK" 2>/dev/null | grep -E '^res/[^/]+/axr\\.(xml|png|webp|jpg|jpeg)            fi
+                unzip -Z1 "$APK" 2>/dev/null | grep -E '^res/[^/]+/axr[.](xml|png|webp|jpg|jpeg)$' | sort || true
+                while IFS= read -r ENTRY; do
+                  [ -n "$ENTRY" ] || continue
+                  SIZE="$(unzip -p "$APK" "$ENTRY" | wc -c)"
+                  echo "$ENTRY | $SIZE bytes"
+                done < <(unzip -Z1 "$APK" 2>/dev/null | grep -E '^res/[^/]+/axr[.](xml|png|webp|jpg|jpeg)$' | sort)
+              } > "diagnostics/launch-bitmap-target-files-$LABEL.txt"
             ASSET_DIR="diagnostics/launch-assets-$LABEL"
             mkdir -p "$ASSET_DIR"
             unzip -Z1 "$APK" 2>/dev/null \
