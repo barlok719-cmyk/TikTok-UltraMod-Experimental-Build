@@ -860,6 +860,9 @@ jobs:
             diagnostics/failed-patches-original.txt
             diagnostics/source-apk-inventory.txt
             diagnostics/launch-resource-audit-*.txt
+            diagnostics/launch-style-values-*.txt
+            diagnostics/launch-assets-*.txt
+            diagnostics/launch-assets-*/
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
