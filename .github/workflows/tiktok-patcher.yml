@@ -845,6 +845,7 @@ jobs:
                   echo "$ENTRY | $SIZE bytes"
                 done < <(unzip -Z1 "$APK" 2>/dev/null | grep -E '^res/[^/]+/axr[.](xml|png|webp|jpg|jpeg)$' | sort)
               } > "diagnostics/launch-bitmap-target-files-$LABEL.txt"
+            fi
             ASSET_DIR="diagnostics/launch-assets-$LABEL"
             mkdir -p "$ASSET_DIR"
             unzip -Z1 "$APK" 2>/dev/null \
