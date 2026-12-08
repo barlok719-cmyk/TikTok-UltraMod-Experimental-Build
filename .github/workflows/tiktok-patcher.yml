@@ -819,31 +819,38 @@ jobs:
             } > "diagnostics/launch-resource-audit-${LABEL}.txt"
           done
 
-          # Resolve launch-theme references and export only the three splash candidates.
+          # Resolve the exact windowBackground drawable and export launch candidates.
           for APK in raw-base-original.apk raw-merged-original.apk; do
             [ -s "$APK" ] || continue
             LABEL="$(basename "$APK" .apk)"
             if [ -n "$AAPT" ]; then
               "$AAPT" dump --values resources "$APK" 2>/dev/null \
-                | grep -iE -B 12 -A 28 'style/xt|splash|windowBackground|windowSplashScreen' \
+                | grep -iE -B 12 -A 28 'style/xt|splash|windowBackground|windowSplashScreen|0x7f040ee0' \
                 > "diagnostics/launch-style-values-$LABEL.txt" || true
+              "$AAPT" dump resources "$APK" 2>/dev/null \
+                | grep -iE -B 3 -A 8 '0x7f040ee0|drawable/cfy' \
+                > "diagnostics/launch-background-resource-$LABEL.txt" || true
             fi
             ASSET_DIR="diagnostics/launch-assets-$LABEL"
             mkdir -p "$ASSET_DIR"
             unzip -Z1 "$APK" 2>/dev/null \
-              | grep -iE '^res/drawable[^/]*/(splash|splash_bg_normal|splash_activity_banner)\.(png|webp|jpg|jpeg|xml)$' \
+              | grep -iE '^res/drawable[^/]*/(splash|splash_bg_normal|splash_activity_banner|cfy)\.(png|webp|jpg|jpeg|xml|9\.png)$' \
               | sort -u > "diagnostics/launch-assets-$LABEL.list" || true
             while IFS= read -r ENTRY; do
               [ -n "$ENTRY" ] || continue
-              unzip -p "$APK" "$ENTRY" > "$ASSET_DIR/$(basename "$ENTRY")"
+              SAFE_NAME="$(echo "$ENTRY" | tr '/' '_')"
+              unzip -p "$APK" "$ENTRY" > "$ASSET_DIR/$SAFE_NAME"
             done < "diagnostics/launch-assets-$LABEL.list"
             {
-              echo "=== $LABEL extracted splash candidates ==="
+              echo "=== $LABEL extracted launch background candidates ==="
               find "$ASSET_DIR" -maxdepth 1 -type f -printf '%f | %s bytes\n' | sort
               for IMAGE in "$ASSET_DIR"/*; do
                 [ -f "$IMAGE" ] || continue
                 file "$IMAGE"
               done
+            } > "diagnostics/launch-assets-$LABEL.txt"
+            rm -f "diagnostics/launch-assets-$LABEL.list"
+          done
             } > "diagnostics/launch-assets-$LABEL.txt"
             rm -f "diagnostics/launch-assets-$LABEL.list"
           done
