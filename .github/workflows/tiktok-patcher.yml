@@ -851,9 +851,6 @@ jobs:
             } > "diagnostics/launch-assets-$LABEL.txt"
             rm -f "diagnostics/launch-assets-$LABEL.list"
           done
-            } > "diagnostics/launch-assets-$LABEL.txt"
-            rm -f "diagnostics/launch-assets-$LABEL.list"
-          done
 
       - name: Upload patch report
         if: always()
