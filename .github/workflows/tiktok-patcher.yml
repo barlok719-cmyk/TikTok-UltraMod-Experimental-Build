@@ -830,6 +830,10 @@ jobs:
               "$AAPT" dump resources "$APK" 2>/dev/null \
                 | grep -iE -B 3 -A 8 '0x7f040ee0|drawable/cfy' \
                 > "diagnostics/launch-background-resource-$LABEL.txt" || true
+              # Decode the compiled XML behind drawable/cfy (res/a/axs.xml).
+              # This reveals the actual bitmap/layer references used as the launch window background.
+              "$AAPT" dump xmltree "$APK" res/a/axs.xml \
+                > "diagnostics/launch-background-xmltree-$LABEL.txt" 2>&1 || true
             fi
             ASSET_DIR="diagnostics/launch-assets-$LABEL"
             mkdir -p "$ASSET_DIR"
@@ -865,6 +869,7 @@ jobs:
             diagnostics/source-apk-inventory.txt
             diagnostics/launch-resource-audit-*.txt
             diagnostics/launch-style-values-*.txt
+            diagnostics/launch-background-xmltree-*.txt
             diagnostics/launch-assets-*.txt
             diagnostics/launch-assets-*/
           if-no-files-found: warn
