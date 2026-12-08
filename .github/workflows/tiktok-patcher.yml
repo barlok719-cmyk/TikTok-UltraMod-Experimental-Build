@@ -733,6 +733,35 @@ jobs:
             if [ -s "failed-patches-${VARIANT}.txt" ]; then
               echo "::warning::Patches not applied for $VARIANT: $(tr '\n' ' ' < "failed-patches-${VARIANT}.txt")"
             fi
+
+            # Replace only the confirmed launcher bitmap; keep axs.xml and its black layer intact.
+            if [ "$VARIANT" = "original" ]; then
+              SPLASH_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
+              SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
+              if [ -s "$SPLASH_SOURCE" ]; then
+                cp "$SPLASH_SOURCE" ultramod-splash-source.png
+              else
+                curl -fL --retry 3 --retry-delay 2 "$SPLASH_URL" -o ultramod-splash-source.png
+              fi
+              python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          p = Path("ultramod-splash-source.png")
+          data = p.read_bytes()
+          if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+              raise SystemExit("UltraMod splash source is not a valid PNG")
+          width, height = struct.unpack(">II", data[16:24])
+          if width < 180 or height < 320 or height <= width:
+              raise SystemExit(f"Unexpected splash dimensions: {width}x{height}")
+          print(f"Validated UltraMod splash: {width}x{height}, {len(data)} bytes")
+          PY
+              rm -rf splash-stage
+              mkdir -p splash-stage/res/c
+              cp ultramod-splash-source.png splash-stage/res/c/a3_.png
+              (cd splash-stage && zip -q -X "../$MERGED_APK" res/c/a3_.png)
+              unzip -p "$MERGED_APK" res/c/a3_.png | cmp - ultramod-splash-source.png
+              echo "UltraMod splash injected into $MERGED_APK at res/c/a3_.png"
+            fi
           }
 
           if should_build original; then
