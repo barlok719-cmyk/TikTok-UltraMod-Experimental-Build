@@ -796,6 +796,29 @@ jobs:
               | sort > diagnostics/source-apk-inventory.txt
           fi
 
+          # Read-only launch/splash resource audit of the untouched TikTok APK.
+          # No APK binaries or decoded application code are copied into the artifact.
+          for APK in raw-base-original.apk raw-merged-original.apk; do
+            [ -s "$APK" ] || continue
+            LABEL="$(basename "$APK" .apk)"
+            {
+              echo "=== $LABEL: manifest launch activity/theme ==="
+              if [ -n "$AAPT" ]; then
+                "$AAPT" dump xmltree "$APK" AndroidManifest.xml 2>/dev/null \
+                  | grep -iE -B 3 -A 5 'activity|activity-alias|MAIN|LAUNCHER|theme|windowSplashScreen|splash|startingWindow' || true
+                echo
+                echo "=== $LABEL: splash/launch-related resource table entries ==="
+                "$AAPT" dump resources "$APK" 2>/dev/null \
+                  | grep -iE -B 2 -A 3 'splash|launch|starting.?window|window.?background|brand|logo|icon' || true
+              fi
+              echo
+              echo "=== $LABEL: drawable/mipmap and launch XML file inventory ==="
+              unzip -Z1 "$APK" 2>/dev/null \
+                | grep -iE '(^|/)(drawable|mipmap)[^/]*/|splash|launch|starting.?window|window.?background' \
+                | sort || true
+            } > "diagnostics/launch-resource-audit-${LABEL}.txt"
+          done
+
       - name: Upload patch report
         if: always()
         continue-on-error: true
@@ -807,6 +830,7 @@ jobs:
             diagnostics/patch-original.log
             diagnostics/failed-patches-original.txt
             diagnostics/source-apk-inventory.txt
+            diagnostics/launch-resource-audit-*.txt
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
