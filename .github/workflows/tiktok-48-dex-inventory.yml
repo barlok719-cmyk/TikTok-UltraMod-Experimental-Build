@@ -111,6 +111,25 @@ jobs:
           cat component-layout-xml-index.txt
           test -s component-layout-xml-index.txt
 
+      - name: Extract feed theme styles and attribute definitions (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p component-theme-values
+          : > component-theme-values-index.txt
+          # Keep decoded values files that define styles/attrs referenced by feed layouts.
+          PATTERN='name="(hm|ac3|ac0|y3|y2|y7|ev|ey|ew|a07|a2b|a15|a2y|a0g|a2r|a2q|a0d|a0_)"'
+          while IFS= read -r file; do
+            if grep -Eq "$PATTERN" "$file"; then
+              cp --parents "$file" component-theme-values/
+              echo "\\${file#decoded-resources/}" >> component-theme-values-index.txt
+            fi
+          done < <(find decoded-resources/res -type f -path '*/values*/*.xml' -print | sort)
+          sort -u -o component-theme-values-index.txt component-theme-values-index.txt
+          echo "Matched theme value files:"
+          cat component-theme-values-index.txt
+          test -s component-theme-values-index.txt
+
       - name: Upload inventory report and retained Smali
         if: always()
         uses: actions/upload-artifact@v4
@@ -120,6 +139,8 @@ jobs:
             dex-inventory/
             component-layout-xml/
             component-layout-xml-index.txt
+            component-theme-values/
+            component-theme-values-index.txt
             apk-sha256.txt
           if-no-files-found: warn
           retention-days: 14
