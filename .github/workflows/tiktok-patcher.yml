@@ -16,6 +16,7 @@ on:
     paths:
       - .github/workflows/tiktok-patcher.yml
       - "revanced-patches/**"
+      - "tools/tiktok_accent/**"
   schedule:
     - cron: "0 0 */14 * *" # Run every 14 days
   workflow_dispatch: # Allow manual trigger
