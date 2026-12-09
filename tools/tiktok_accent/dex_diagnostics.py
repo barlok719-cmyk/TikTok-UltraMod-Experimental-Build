@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect focused Smali evidence for TikTok profile-background and seekbar fingerprints."""
+"""Collect focused Smali evidence for TikTok profile, seekbar, and feed-favorite fingerprints."""
 from __future__ import annotations
 
 import argparse
@@ -19,6 +19,10 @@ MARKERS = {
     "profile_background_key": b"profile_bg_in_allow_list",
     "profile_background_prefix": b"profile_bg",
     "seekbar_text": b"seekbar",
+    "favorite_text": b"favorite",
+    "digg_text": b"digg",
+    "video_favorite_assem": b"VideoFavoriteAssem",
+    "favorite_state": b"favoriteState",
     "old_seekbar_holder": b"LX/06Bt;",
     "observed_seekbar_holder_48_0_2": b"LX/05zi;",
     "old_profile_holder": b"LX/0Ngv;",
@@ -90,6 +94,10 @@ def main() -> int:
                         or descriptor in TARGET_CLASSES
                         or "lx/05zi;->lji(" in lower
                         or "lx/06bt;->lji(" in lower
+                        or "favorite" in lower
+                        or "digg" in lower
+                        or "videofavoriteassem" in lower
+                        or "favoritestate" in lower
                     )
                     if not relevant:
                         continue
