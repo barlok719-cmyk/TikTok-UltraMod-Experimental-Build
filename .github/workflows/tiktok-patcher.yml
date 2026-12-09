@@ -710,33 +710,33 @@ jobs:
             rm -rf "$SPLIT_META_DIR"
             java -jar APKEditor.jar d -t xml -dex -i "$PATCH_INPUT" -o "$SPLIT_META_DIR" -f
             python3 - "$SPLIT_META_DIR/AndroidManifest.xml" <<'PY'
-import hashlib, re, sys, xml.etree.ElementTree as ET
-from pathlib import Path
-p = Path(sys.argv[1])
-s = p.read_text(encoding="utf-8")
-pattern = re.compile(r'^\s*<meta-data\b(?=[^>]*\bandroid:name="com\.android\.vending\.splits")[^>]*/>\s*\n?', re.M)
-s, count = pattern.subn("", s, count=1)
-if count != 1:
-    raise SystemExit(f"Expected exactly one Play split metadata entry; found {count}.")
-root = ET.fromstring(s)
-ns = "{http://schemas.android.com/apk/res/android}"
-if any(n.get(ns + "name") == "com.android.vending.splits" for n in root.iter("meta-data")):
-    raise SystemExit("Play split metadata still exists after edit.")
-p.write_text(s, encoding="utf-8")
-print("Removed exactly one obsolete Play split metadata entry; all other manifest nodes retained.")
-PY
+          import hashlib, re, sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          s = p.read_text(encoding="utf-8")
+          pattern = re.compile(r'^\s*<meta-data\b(?=[^>]*\bandroid:name="com\.android\.vending\.splits")[^>]*/>\s*\n?', re.M)
+          s, count = pattern.subn("", s, count=1)
+          if count != 1:
+              raise SystemExit(f"Expected exactly one Play split metadata entry; found {count}.")
+          root = ET.fromstring(s)
+          ns = "{http://schemas.android.com/apk/res/android}"
+          if any(n.get(ns + "name") == "com.android.vending.splits" for n in root.iter("meta-data")):
+              raise SystemExit("Play split metadata still exists after edit.")
+          p.write_text(s, encoding="utf-8")
+          print("Removed exactly one obsolete Play split metadata entry; all other manifest nodes retained.")
+          PY
             java -jar APKEditor.jar b -i "$SPLIT_META_DIR" -o "$SPLIT_META_APK" -f
             python3 - "$PATCH_INPUT" "$SPLIT_META_APK" <<'PY'
-import hashlib, re, sys, zipfile
-def hashes(path):
-    with zipfile.ZipFile(path) as z:
-        return {n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()
-                if re.fullmatch(r"classes(?:[0-9]+)?\.dex", n) or (n.startswith("lib/") and n.endswith(".so"))}
-a, b = hashes(sys.argv[1]), hashes(sys.argv[2])
-if a != b:
-    raise SystemExit("DEX/native payload integrity check failed after manifest edit.")
-print(f"Verified {len(a)} DEX/native payloads unchanged.")
-PY
+          import hashlib, re, sys, zipfile
+          def hashes(path):
+              with zipfile.ZipFile(path) as z:
+                  return {n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()
+                          if re.fullmatch(r"classes(?:[0-9]+)?\.dex", n) or (n.startswith("lib/") and n.endswith(".so"))}
+          a, b = hashes(sys.argv[1]), hashes(sys.argv[2])
+          if a != b:
+              raise SystemExit("DEX/native payload integrity check failed after manifest edit.")
+          print(f"Verified {len(a)} DEX/native payloads unchanged.")
+          PY
             PATCH_INPUT="$SPLIT_META_APK"
 
             if [ "$ACCENT_HEX" != "FE2C55" ]; then
