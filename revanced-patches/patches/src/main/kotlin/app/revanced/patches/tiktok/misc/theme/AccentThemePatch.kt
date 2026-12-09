@@ -5,10 +5,6 @@ import app.revanced.patcher.extensions.addInstructions
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
-import app.revanced.patcher.patch.decode
-import app.revanced.patcher.patch.document
-import app.revanced.patcher.patch.packageMetadata
-import app.revanced.patcher.patch.resourceFile
 import app.revanced.patcher.patch.resourcePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.revanced.util.getReference
@@ -41,16 +37,10 @@ val accentThemeResourcePatch = resourcePatch(
     name = "UltraMod accent theme resources",
     description = "Adds TikTok 48.1.3 semantic accent palettes for the in-app theme picker.",
 ) {
-    compatibleWith("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
+    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
-        val version = packageMetadata.versionName
-        if (version != "48.1.3") {
-            throw PatchException("UltraMod accent themes: expected TikTok 48.1.3, found $version.")
-        }
-
-        decode("res/values*/styles.xml", "res/values/attrs.xml")
-        val root = resourceFile("res")
+        val root = get("res")
         val styleFiles = root.listFiles().orEmpty()
             .filter { it.isDirectory && it.name.startsWith("values") }
             .map { it.resolve("styles.xml") }
@@ -61,7 +51,7 @@ val accentThemeResourcePatch = resourcePatch(
 
         val taken = mutableSetOf<String>()
         for (file in styleFiles) {
-            document(file.relativeTo(resourceFile(".")).invariantSeparatorsPath).use { xml ->
+            document(file.relativeTo(get(".")).invariantSeparatorsPath).use { xml ->
                 val items = xml.getElementsByTagName("item")
                 for (index in 0 until items.length) {
                     val item = items.item(index) as Element
@@ -84,7 +74,7 @@ val accentThemeResourcePatch = resourcePatch(
 
         val found = mutableSetOf<String>()
         for (file in styleFiles) {
-            document(file.relativeTo(resourceFile(".")).invariantSeparatorsPath).use { xml ->
+            document(file.relativeTo(get(".")).invariantSeparatorsPath).use { xml ->
                 val items = xml.getElementsByTagName("item")
                 val originals = (0 until items.length).map { items.item(it) as Element }
                 for (item in originals) {
