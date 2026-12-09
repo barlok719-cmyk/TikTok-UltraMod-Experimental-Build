@@ -173,9 +173,21 @@ val accentThemePatch = bytecodePatch(
         method.addInstructions(
             returns.single(),
             """
-                invoke-virtual { p0 }, Landroid/app/Activity;->getTheme()Landroid/content/res/Resources\$Theme;
+                invoke-virtual { p0 }, Landroid/app/Activity;->getTheme()Landroid/content/res/Resources${';
                 move-result-object p1
                 invoke-static { p1 }, ${EXTENSION_THEME}->apply(Landroid/content/res/Resources\$Theme;)V
+            """.trimIndent(),
+        )
+    }
+}
+}Theme;
+                move-result-object p1
+                invoke-static { p1 }, ${EXTENSION_THEME}->apply(Landroid/content/res/Resources${';)V
+            """.trimIndent(),
+        )
+    }
+}
+}Theme;)V
             """.trimIndent(),
         )
     }
