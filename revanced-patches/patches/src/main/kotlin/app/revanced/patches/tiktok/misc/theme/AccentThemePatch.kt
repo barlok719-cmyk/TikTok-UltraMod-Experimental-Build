@@ -131,12 +131,19 @@ internal val BytecodePatchContext.baseActivityOnCreateMethod by gettingFirstMeth
     parameterTypes("Landroid/os/Bundle;")
 }
 
-internal val BytecodePatchContext.appCompatSetThemeMethod by gettingFirstMethodDeclaratively {
-    name("setTheme")
-    definingClass("Landroidx/appcompat/app/AppCompatActivity;")
-    returnType("V")
-    parameterTypes("I")
-}
+internal object AppCompatSetThemeFingerprint : Fingerprint(
+    name = "setTheme",
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_SUPER,
+            definingClass = "Landroid/app/Activity;",
+            name = "setTheme",
+        ),
+        methodCall(name = "getDelegate"),
+    ),
+)
 
 @Suppress("unused")
 val accentThemePatch = bytecodePatch(
@@ -168,9 +175,14 @@ val accentThemePatch = bytecodePatch(
         // BaseActivity's own initialization may apply a theme after its parent call.
         applyAfterReturns(baseActivityOnCreateMethod, "BaseActivity.onCreate")
 
-        // TikTok screens use AppCompatActivity.setTheme. Applying only at the start of
-        // BaseActivity.onCreate is too early: a later setTheme can replace the Theme object.
-        // Re-apply immediately before each return from AppCompatActivity.setTheme instead.
-        applyAfterReturns(appCompatSetThemeMethod, "AppCompatActivity.setTheme")
+        // Match the actual AppCompat override by the calls in its body. TikTok's APK does not
+        // expose it under a stable defining-class descriptor across releases.
+        val appCompatMatches = AppCompatSetThemeFingerprint.matchAllOrNull().orEmpty()
+        val appCompatSetTheme = appCompatMatches.singleOrNull()?.method
+            ?: throw PatchException(
+                "UltraMod accent themes: expected one AppCompat setTheme method, found ${appCompatMatches.size}.",
+            )
+        // Applying only in BaseActivity.onCreate is too early: AppCompat can replace the Theme later.
+        applyAfterReturns(appCompatSetTheme, "AppCompatActivity.setTheme")
     }
 }
