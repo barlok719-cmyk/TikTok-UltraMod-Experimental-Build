@@ -23,13 +23,15 @@ PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 def normalize(source: Path, output: Path) -> int:
     changed: list[str] = []
     failed: list[str] = []
+    scanned = 0
     output.parent.mkdir(parents=True, exist_ok=True)
 
     with zipfile.ZipFile(source, "r") as zin, zipfile.ZipFile(output, "w") as zout:
         for info in zin.infolist():
             data = zin.read(info.filename)
-            if (not info.is_dir() and info.filename.startswith("res/")
-                    and info.filename.lower().endswith(".png")
+            if not info.is_dir() and info.filename.lower().endswith(".png"):
+                scanned += 1
+            if (not info.is_dir() and info.filename.lower().endswith(".png")
                     and data and not data.startswith(PNG_SIGNATURE)):
                 try:
                     with Image.open(io.BytesIO(data)) as image:
@@ -58,7 +60,7 @@ def normalize(source: Path, output: Path) -> int:
             print(f"  {item}", file=sys.stderr)
         raise SystemExit(2)
 
-    print(f"PNG resource normalization: converted {len(changed)} mismatched image(s).")
+    print(f"PNG resource normalization: scanned {scanned} .png entries; converted {len(changed)} mismatched image(s).")
     for name in changed:
         print(f"  {name}")
     if not changed:
