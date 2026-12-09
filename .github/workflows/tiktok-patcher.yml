@@ -759,6 +759,15 @@ jobs:
               "${PROFILE_BACKGROUND_ARGS[@]}" \
               "$PATCH_INPUT" 2>&1 | tee "$PATCH_LOG"
 
+            # Capture the exact bytes Apktool placed under PNG resource names before
+            # the failure guard exits. Compare decoded files with source ZIP payloads.
+            mkdir -p diagnostics
+            python3 tools/tiktok_accent/diagnose_decoded_pngs.py \\
+              --apk "$PATCH_INPUT" \\
+              --decoded-dir "${MERGED_APK%.apk}-temporary-files/patcher/apk/res" \\
+              --output "diagnostics/decoded-png-diagnostics-${VARIANT}.txt" \\
+              || echo "::warning::Decoded PNG diagnostics could not be completed for $VARIANT."
+
             # revanced-cli still writes an APK when individual patches fail. Never ship a build
             # without the settings menu or the extension hooks (unnamed dependency patches);
             # the profile-background experiment is also required for original TikTok builds.
@@ -877,6 +886,7 @@ jobs:
             diagnostics/patch-original.log
             diagnostics/failed-patches-original.txt
             diagnostics/source-apk-inventory.txt
+            diagnostics/decoded-png-diagnostics-*.txt
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
