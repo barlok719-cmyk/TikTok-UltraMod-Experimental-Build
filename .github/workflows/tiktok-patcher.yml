@@ -1,6 +1,7 @@
 name: Automate TikTok Patching
 # Tik-Tok Ultra Mod 1.3 — TikTok 48.1.3 compatibility port.
 # Compatibility runs are isolated on ultramod/48.1.3-port; all selected patch failures are fatal.
+# 2026-12-09: include favorite/digg class fingerprints in focused DEX diagnostics.
 
 on:
   push:
