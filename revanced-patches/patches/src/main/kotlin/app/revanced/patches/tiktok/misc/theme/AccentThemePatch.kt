@@ -230,24 +230,15 @@ val accentThemePatch = bytecodePatch(
         val method = baseActivityOnCreateMethod
         val instructions = method.implementation?.instructions?.toList()
             ?: throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no implementation.")
-        val returns = instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-        if (returns.isEmpty()) {
-            throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no return point.")
-        }
 
-        // BaseActivity.onCreate is the shared initialization point. Hook only this known
-        // application method: do not intercept framework Dialog/Theme.applyStyle globally.
-        // Those global hooks also catch our own theme.applyStyle calls and can recurse while
-        // native modal windows (including the account switcher) are being created.
-        for (index in returns.asReversed()) {
-            method.addInstructions(
-                index,
-                "invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V",
-            )
-        }
+        // Diagnostic isolation: restore the timing from the last earlier successful build.
+        // This runs before BaseActivity's own initialization and avoids applying colors while
+        // TikTok is constructing native/React Native modal surfaces such as account switching.
+        method.addInstructions(
+            0,
+            "invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V",
+        )
 
-        println("UltraMod theme hooks: BaseActivity.onCreate=${returns.size}; global dialog/theme hooks=0.")
+        println("UltraMod theme hooks: BaseActivity.onCreate entry=1; global dialog/theme hooks=0.")
     }
 }
