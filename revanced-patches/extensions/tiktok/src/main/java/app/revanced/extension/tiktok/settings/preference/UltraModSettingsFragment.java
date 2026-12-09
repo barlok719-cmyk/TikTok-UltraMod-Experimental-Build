@@ -183,14 +183,14 @@ public class UltraModSettingsFragment extends Fragment {
         TextView aboutSummary = text("Все основные функции мода собраны в одном месте.", 12, MUTED, Typeface.NORMAL);
         LinearLayout.LayoutParams aboutSummaryParams = new LinearLayout.LayoutParams(-1, -2);
         aboutSummaryParams.topMargin = dp(6);
-        TextView aboutVersion = text("Tik-Tok Ultra Mod · версия 1.2", 11, MUTED, Typeface.NORMAL);
+        TextView aboutVersion = text("Tik-Tok Ultra Mod · версия 1.3", 11, MUTED, Typeface.NORMAL);
         LinearLayout.LayoutParams aboutVersionParams = new LinearLayout.LayoutParams(-1, -2);
         aboutVersionParams.topMargin = dp(8);
         about.addView(aboutTitle);
         about.addView(aboutSummary, aboutSummaryParams);
         about.addView(aboutVersion, aboutVersionParams);
         content.addView(about, new LinearLayout.LayoutParams(-1, -2));
-        TextView version = text("TIK-TOK ULTRA MOD  ·  ВЕРСИЯ 1.2", 10, MUTED, Typeface.BOLD);
+        TextView version = text("TIK-TOK ULTRA MOD  ·  ВЕРСИЯ 1.3", 10, MUTED, Typeface.BOLD);
         version.setGravity(Gravity.CENTER);
         version.setPadding(0, dp(20), 0, dp(4));
         content.addView(version);
@@ -311,7 +311,7 @@ public class UltraModSettingsFragment extends Fragment {
             addSectionLabel("ДОПОЛНИТЕЛЬНО");
             addToggle("Очищать ссылки при отправке", "Удалять параметры отслеживания из ссылок, которыми вы делитесь.", BaseSettings.SANITIZE_SHARING_LINKS);
             addToggle("Журнал отладки", "Включить технический журнал расширения.", BaseSettings.DEBUG);
-            addActionRow("О Tik-Tok Ultra Mod", "Версия 1.2", "Информация о модификации", this::showAbout);
+            addActionRow("О Tik-Tok Ultra Mod", "Версия 1.3", "Информация о модификации", this::showAbout);
             addActionRow("Telegram UltraMod", "@ultratiktok", "Новости и обновления", () -> Utils.openLink("https://t.me/ultratiktok"));
         }
     }
@@ -812,7 +812,7 @@ public class UltraModSettingsFragment extends Fragment {
     private void showAbout() {
         new AlertDialog.Builder(getActivity())
                 .setTitle("Tik-Tok Ultra Mod")
-                .setMessage("Tik-Tok Ultra Mod — модифицированная версия TikTok с дополнительными возможностями и настройками.\n\nВерсия: 1.2\n\nTelegram: @ultratiktok")
+                .setMessage("Tik-Tok Ultra Mod — модифицированная версия TikTok с дополнительными возможностями и настройками.\n\nВерсия: 1.3\n\nTelegram: @ultratiktok")
                 .setPositiveButton("Закрыть", null)
                 .show();
     }
