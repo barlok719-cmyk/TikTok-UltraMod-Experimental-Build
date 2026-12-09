@@ -10,10 +10,10 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val OLD_SEEK_BAR_HOLDER = "LX/06Bt;"
-private const val NEW_SEEK_BAR_HOLDER = "LX/050O;"
+private const val NEW_SEEK_BAR_HOLDER = "LX/050f;"
 private const val AWEME_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
 private const val OLD_INVERSE_EXPERIMENT_HOLDER = "LX/0991;"
-private const val NEW_INVERSE_EXPERIMENT_HOLDER = "LX/075Y;"
+private const val NEW_INVERSE_EXPERIMENT_HOLDER = "LX/075q;"
 private const val CURRENT_AWEME_FIELD = "LLJLL"
 
 @Suppress("unused")
