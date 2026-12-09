@@ -131,26 +131,46 @@ internal val BytecodePatchContext.baseActivityOnCreateMethod by gettingFirstMeth
     parameterTypes("Landroid/os/Bundle;")
 }
 
+internal val BytecodePatchContext.appCompatSetThemeMethod by gettingFirstMethodDeclaratively {
+    name("setTheme")
+    definingClass("Landroidx/appcompat/app/AppCompatActivity;")
+    returnType("V")
+    parameterTypes("I")
+}
+
 @Suppress("unused")
 val accentThemePatch = bytecodePatch(
     name = "UltraMod accent theme runtime",
-    description = "Applies the saved UltraMod accent after TikTok BaseActivity initializes its theme.",
+    description = "Applies the saved UltraMod accent after TikTok and AppCompat finish applying each activity theme.",
 ) {
     dependsOn(sharedExtensionPatch, accentThemeResourcePatch)
     compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
-        val method = baseActivityOnCreateMethod
-        val instructions = method.implementation?.instructions?.toList()
-            ?: throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no implementation.")
-        // BaseActivity.onCreate does not consistently invoke its parent directly in 48.1.3.
-        // Apply before its initialization code so semantic attributes are available to all
-        // subclasses before they inflate their views.
-        method.addInstructions(
-            0,
-            """
-                invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V
-            """.trimIndent(),
-        )
+        fun applyAfterReturns(method: app.revanced.patcher.util.proxy.mutableTypes.MutableMethod, label: String) {
+            val instructions = method.implementation?.instructions?.toList()
+                ?: throw PatchException("UltraMod accent themes: $label has no implementation.")
+            val returns = instructions.withIndex()
+                .filter { it.value.opcode == Opcode.RETURN_VOID }
+                .map { it.index }
+            if (returns.isEmpty()) {
+                throw PatchException("UltraMod accent themes: $label has no return point for the runtime hook.")
+            }
+            // Insert from the end so earlier instruction indexes remain valid.
+            for (index in returns.asReversed()) {
+                method.addInstructions(
+                    index,
+                    "invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V",
+                )
+            }
+        }
+
+        // BaseActivity's own initialization may apply a theme after its parent call.
+        applyAfterReturns(baseActivityOnCreateMethod, "BaseActivity.onCreate")
+
+        // TikTok screens use AppCompatActivity.setTheme. Applying only at the start of
+        // BaseActivity.onCreate is too early: a later setTheme can replace the Theme object.
+        // Re-apply immediately before each return from AppCompatActivity.setTheme instead.
+        applyAfterReturns(appCompatSetThemeMethod, "AppCompatActivity.setTheme")
     }
 }
