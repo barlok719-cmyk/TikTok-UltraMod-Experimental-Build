@@ -849,7 +849,9 @@ jobs:
             fi
             echo "All explicitly selected UltraMod patches applied successfully for TikTok ${TIKTOK_VERSION}."
 
-            # Replace only the confirmed launcher bitmap; keep axs.xml and its black layer intact.
+            # TikTok 48.1.2 stored drawable/cfx at res/c/a3_.png. In 48.1.3 the
+            # same resource moved to res/drawable-xxhdpi/cfx.png. Validate the resource-table
+            # mapping before replacing it; a file copied to the old path is silently unused.
             if [ "$VARIANT" = "original" ]; then
               SPLASH_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
               SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
@@ -870,12 +872,99 @@ jobs:
               raise SystemExit(f"Unexpected splash dimensions: {width}x{height}")
           print(f"Validated UltraMod splash: {width}x{height}, {len(data)} bytes")
           PY
+              SPLASH_TARGET="res/drawable-xxhdpi/cfx.png"
+              python3 - "$MERGED_APK" "$SPLASH_TARGET" <<'PY'
+          import struct
+          import sys
+          import zipfile
+
+          apk_path, expected_path = sys.argv[1:3]
+          def u16(data, offset):
+              return struct.unpack_from("<H", data, offset)[0]
+          def u32(data, offset):
+              return struct.unpack_from("<I", data, offset)[0]
+          def chunks(data, start, end):
+              pos = start
+              while pos + 8 <= end:
+                  kind, header_size, size = u16(data, pos), u16(data, pos + 2), u32(data, pos + 4)
+                  if size < 8 or pos + size > end:
+                      break
+                  yield pos, kind, header_size, size
+                  pos += size
+          def string_pool(data, offset):
+              header_size = u16(data, offset + 2)
+              count = u32(data, offset + 8)
+              flags = u32(data, offset + 16)
+              strings_start = u32(data, offset + 20)
+              utf8 = bool(flags & 0x100)
+              offsets = [u32(data, offset + header_size + i * 4) for i in range(count)]
+              values = []
+              def length8(pos):
+                  first = data[pos]
+                  return (((first & 0x7f) << 8) | data[pos + 1], pos + 2) if first & 0x80 else (first, pos + 1)
+              def length16(pos):
+                  first = u16(data, pos)
+                  return (((first & 0x7fff) << 16) | u16(data, pos + 2), pos + 4) if first & 0x8000 else (first, pos + 2)
+              for relative in offsets:
+                  pos = offset + strings_start + relative
+                  if utf8:
+                      _, pos = length8(pos)
+                      length, pos = length8(pos)
+                      value = data[pos:pos + length].decode("utf-8", "replace")
+                  else:
+                      length, pos = length16(pos)
+                      value = data[pos:pos + length * 2].decode("utf-16le", "replace")
+                  values.append(value)
+              return values
+          with zipfile.ZipFile(apk_path) as apk:
+              resources = apk.read("resources.arsc")
+              if expected_path not in apk.namelist():
+                  raise SystemExit(f"Expected splash resource file is missing: {expected_path}")
+          global_strings = []
+          mappings = []
+          for package_pos, kind, header_size, size in chunks(resources, 12, len(resources)):
+              if kind == 1:
+                  global_strings = string_pool(resources, package_pos)
+              elif kind == 0x0200:
+                  package_id = u32(resources, package_pos + 8)
+                  type_strings = string_pool(resources, package_pos + u32(resources, package_pos + 268))
+                  key_strings = string_pool(resources, package_pos + u32(resources, package_pos + 276))
+                  type_id_offset = u32(resources, package_pos + 284) if header_size >= 288 else 0
+                  for type_pos, type_kind, type_header, type_size in chunks(resources, package_pos + header_size, package_pos + size):
+                      if type_kind != 0x0201:
+                          continue
+                      type_id = resources[type_pos + 8]
+                      type_name = type_strings[type_id - 1] if type_id - 1 < len(type_strings) else ""
+                      if type_name != "drawable":
+                          continue
+                      entry_count = u32(resources, type_pos + 12)
+                      entries_start = u32(resources, type_pos + 16)
+                      for entry_index in range(entry_count):
+                          relative = u32(resources, type_pos + type_header + entry_index * 4)
+                          if relative == 0xffffffff:
+                              continue
+                          entry_pos = type_pos + entries_start + relative
+                          entry_size = u16(resources, entry_pos)
+                          key_index = u32(resources, entry_pos + 4)
+                          key_name = key_strings[key_index] if key_index < len(key_strings) else ""
+                          if key_name != "cfx" or (u16(resources, entry_pos + 2) & 1):
+                              continue
+                          value_pos = entry_pos + entry_size
+                          if resources[value_pos + 3] != 3:
+                              continue
+                          string_index = u32(resources, value_pos + 4)
+                          if string_index < len(global_strings):
+                              mappings.append(global_strings[string_index])
+          if expected_path not in mappings:
+              raise SystemExit(f"Resource table does not map drawable/cfx to {expected_path}; found: {mappings}")
+          print(f"Verified drawable/cfx resource mapping: {expected_path}")
+          PY
               rm -rf splash-stage
-              mkdir -p splash-stage/res/c
-              cp ultramod-splash-source.png splash-stage/res/c/a3_.png
-              (cd splash-stage && zip -q -X "../$MERGED_APK" res/c/a3_.png)
-              unzip -p "$MERGED_APK" res/c/a3_.png | cmp - ultramod-splash-source.png
-              echo "UltraMod splash injected into $MERGED_APK at res/c/a3_.png"
+              mkdir -p "splash-stage/$(dirname "$SPLASH_TARGET")"
+              cp ultramod-splash-source.png "splash-stage/$SPLASH_TARGET"
+              (cd splash-stage && zip -q -X "../$MERGED_APK" "$SPLASH_TARGET")
+              unzip -p "$MERGED_APK" "$SPLASH_TARGET" | cmp - ultramod-splash-source.png
+              echo "UltraMod splash injected into $MERGED_APK at $SPLASH_TARGET (drawable/cfx)"
             fi
           }
 
