@@ -54,6 +54,7 @@ public class UltraModSettingsFragment extends Fragment {
     private static final int ACCENT = Color.rgb(190, 132, 255);
     private static final int ACCENT_DARK = Color.rgb(112, 57, 170);
     private static final String PAGE_HOME = "home";
+    private static final String PAGE_APPEARANCE = "appearance";
     private String currentPage = PAGE_HOME;
     private LinearLayout root;
     private LinearLayout content;
@@ -149,7 +150,8 @@ public class UltraModSettingsFragment extends Fragment {
     private boolean isKnownPage(String page) {
         return PAGE_HOME.equals(page) || "feed".equals(page) || "downloads".equals(page)
                 || "region".equals(page) || "more".equals(page)
-                || "country-picker".equals(page) || "operator-picker".equals(page);
+                || "country-picker".equals(page) || "operator-picker".equals(page)
+                || PAGE_APPEARANCE.equals(page);
     }
 
     private void showPage(String page) {
@@ -174,6 +176,11 @@ public class UltraModSettingsFragment extends Fragment {
         addCategoryCard(secondRow, "✦", "Дополнительно", "Информация и параметры", "more");
         normalizeCategoryRow(secondRow);
         content.addView(secondRow);
+
+        LinearLayout thirdRow = horizontalRow();
+        addCategoryCard(thirdRow, "◉", "Оформление", "Цветовая тема TikTok", PAGE_APPEARANCE);
+        normalizeCategoryRow(thirdRow);
+        content.addView(thirdRow);
 
         addSectionLabel("ОБ ULTRAMOD");
         LinearLayout about = panel();
@@ -307,6 +314,8 @@ public class UltraModSettingsFragment extends Fragment {
             addActionRow("Название оператора", Settings.SIMSPOOF_OP_NAME.get(), "Название мобильного оператора", () -> editString("Название оператора", Settings.SIMSPOOF_OP_NAME, InputType.TYPE_CLASS_TEXT));
             addInfo("Справочник операторов работает офлайн. При выборе оператора страна, MCC+MNC и название сохраняются вместе.");
             addInfo("Данные: MCC-MNC.dev (https://mcc-mnc.dev) — лицензия CC BY-SA 4.0.");
+        } else if (PAGE_APPEARANCE.equals(page)) {
+            buildAppearancePage();
         } else if ("more".equals(page)) {
             addSectionLabel("ДОПОЛНИТЕЛЬНО");
             addToggle("Очищать ссылки при отправке", "Удалять параметры отслеживания из ссылок, которыми вы делитесь.", BaseSettings.SANITIZE_SHARING_LINKS);
@@ -316,6 +325,52 @@ public class UltraModSettingsFragment extends Fragment {
         }
     }
 
+    private void buildAppearancePage() {
+        addSectionLabel("ЦВЕТОВАЯ ТЕМА");
+        addInfo("Акцент применяется к основным цветам интерфейса TikTok. Предупреждения и опасные статусы остаются красными.");
+        addAccentChoice("Оригинальная", "Стандартный цвет TikTok", "original", 0xFFFE2C55);
+        addAccentChoice("Фиолетовая", "Фиолетовый акцент", "purple", 0xFF8B5CF6);
+        addAccentChoice("Синяя", "Синий акцент", "blue", 0xFF2D7FF9);
+        addAccentChoice("Зелёная", "Зелёный акцент", "green", 0xFF1DA153);
+        addAccentChoice("Оранжевая", "Оранжевый акцент", "orange", 0xFFF26411);
+        addAccentChoice("Бирюзовая", "Бирюзовый акцент", "teal", 0xFF0F9E8E);
+        addInfo("Выбор сохраняется. Для применения темы потребуется перезапустить TikTok.");
+    }
+
+    private void addAccentChoice(String title, String summary, String key, int color) {
+        LinearLayout row = panel();
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        View swatch = new View(getActivity());
+        swatch.setBackground(round(color, dp(12)));
+        row.addView(swatch, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        LinearLayout labels = new LinearLayout(getActivity());
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(text(title, 14, TEXT, Typeface.BOLD));
+        TextView detail = text(summary, 11, MUTED, Typeface.NORMAL);
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(-1, -2);
+        detailParams.topMargin = dp(4);
+        labels.addView(detail, detailParams);
+        LinearLayout.LayoutParams labelsParams = new LinearLayout.LayoutParams(0, -2, 1);
+        labelsParams.leftMargin = dp(12);
+        row.addView(labels, labelsParams);
+        boolean selected = key.equals(Settings.ACCENT_THEME.get());
+        row.addView(text(selected ? "✓" : "›", 22, selected ? color : MUTED, Typeface.BOLD));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> {
+            if (key.equals(Settings.ACCENT_THEME.get())) return;
+            Settings.ACCENT_THEME.save(key);
+            new AlertDialog.Builder(getActivity())
+                    .setTitle("Цветовая тема изменена")
+                    .setMessage("Выбрана тема «" + title + "». Перезапустите TikTok, чтобы применить её.")
+                    .setPositiveButton("Перезапустить", (dialog, which) -> Utils.restartApp(getActivity()))
+                    .setNegativeButton("Позже", null)
+                    .show();
+        });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(9);
+        content.addView(row, params);
+    }
     private void addToggle(String title, String summary, BooleanSetting setting) {
         addToggle(title, summary, setting, null);
     }
@@ -841,6 +896,7 @@ public class UltraModSettingsFragment extends Fragment {
     }
 
     private String pageName(String page) {
+        if (PAGE_APPEARANCE.equals(page)) return "Оформление";
         if ("feed".equals(page)) return "Лента и фильтрация";
         if ("downloads".equals(page)) return "Загрузки";
         if ("region".equals(page)) return "Регион и страна";
@@ -850,6 +906,7 @@ public class UltraModSettingsFragment extends Fragment {
     }
 
     private String pageDescription(String page) {
+        if (PAGE_APPEARANCE.equals(page)) return "Выбери акцентный цвет интерфейса TikTok.";
         if ("feed".equals(page)) return "Настрой, какие публикации и элементы будут отображаться в ленте.";
         if ("downloads".equals(page)) return "Управляй расположением сохранённых видео и водяным знаком.";
         if ("region".equals(page)) return "Настройки региона и данных мобильного оператора.";
