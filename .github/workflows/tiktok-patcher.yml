@@ -776,6 +776,22 @@ jobs:
               --output "diagnostics/decoded-png-diagnostics-${VARIANT}.txt" \
               || echo "::warning::Decoded PNG diagnostics could not be completed for $VARIANT."
 
+            # Capture the exact manifest entry behind AAPT2 resource-type failures.
+            MANIFEST_FILE="${MERGED_APK%.apk}-temporary-files/patcher/apk/AndroidManifest.xml"
+            if [ -f "$MANIFEST_FILE" ]; then
+              {
+                echo "Manifest resource-link diagnostic — $VARIANT"
+                echo "Manifest: $MANIFEST_FILE"
+                echo "=== Lines 3105-3115 ==="
+                nl -ba "$MANIFEST_FILE" | sed -n '3105,3115p'
+                echo "=== Exact unresolved numeric references ==="
+                grep -n -E '@1309212672|@0x4e090000' "$MANIFEST_FILE" || true
+              } > "diagnostics/manifest-resource-link-${VARIANT}.txt"
+              cat "diagnostics/manifest-resource-link-${VARIANT}.txt"
+            else
+              echo "::warning::Decoded manifest not found at $MANIFEST_FILE"
+            fi
+
             # revanced-cli still writes an APK when individual patches fail. Never ship a build
             # without the settings menu or the extension hooks (unnamed dependency patches);
             # the profile-background experiment is also required for original TikTok builds.
