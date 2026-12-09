@@ -30,7 +30,7 @@ internal val BytecodePatchContext.seekBarShowTypeSelectorMethod by gettingFirstM
 }
 
 internal val BytecodePatchContext.seekBarShowTypeSelectorMethod48x by gettingFirstMethodDeclaratively {
-    definingClass("LX/050O;")
+    definingClass("LX/050f;")
     name("LJIIJ")
     returnType("I")
     parameterTypes("Z")
