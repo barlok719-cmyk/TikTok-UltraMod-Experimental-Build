@@ -1,3 +1,4 @@
+# Diagnostic helper retained for no-theme TikTok 48.1.3 build validation.
 #!/usr/bin/env python3
 """Diagnose PNG-named resources after ReVanced/Apktool decodes the merged APK."""
 from __future__ import annotations
