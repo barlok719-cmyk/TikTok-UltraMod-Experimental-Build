@@ -16,7 +16,7 @@ internal val BytecodePatchContext.shouldShowSeekBarMethod by gettingFirstMethodD
 // TikTok 48.x renamed the controller and eligibility method. Keep a separate,
 // exact fingerprint so older supported builds are not matched ambiguously.
 internal val BytecodePatchContext.shouldShowSeekBarMethod48x by gettingFirstMethodDeclaratively {
-    definingClass("LX/050O;")
+    definingClass("LX/050f;")
     name("LJFF")
     returnType("Z")
     parameterTypes(AWEME_DESCRIPTOR)
