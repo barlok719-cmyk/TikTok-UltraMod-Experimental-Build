@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/tiktok-48-dex-inventory.yml"
       - "tools/tiktok_accent/dex_inventory.py"
+      - "tools/tiktok_accent/theme_probe.py"
       - "docs/TIKTOK_48_1_2_THEME_ATTRIBUTION.md"
   workflow_dispatch:
     inputs:
@@ -150,6 +151,14 @@ jobs:
           cat theme-overlay-usage-index.txt
           test -s theme-overlay-usage-index.txt
 
+      - name: Probe 48.1.2 semantic accent resources and non-theme assets (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/tiktok_accent/theme_probe.py
+          python3 -m tools.tiktok_accent.theme_probe decoded-resources --output theme-probe
+          test -s theme-probe/theme-probe.json
+          test -s theme-probe/README.txt
       - name: Upload inventory report and retained Smali
         if: always()
         uses: actions/upload-artifact@v4
@@ -163,6 +172,7 @@ jobs:
             component-theme-values-index.txt
             theme-overlay-usage/
             theme-overlay-usage-index.txt
+            theme-probe/
             apk-sha256.txt
           if-no-files-found: warn
           retention-days: 14
