@@ -1,11 +1,12 @@
 name: Automate TikTok Patching
-# Tik-Tok Ultra Mod 1.2 — country/operator picker pages, seekbar and About layout fixes.
+# Tik-Tok Ultra Mod 1.3 — TikTok 48.1.3 compatibility port.
 
 on:
   push:
     branches:
       - ultramod/experimental-full-build
       - ultramod/ui-experiments
+      - ultramod/48.1.3-port
     paths:
       - .github/workflows/tiktok-patcher.yml
       - "revanced-patches/**"
@@ -31,9 +32,9 @@ on:
           - auto
           - manual
       tiktok_version:
-        description: "Exact TikTok version for manual mode (example: 48.1.2)"
+        description: "Exact TikTok version for manual mode (example: 48.1.3)"
         required: false
-        default: "48.1.2"
+        default: "48.1.3"
         type: string
       accent_preset:
         description: "Main TikTok accent color preset"
@@ -67,7 +68,7 @@ jobs:
     env:
       BUILD_VARIANT: ${{ github.event.inputs.variant || 'original' }}
       VERSION_MODE: ${{ github.event.inputs.version_mode || 'manual' }}
-      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.1.2' }}
+      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.1.3' }}
       ACCENT_PRESET: ${{ github.event.inputs.accent_preset || 'original' }}
       CUSTOM_ACCENT_HEX: ${{ github.event.inputs.accent_hex || '' }}
 
@@ -650,7 +651,7 @@ jobs:
             FULL_AUDIT="color-audit-full-${VARIANT}.txt"
             COMPACT_AUDIT="color-audit-${VARIANT}.txt"
             if "$AAPT" dump resources "$RAW_MERGED" > "$FULL_AUDIT"; then
-              if [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] && [ "$VARIANT" = "original" ]; then
+              if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ]; } && [ "$VARIANT" = "original" ]; then
                 echo "Checking feed action resource IDs against the actual TikTok APK..."
                 for ID in lkv ifn gf_ gfb gfa ex0 er0 eqz ie6 id5 id4 wjj wfq wfp pss; do
                   if ! grep -Fq "com.zhiliaoapp.musically:id/${ID}:" "$FULL_AUDIT"; then
@@ -711,7 +712,7 @@ jobs:
             REQUIRED_PATCH_PATTERN='Settings|BytecodePatch@.*'
             FEED_ACTION_ARGS=()
             FEED_TOP_PANEL_ARGS=()
-            if [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] && [ "$VARIANT" = "original" ]; then
+            if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ]; } && [ "$VARIANT" = "original" ]; then
               FEED_ACTION_ARGS=(-e "Feed action visibility")
               FEED_TOP_PANEL_ARGS=(-e "Hide feed top panel")
               REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Feed action visibility|Hide feed top panel"
@@ -746,13 +747,15 @@ jobs:
             # Other optional patch failures are reported in the release notes.
             grep -oE 'SEVERE: "[^"]+" failed' "$PATCH_LOG" \
               | sed -E 's/^SEVERE: "(.*)" failed$/\1/' | sort -u > "failed-patches-${VARIANT}.txt" || true
-            if grep -qxE "$REQUIRED_PATCH_PATTERN" "failed-patches-${VARIANT}.txt"; then
-              echo "::error::Required patches failed for $VARIANT: $(tr '\n' ' ' < "failed-patches-${VARIANT}.txt")"
+            if [ -s "failed-patches-${VARIANT}.txt" ]; then
+              echo "::error::TikTok ${TIKTOK_VERSION} compatibility check failed for $VARIANT. These selected patches did not apply:"
+              while IFS= read -r patch; do
+                [ -n "$patch" ] && echo "::error::Incompatible or failed patch: $patch"
+              done < "failed-patches-${VARIANT}.txt"
+              echo "::error::Full ReVanced diagnostics are in patch-${VARIANT}.log and the tiktok-patch-report artifact."
               exit 1
             fi
-            if [ -s "failed-patches-${VARIANT}.txt" ]; then
-              echo "::warning::Patches not applied for $VARIANT: $(tr '\n' ' ' < "failed-patches-${VARIANT}.txt")"
-            fi
+            echo "All explicitly selected UltraMod patches applied successfully for TikTok ${TIKTOK_VERSION}."
 
             # Replace only the confirmed launcher bitmap; keep axs.xml and its black layer intact.
             if [ "$VARIANT" = "original" ]; then
@@ -897,9 +900,9 @@ jobs:
           sign_variant() {
             VARIANT="$1"
             if [ "$VARIANT" = "original" ]; then
-              OUTPUT_APK="Tik-Tok Ultra Mod 1.2.apk"
+              OUTPUT_APK="Tik-Tok Ultra Mod 1.3.apk"
             else
-              OUTPUT_APK="Tik-Tok Ultra Mod 1.2 (Asia).apk"
+              OUTPUT_APK="Tik-Tok Ultra Mod 1.3 (Asia).apk"
             fi
             $APKSIGNER sign --ks new.keystore \
               --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} \
@@ -922,7 +925,7 @@ jobs:
           AAPT=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt | sort -V | tail -1)
           APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)
 
-          for APK in "Tik-Tok Ultra Mod 1.2.apk" "Tik-Tok Ultra Mod 1.2 (Asia).apk"; do
+          for APK in "Tik-Tok Ultra Mod 1.3.apk" "Tik-Tok Ultra Mod 1.3 (Asia).apk"; do
             [ -f "$APK" ] || continue
             echo "=== APK: $APK ==="
             echo "SHA-256:"
@@ -940,8 +943,8 @@ jobs:
         with:
           name: tiktok-ultramod-apk
           path: |
-            Tik-Tok Ultra Mod 1.2.apk
-            Tik-Tok Ultra Mod 1.2 (Asia).apk
+            Tik-Tok Ultra Mod 1.3.apk
+            Tik-Tok Ultra Mod 1.3 (Asia).apk
           if-no-files-found: error
           retention-days: 14
 
@@ -970,16 +973,16 @@ jobs:
             echo "Automated build of tiktok-rv."
             echo
 
-            if [ -f "Tik-Tok Ultra Mod 1.2.apk" ]; then
+            if [ -f "Tik-Tok Ultra Mod 1.3.apk" ]; then
               ORIGINAL_VERSION=$($AAPT dump badging raw-base-original.apk | grep -oP "versionName='\K[^']+")
               echo "- original: com.zhiliaoapp.musically v${ORIGINAL_VERSION}"
-              ASSETS+=("Tik-Tok Ultra Mod 1.2.apk")
+              ASSETS+=("Tik-Tok Ultra Mod 1.3.apk")
             fi
 
-            if [ -f "Tik-Tok Ultra Mod 1.2 (Asia).apk" ]; then
+            if [ -f "Tik-Tok Ultra Mod 1.3 (Asia).apk" ]; then
               ASIA_VERSION=$($AAPT dump badging raw-base-asia.apk | grep -oP "versionName='\K[^']+")
               echo "- asia: com.ss.android.ugc.trill v${ASIA_VERSION}"
-              ASSETS+=("Tik-Tok Ultra Mod 1.2 (Asia).apk")
+              ASSETS+=("Tik-Tok Ultra Mod 1.3 (Asia).apk")
             fi
 
             for VARIANT in original asia; do
@@ -998,8 +1001,8 @@ jobs:
             git push origin --delete "$TAG" 2>/dev/null || true
             RELEASE_TITLE="tiktok-rv $TAG"
           else
-            TAG="ultramod-48.1.2-${GITHUB_SHA:0:7}"
-            RELEASE_TITLE="Tik-Tok Ultra Mod 1.2 — TikTok 48.1.2 (${GITHUB_SHA:0:7})"
+            TAG="ultramod-48.1.3-${GITHUB_SHA:0:7}"
+            RELEASE_TITLE="Tik-Tok Ultra Mod 1.3 — TikTok 48.1.3 (${GITHUB_SHA:0:7})"
           fi
           if [ ${#ASSETS[@]} -eq 0 ]; then
             echo "::error::No signed APKs are available for release."
