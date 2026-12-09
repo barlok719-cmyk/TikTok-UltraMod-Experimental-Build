@@ -1,5 +1,6 @@
 package app.revanced.extension.tiktok.theme;
 
+import android.app.Activity;
 import android.content.res.Resources;
 
 import app.revanced.extension.tiktok.settings.Settings;
@@ -13,6 +14,11 @@ public final class AccentTheme {
     private static final String PREFIX = "ultramod_accent_";
 
     private AccentTheme() { }
+
+    public static void apply(Activity activity) {
+        if (activity == null) return;
+        apply(activity.getTheme());
+    }
 
     public static void apply(Resources.Theme theme) {
         if (theme == null) return;
