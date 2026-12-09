@@ -3,6 +3,7 @@ package app.revanced.extension.tiktok.theme;
 import android.content.res.Resources;
 
 import app.revanced.extension.tiktok.settings.Settings;
+import app.revanced.extension.shared.Utils;
 
 /**
  * Applies the saved UltraMod accent to TikTok's semantic TUX theme attributes.
@@ -23,9 +24,8 @@ public final class AccentTheme {
 
         try {
             Resources resources = theme.getResources();
-            String packageName = resources.getResourcePackageName(
-                    resources.getIdentifier("ultramod_accent_" + selected, "style",
-                            "com.zhiliaoapp.musically"));
+            String packageName = Utils.getContext() == null
+                    ? "com.zhiliaoapp.musically" : Utils.getContext().getPackageName();
             int style = resources.getIdentifier(PREFIX + selected, "style", packageName);
             if (style != 0) theme.applyStyle(style, true);
         } catch (Throwable ignored) {
