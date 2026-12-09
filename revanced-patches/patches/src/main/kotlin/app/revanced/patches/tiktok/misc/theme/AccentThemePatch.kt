@@ -143,18 +143,11 @@ val accentThemePatch = bytecodePatch(
         val method = baseActivityOnCreateMethod
         val instructions = method.implementation?.instructions?.toList()
             ?: throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no implementation.")
-        val superOnCreate = instructions.indexOfFirst { instruction ->
-            instruction.opcode == Opcode.INVOKE_SUPER &&
-                instruction.getReference<MethodReference>()?.let {
-                    it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
-                } == true
-        }
-        if (superOnCreate < 0) {
-            throw PatchException("UltraMod accent themes: BaseActivity.onCreate fingerprint changed; expected superclass onCreate call.")
-        }
-
+        // BaseActivity.onCreate does not consistently invoke its parent directly in 48.1.3.
+        // Apply before its initialization code so semantic attributes are available to all
+        // subclasses before they inflate their views.
         method.addInstructions(
-            superOnCreate + 1,
+            0,
             """
                 invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V
             """.trimIndent(),

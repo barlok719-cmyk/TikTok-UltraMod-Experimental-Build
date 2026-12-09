@@ -105,6 +105,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Pillow for APK resource normalization
+        run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+
       - name: Test accent palette helper
         run: |
           python3 -m unittest tools.tiktok_accent.test_palette -v
@@ -693,6 +696,11 @@ jobs:
               || echo "::warning::DEX fingerprint diagnostics did not complete for $VARIANT."
 
             PATCH_INPUT="$RAW_MERGED"
+            NORMALIZED_INPUT="resource-normalized-${VARIANT}.apk"
+            python3 tools/tiktok_accent/normalize_png_resources.py "$RAW_MERGED" --output "$NORMALIZED_INPUT"
+            if [ -s "$NORMALIZED_INPUT" ]; then
+              PATCH_INPUT="$NORMALIZED_INPUT"
+            fi
             if [ "$ACCENT_HEX" != "FE2C55" ]; then
               PATCH_INPUT="accented-merged-${VARIANT}.apk"
               ACCENT_MAP="accent-map-${VARIANT}.json"
