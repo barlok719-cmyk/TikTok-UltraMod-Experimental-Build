@@ -10,6 +10,7 @@ their resource paths and all other ZIP entries.
 from __future__ import annotations
 
 import argparse
+import collections
 import io
 import sys
 import zipfile
@@ -24,11 +25,19 @@ def normalize(source: Path, output: Path) -> int:
     changed: list[str] = []
     failed: list[str] = []
     scanned = 0
+    duplicate_png_entries = 0
     output.parent.mkdir(parents=True, exist_ok=True)
 
     with zipfile.ZipFile(source, "r") as zin, zipfile.ZipFile(output, "w") as zout:
-        for info in zin.infolist():
-            data = zin.read(info.filename)
+        infos = zin.infolist()
+        png_names = [i.filename for i in infos if not i.is_dir() and i.filename.lower().endswith(".png")]
+        counts = collections.Counter(png_names)
+        duplicate_png_entries = sum(count - 1 for count in counts.values() if count > 1)
+        for info in infos:
+            # Read by ZipInfo, not filename: APKEditor merges can contain duplicate
+            # resource paths, and ZipFile.read(name) silently returns the last copy.
+            # Apktool may extract a different duplicate, leaving malformed bytes behind.
+            data = zin.read(info)
             if not info.is_dir() and info.filename.lower().endswith(".png"):
                 scanned += 1
             if (not info.is_dir() and info.filename.lower().endswith(".png")
@@ -60,7 +69,7 @@ def normalize(source: Path, output: Path) -> int:
             print(f"  {item}", file=sys.stderr)
         raise SystemExit(2)
 
-    print(f"PNG resource normalization: scanned {scanned} .png entries; converted {len(changed)} mismatched image(s).")
+    print(f"PNG resource normalization: scanned {scanned} .png entries; duplicate entries {duplicate_png_entries}; converted {len(changed)} mismatched image(s).")
     for name in changed:
         print(f"  {name}")
     if not changed:
