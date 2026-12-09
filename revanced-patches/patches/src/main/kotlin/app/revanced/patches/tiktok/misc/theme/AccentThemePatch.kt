@@ -153,13 +153,10 @@ val accentThemePatch = bytecodePatch(
             throw PatchException("UltraMod accent themes: BaseActivity.onCreate fingerprint changed; expected superclass onCreate call.")
         }
 
-        val themeDescriptor = "Landroid/content/res/Resources" + 36.toChar() + "Theme;"
         method.addInstructions(
             superOnCreate + 1,
             """
-                invoke-virtual { p0 }, Landroid/app/Activity;->getTheme()$themeDescriptor
-                move-result-object p1
-                invoke-static { p1 }, ${EXTENSION_THEME}->apply($themeDescriptor)V
+                invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V
             """.trimIndent(),
         )
     }
