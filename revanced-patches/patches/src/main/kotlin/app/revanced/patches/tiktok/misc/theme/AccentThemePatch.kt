@@ -7,14 +7,7 @@ import app.revanced.patcher.patch.PatchException
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patcher.patch.resourcePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
-import app.revanced.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -22,7 +15,6 @@ import org.w3c.dom.Element
 
 private const val RESOURCE_PREFIX = "ultramod_accent_pick_"
 private const val EXTENSION_THEME = "Lapp/revanced/extension/tiktok/theme/AccentTheme;"
-private const val APPCOMPAT_ACTIVITY = "Landroidx/appcompat/app/AppCompatActivity;"
 
 private val presets = linkedMapOf(
     "purple" to "#8B5CF6",
@@ -219,142 +211,43 @@ val accentThemeResourcePatch = resourcePatch(
     }
 }
 
-private data class ThemeHookSite(
-    val owner: ClassDef,
-    val method: Method,
-    val index: Int,
-    val receiver: Int,
-    val hookDescriptor: String,
-)
-
-private fun MethodReference.descriptor(): String =
-    definingClass + "->" + name + "(" + parameterTypes.joinToString("") { it.toString() } + ")" + returnType
-
-private fun receiverRegister(instruction: Instruction): Int = when (instruction) {
-    is FiveRegisterInstruction -> instruction.registerC
-    is RegisterRangeInstruction -> instruction.startRegister
-    else -> throw PatchException("UltraMod accent themes: unsupported invoke register format.")
-}
-
-private fun collectThemeHookSites(
-    context: BytecodePatchContext,
-    targets: Map<String, String>,
-): List<ThemeHookSite> {
-    val sites = mutableListOf<ThemeHookSite>()
-    for (owner in context.classDefs.toList()) {
-        if (owner.type.startsWith("Lapp/revanced/extension/")) continue
-        for (method in owner.methods) {
-            val instructions = method.implementation?.instructions?.toList() ?: continue
-            for ((index, instruction) in instructions.withIndex()) {
-                val descriptor = instruction.getReference<MethodReference>()?.descriptor() ?: continue
-                val hook = targets[descriptor] ?: continue
-                sites += ThemeHookSite(owner, method, index, receiverRegister(instruction), hook)
-            }
-        }
-    }
-    return sites
-}
-
-private fun insertThemeHookSites(context: BytecodePatchContext, sites: List<ThemeHookSite>) {
-    // Descending insertion order keeps the original instruction indexes stable within each method.
-    for (site in sites.sortedWith(
-        compareByDescending<ThemeHookSite> { it.owner.type }
-            .thenByDescending { it.method.name }
-            .thenByDescending { it.index },
-    )) {
-        val owner = context.classDefs.getOrReplaceMutable(site.owner)
-        val method = owner.methods.firstOrNull {
-            it.name == site.method.name &&
-                it.parameterTypes == site.method.parameterTypes &&
-                it.returnType == site.method.returnType
-        } ?: throw PatchException("UltraMod accent themes: a theme call-site method disappeared during patching.")
-        method.addInstructions(
-            site.index + 1,
-            "invoke-static { v${site.receiver} }, ${site.hookDescriptor}",
-        )
-    }
+internal val BytecodePatchContext.baseActivityOnCreateMethod by gettingFirstMethodDeclaratively {
+    name("onCreate")
+    definingClass("Lcom/bytedance/ies/foundation/activity/BaseActivity;")
+    returnType("V")
+    parameterTypes("Landroid/os/Bundle;")
 }
 
 @Suppress("unused")
 val accentThemePatch = bytecodePatch(
     name = "UltraMod accent theme runtime",
-    description = "Reapplies the selected accent after TikTok creates or overlays themed contexts.",
+    description = "Applies the selected accent after TikTok's BaseActivity has initialized its theme.",
 ) {
     dependsOn(sharedExtensionPatch, accentThemeResourcePatch)
     compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
-        val appCompat = classDefs[APPCOMPAT_ACTIVITY]
-            ?: throw PatchException("UltraMod accent themes: AppCompatActivity was not found in TikTok 48.1.3.")
-        val setThemeCandidates = appCompat.methods.filter {
-            it.name == "setTheme" && it.returnType == "V" && it.parameterTypes.map { type -> type.toString() } == listOf("I")
-        }
-        if (setThemeCandidates.size != 1) {
-            throw PatchException("UltraMod accent themes: expected one AppCompatActivity.setTheme(I)V, found ${setThemeCandidates.size}.")
-        }
-
-        val setThemeOriginal = setThemeCandidates.single()
-        val setThemeInstructions = setThemeOriginal.implementation?.instructions?.toList()
-            ?: throw PatchException("UltraMod accent themes: AppCompatActivity.setTheme has no implementation.")
-        val callsFrameworkSetTheme = setThemeInstructions.any {
-            it.getReference<MethodReference>()?.descriptor() == "Landroid/app/Activity;->setTheme(I)V"
-        }
-        val callsDelegate = setThemeInstructions.any {
-            it.getReference<MethodReference>()?.name == "getDelegate"
-        }
-        if (!callsFrameworkSetTheme || !callsDelegate) {
-            throw PatchException("UltraMod accent themes: AppCompatActivity.setTheme fingerprint did not match TikTok 48.1.3.")
-        }
-
-        val mutableAppCompat = classDefs.getOrReplaceMutable(appCompat)
-        val mutableSetTheme = mutableAppCompat.methods.first {
-            it.name == setThemeOriginal.name &&
-                it.parameterTypes == setThemeOriginal.parameterTypes &&
-                it.returnType == setThemeOriginal.returnType
-        }
-        val returns = mutableSetTheme.implementation?.instructions?.toList().orEmpty()
-            .withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }.map { it.index }
+        val method = baseActivityOnCreateMethod
+        val instructions = method.implementation?.instructions?.toList()
+            ?: throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no implementation.")
+        val returns = instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }
         if (returns.isEmpty()) {
-            throw PatchException("UltraMod accent themes: AppCompatActivity.setTheme has no return point.")
+            throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no return point.")
         }
+
+        // BaseActivity.onCreate is the shared initialization point. Hook only this known
+        // application method: do not intercept framework Dialog/Theme.applyStyle globally.
+        // Those global hooks also catch our own theme.applyStyle calls and can recurse while
+        // native modal windows (including the account switcher) are being created.
         for (index in returns.asReversed()) {
-            mutableSetTheme.addInstructions(
+            method.addInstructions(
                 index,
-                "invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/content/Context;)V",
+                "invoke-static { p0 }, ${EXTENSION_THEME}->apply(Landroid/app/Activity;)V",
             )
         }
 
-        val targets = linkedMapOf(
-            "Landroid/content/res/Resources\$Theme;->applyStyle(IZ)V" to
-                "${EXTENSION_THEME}->apply(Landroid/content/res/Resources\$Theme;)V",
-            "Landroid/content/Context;->setTheme(I)V" to
-                "${EXTENSION_THEME}->apply(Landroid/content/Context;)V",
-            "Landroid/content/ContextWrapper;->setTheme(I)V" to
-                "${EXTENSION_THEME}->apply(Landroid/content/Context;)V",
-            "Landroid/view/ContextThemeWrapper;->setTheme(I)V" to
-                "${EXTENSION_THEME}->apply(Landroid/content/Context;)V",
-            "Landroid/app/Activity;->setTheme(I)V" to
-                "${EXTENSION_THEME}->apply(Landroid/content/Context;)V",
-            "Landroid/view/ContextThemeWrapper;-><init>(Landroid/content/Context;I)V" to
-                "${EXTENSION_THEME}->apply(Landroid/content/Context;)V",
-            "Landroid/app/Dialog;-><init>(Landroid/content/Context;)V" to
-                "${EXTENSION_THEME}->apply(Landroid/app/Dialog;)V",
-            "Landroid/app/Dialog;-><init>(Landroid/content/Context;I)V" to
-                "${EXTENSION_THEME}->apply(Landroid/app/Dialog;)V",
-            "Landroid/app/Dialog;-><init>(Landroid/content/Context;ZLandroid/content/DialogInterface\$OnCancelListener;)V" to
-                "${EXTENSION_THEME}->apply(Landroid/app/Dialog;)V",
-        )
-        val sites = collectThemeHookSites(this, targets)
-        val applyStyleCount = sites.count { it.hookDescriptor.endsWith("apply(Landroid/content/res/Resources\$Theme;)V") }
-        val dialogCount = sites.count { it.hookDescriptor.endsWith("apply(Landroid/app/Dialog;)V") }
-        if (applyStyleCount == 0 || dialogCount == 0) {
-            throw PatchException("UltraMod accent themes: TikTok 48.1.3 theme call-sites changed (applyStyle=$applyStyleCount, dialogs=$dialogCount).")
-        }
-        insertThemeHookSites(this, sites)
-        println(
-            "UltraMod theme hooks: AppCompatActivity.setTheme=1, Theme.applyStyle=$applyStyleCount, " +
-                "Context.setTheme=${sites.count { it.hookDescriptor.endsWith("apply(Landroid/content/Context;)V") }}, " +
-                "ContextThemeWrapper/Dialog constructors=${sites.size - applyStyleCount - dialogCount}.",
-        )
+        println("UltraMod theme hooks: BaseActivity.onCreate=${returns.size}; global dialog/theme hooks=0.")
     }
 }
