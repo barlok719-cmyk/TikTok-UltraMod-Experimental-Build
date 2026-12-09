@@ -802,13 +802,12 @@ jobs:
               raise SystemExit(f"Unexpected splash dimensions: {width}x{height}")
           print(f"Validated UltraMod splash: {width}x{height}, {len(data)} bytes")
           PY
-              SPLASH_TARGET="res/drawable-xxhdpi/cfx.png"
-              python3 - "$MERGED_APK" "$SPLASH_TARGET" <<'PY'
+              SPLASH_TARGET="$(python3 - "$MERGED_APK" <<'PY'
           import struct
           import sys
           import zipfile
 
-          apk_path, expected_path = sys.argv[1:3]
+          apk_path = sys.argv[1]
           def u16(data, offset):
               return struct.unpack_from("<H", data, offset)[0]
           def u32(data, offset):
@@ -848,8 +847,7 @@ jobs:
               return values
           with zipfile.ZipFile(apk_path) as apk:
               resources = apk.read("resources.arsc")
-              if expected_path not in apk.namelist():
-                  raise SystemExit(f"Expected splash resource file is missing: {expected_path}")
+              apk_names = set(apk.namelist())
           global_strings = []
           mappings = []
           for package_pos, kind, header_size, size in chunks(resources, 12, len(resources)):
@@ -885,10 +883,13 @@ jobs:
                           string_index = u32(resources, value_pos + 4)
                           if string_index < len(global_strings):
                               mappings.append(global_strings[string_index])
-          if expected_path not in mappings:
-              raise SystemExit(f"Resource table does not map drawable/cfx to {expected_path}; found: {mappings}")
-          print(f"Verified drawable/cfx resource mapping: {expected_path}")
+          candidates = [path for path in mappings if path in apk_names]
+          if len(candidates) != 1:
+              raise SystemExit(f"Could not uniquely resolve drawable/cfx in APK. Resource-table mappings: {mappings}; matching APK entries: {candidates}")
+          print(candidates[0])
           PY
+              )"
+              echo "Resolved drawable/cfx splash resource to: $SPLASH_TARGET"
               rm -rf splash-stage
               mkdir -p "splash-stage/$(dirname "$SPLASH_TARGET")"
               cp ultramod-splash-source.png "splash-stage/$SPLASH_TARGET"
