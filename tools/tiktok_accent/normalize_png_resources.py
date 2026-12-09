@@ -21,6 +21,13 @@ from PIL import Image, UnidentifiedImageError
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
+def transparent_png() -> bytes:
+    """Return a valid 1x1 transparent PNG for zero-byte .png placeholders."""
+    buffer = io.BytesIO()
+    Image.new("RGBA", (1, 1), (0, 0, 0, 0)).save(buffer, format="PNG", optimize=False)
+    return buffer.getvalue()
+
+
 def normalize(source: Path, output: Path) -> int:
     changed: list[str] = []
     failed: list[str] = []
@@ -40,8 +47,15 @@ def normalize(source: Path, output: Path) -> int:
             data = zin.read(info)
             if not info.is_dir() and info.filename.lower().endswith(".png"):
                 scanned += 1
-            if (not info.is_dir() and info.filename.lower().endswith(".png")
-                    and data and not data.startswith(PNG_SIGNATURE)):
+            if not info.is_dir() and info.filename.lower().endswith(".png") and not data:
+                # Some TikTok APK releases ship zero-byte entries with .png names.
+                # Apktool extracts them as empty drawable files and AAPT2 refuses to
+                # compile them. A transparent pixel preserves their intended blank
+                # appearance while keeping the resource path/table entry intact.
+                data = transparent_png()
+                changed.append(info.filename + " (empty -> transparent PNG)")
+            elif (not info.is_dir() and info.filename.lower().endswith(".png")
+                    and not data.startswith(PNG_SIGNATURE)):
                 try:
                     with Image.open(io.BytesIO(data)) as image:
                         image.load()
