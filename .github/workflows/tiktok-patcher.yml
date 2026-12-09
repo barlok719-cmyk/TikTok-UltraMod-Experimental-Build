@@ -705,7 +705,8 @@ jobs:
               PATCH_INPUT="accented-merged-${VARIANT}.apk"
               ACCENT_MAP="accent-map-${VARIANT}.json"
               echo "Applying build-time accent #$ACCENT_HEX to $VARIANT resources..."
-              python3 -m tools.tiktok_accent.apply "$RAW_MERGED" "$ACCENT_HEX" --output "$PATCH_INPUT" --pairs-output "$ACCENT_MAP"
+              python3 -m tools.tiktok_accent.apply "$PATCH_INPUT" "$PATCH_INPUT.accented" --pairs-output "$ACCENT_MAP"
+              mv "$PATCH_INPUT.accented" "$PATCH_INPUT"
               DEX_PATCHED="accented-dex-${VARIANT}.apk"
               echo "Starting DEX accent pass for $VARIANT..."
               python3 -u -m tools.tiktok_accent.dex "$PATCH_INPUT" "$ACCENT_HEX" \
