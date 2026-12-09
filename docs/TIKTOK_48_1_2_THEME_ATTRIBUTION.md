@@ -62,3 +62,45 @@ The next safe experiment should be a **resource-only, opt-in prototype** that ch
 - Safe modification point: candidate only; not yet proven exclusive to the feed.
 - Runtime theme switching: not implemented.
 - APK patch/build: not performed.
+
+
+## Follow-up: global usage audit and resolved attribute values
+
+Inventory run `48195807241` (artifact `16233207971`) scanned all decoded XML files for references to `y2`, `y3`, `y7`, and `hm`. It verified the same APK SHA-256 listed above.
+
+| Style | XML files with references | Reference count |
+|---|---:|---:|
+| `y2` | 35 | 37 |
+| `y3` | 152 | 200 |
+| `y7` | 30 | 36 |
+| `hm` | 28 | 30 |
+
+This proves that none of these four styles is feed-exclusive. In particular, directly editing `y3` or `y7` in place is unsafe for a feed-only theme.
+
+### Resolved icon/text attribute chain
+
+The resource style definitions resolve the previously listed reference attributes through the inherited palette styles:
+
+| Attribute used by feed layouts | Dark-family value via `zf` → `a_g` | Light-family value via `zh` |
+|---|---|---|
+| `a0g` | `?agr` → `#dbffffff` | `?aw3` → `#bfffffff` |
+| `a2q` | `?aj1` → `#e5ffffff` | `?ayc` → `#a6000000` |
+| `a2r` | `?aj2` → `#d9ffffff` | `?ayd` → `#7a000000` |
+| `a0d` | `?ago` → `#ffffffff` | `?aw0` → `#ffffffff` |
+| `a0_` | `?agk` → `#8a333333` | `?avw` → `#4d333333` |
+| `a2b` | `?aim` → `#bd000000` | `?axy` → `#33000000` |
+| `a07` | `?agh` → `#80000000` | `?avt` → `#40000000` |
+| `a15` | `?ahf` → `#ffb50030` | `?awr` → `#ffb50030` |
+| `a2y` | `?aj9` → `#ffff939c` | `?ayk` → `#ffe10543` |
+
+Note: these are the values present in the named style definitions in this APK, not a guarantee that every runtime context selects the same parent. The styles `a_d` and `a_e` also define alternate values for several accent slots, so runtime theme selection and inheritance must be respected.
+
+The direct text attributes `ev`, `ew`, and `ey` remain `#ffffffff`, `#e6ffffff`, and `#80ffffff` in the relevant palette styles. They are overlay foreground colors, not a complete general text palette.
+
+### Updated conclusion
+
+- The attribute chain is now resolved for the nine named icon/shadow attributes at the resource-style level.
+- The broad usage audit rules out direct in-place edits to `y2`, `y3`, `y7`, and `hm` for a feed-only feature.
+- A global palette edit would also change unrelated surfaces and is not an acceptable prototype.
+- The next implementation candidate is to clone the required theme overlay styles and redirect only the specific feed layout nodes to the clones. Before attempting this, inspect all layout attributes and resource references for the relevant feed nodes and verify whether the APK resource tooling can safely add styles without renumbering or breaking existing references.
+- No patch, APK rebuild, or runtime switch has been implemented.
