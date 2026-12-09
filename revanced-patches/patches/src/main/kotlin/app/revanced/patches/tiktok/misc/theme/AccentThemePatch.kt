@@ -137,7 +137,7 @@ val accentThemePatch = bytecodePatch(
     description = "Applies the saved UltraMod accent after TikTok creates an AppCompat activity theme.",
 ) {
     dependsOn(sharedExtensionPatch, accentThemeResourcePatch)
-    compatibleWith("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
+    compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
         val method = appCompatSetThemeMethod
@@ -160,24 +160,13 @@ val accentThemePatch = bytecodePatch(
             throw PatchException("UltraMod accent themes: expected one AppCompatActivity.setTheme return, found ${returns.size}.")
         }
 
+        val themeDescriptor = "Landroid/content/res/Resources" + 36.toChar() + "Theme;"
         method.addInstructions(
             returns.single(),
             """
-                invoke-virtual { p0 }, Landroid/app/Activity;->getTheme()Landroid/content/res/Resources${';
+                invoke-virtual { p0 }, Landroid/app/Activity;->getTheme()$themeDescriptor
                 move-result-object p1
-                invoke-static { p1 }, ${EXTENSION_THEME}->apply(Landroid/content/res/Resources\$Theme;)V
-            """.trimIndent(),
-        )
-    }
-}
-}Theme;
-                move-result-object p1
-                invoke-static { p1 }, ${EXTENSION_THEME}->apply(Landroid/content/res/Resources${';)V
-            """.trimIndent(),
-        )
-    }
-}
-}Theme;)V
+                invoke-static { p1 }, ${EXTENSION_THEME}->apply($themeDescriptor)V
             """.trimIndent(),
         )
     }
