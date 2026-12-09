@@ -27,6 +27,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_FEED_AVATAR = new BooleanSetting("hide_feed_avatar", FALSE);
     public static final BooleanSetting HIDE_FEED_MUSIC = new BooleanSetting("hide_feed_music", FALSE);
 
+    public static final StringSetting ACCENT_THEME = new StringSetting("accent_theme", "original", true);
+
     public static final StringSetting DOWNLOAD_PATH = new StringSetting("down_path", "Pictures/TikTok");
     public static final BooleanSetting DOWNLOAD_WATERMARK = new BooleanSetting("down_watermark", TRUE);
     public static final BooleanSetting CLEAR_DISPLAY = new BooleanSetting("clear_display", FALSE);
