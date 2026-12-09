@@ -11,6 +11,7 @@ import app.revanced.patcher.patch.packageMetadata
 import app.revanced.patcher.patch.resourceFile
 import app.revanced.patcher.patch.resourcePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
+import app.revanced.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
