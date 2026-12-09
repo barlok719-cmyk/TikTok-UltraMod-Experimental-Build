@@ -43,24 +43,6 @@ on:
         required: false
         default: "48.1.3"
         type: string
-      accent_preset:
-        description: "Main TikTok accent color preset"
-        required: false
-        default: "original"
-        type: choice
-        options:
-          - original
-          - red
-          - purple
-          - blue
-          - green
-          - pink
-          - custom
-      accent_hex:
-        description: "Custom accent HEX (RRGGBB), used when preset=custom"
-        required: false
-        default: ""
-        type: string
 
 jobs:
   build:
@@ -76,8 +58,6 @@ jobs:
       BUILD_VARIANT: ${{ github.event.inputs.variant || 'original' }}
       VERSION_MODE: ${{ github.event.inputs.version_mode || 'manual' }}
       TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.1.3' }}
-      ACCENT_PRESET: ${{ github.event.inputs.accent_preset || 'original' }}
-      CUSTOM_ACCENT_HEX: ${{ github.event.inputs.accent_hex || '' }}
 
     steps:
       - name: Checkout repository
@@ -106,39 +86,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Compile DEX diagnostics helper
+        run: python3 -m py_compile tools/tiktok_accent/dex_diagnostics.py
+
       - name: Install Pillow for APK resource normalization
         run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
-
-      - name: Test accent palette helper
-        run: |
-          python3 -m unittest tools.tiktok_accent.test_palette -v
-          python3 -m py_compile tools/tiktok_accent/dex_diagnostics.py
-
-      - name: Resolve accent preset
-        shell: bash
-        run: |
-          set -euo pipefail
-          case "$ACCENT_PRESET" in
-            original) ACCENT_HEX="FE2C55" ;;
-            red)      ACCENT_HEX="E53935" ;;
-            purple)   ACCENT_HEX="8E44AD" ;;
-            blue)     ACCENT_HEX="2979FF" ;;
-            green)    ACCENT_HEX="00A86B" ;;
-            pink)     ACCENT_HEX="FF4F9A" ;;
-            custom)
-              ACCENT_HEX="$(printf '%s' "$CUSTOM_ACCENT_HEX" | tr '[:lower:]' '[:upper:]' | sed 's/^#//')"
-              if ! printf '%s' "$ACCENT_HEX" | grep -Eq '^[0-9A-F]{6}$'; then
-                echo "::error::Custom accent must be exactly six HEX digits, for example 6750A4."
-                exit 1
-              fi
-              ;;
-            *)
-              echo "::error::Unknown accent preset: $ACCENT_PRESET"
-              exit 1
-              ;;
-          esac
-          echo "ACCENT_HEX=$ACCENT_HEX" >> "$GITHUB_ENV"
-          echo "Selected TikTok accent: #$ACCENT_HEX"
 
       - name: Install uv and gplaydl
         run: |
@@ -737,32 +689,11 @@ jobs:
               raise SystemExit("DEX/native payload integrity check failed after manifest edit.")
           print(f"Verified {len(a)} DEX/native payloads unchanged.")
           PY
-            PATCH_INPUT="$SPLIT_META_APK"
-
-            if [ "$ACCENT_HEX" != "FE2C55" ]; then
-              PATCH_INPUT="accented-merged-${VARIANT}.apk"
-              ACCENT_MAP="accent-map-${VARIANT}.json"
-              echo "Applying build-time accent #$ACCENT_HEX to $VARIANT resources..."
-              python3 -m tools.tiktok_accent.apply "$PATCH_INPUT" "$ACCENT_HEX" --output "$PATCH_INPUT.accented" --pairs-output "$ACCENT_MAP"
-              mv "$PATCH_INPUT.accented" "$PATCH_INPUT"
-              DEX_PATCHED="accented-dex-${VARIANT}.apk"
-              echo "Starting DEX accent pass for $VARIANT..."
-              python3 -u -m tools.tiktok_accent.dex "$PATCH_INPUT" "$ACCENT_HEX" \
-                --output "$DEX_PATCHED" \
-                --pairs-file "$ACCENT_MAP" \
-                --smali-jar tools/apktool-cli.jar \
-                --api 35 --assemble-api 34 \
-                --require-hits
-              PATCH_INPUT="$DEX_PATCHED"
-            else
-              echo "Original TikTok accent selected; resource table stays unchanged."
-            fi
-
             # The profile-background fingerprint is verified only against the original
             # TikTok 47.9.3 DEX. Select it only for the original package, and make a
             # fingerprint mismatch fatal so an unsupported upstream version is never shipped.
             PROFILE_BACKGROUND_ARGS=()
-            REQUIRED_PATCH_PATTERN='Settings|UltraMod accent theme resources|UltraMod accent theme runtime|BytecodePatch@.*'
+            REQUIRED_PATCH_PATTERN='Settings|BytecodePatch@.*'
             FEED_ACTION_ARGS=()
             FEED_TOP_PANEL_ARGS=()
             if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ]; } && [ "$VARIANT" = "original" ]; then
@@ -785,8 +716,6 @@ jobs:
               --purge \
               --exclusive \
               -e "Settings" \
-              -e "UltraMod accent theme resources" \
-              -e "UltraMod accent theme runtime" \
               -e "Feed filter" \
               "${FEED_ACTION_ARGS[@]}" \
               "${FEED_TOP_PANEL_ARGS[@]}" \
@@ -991,8 +920,6 @@ jobs:
             echo "Build variant: $BUILD_VARIANT"
             echo "Version mode: $VERSION_MODE"
             echo "Requested TikTok version: ${TIKTOK_VERSION:-auto}"
-            echo "Accent preset: $ACCENT_PRESET"
-            echo "Accent HEX: ${ACCENT_HEX:-not-resolved}"
             echo
             for APK in raw-base-original.apk raw-merged-original.apk; do
               if [ -s "$APK" ]; then
@@ -1015,7 +942,7 @@ jobs:
           for FILE in patch-original.log failed-patches-original.txt; do
             if [ -s "$FILE" ]; then cp "$FILE" diagnostics/; fi
           done
-          for FILE in color-audit-full-original.txt.gz color-audit-original.txt.gz color-audit-original.txt.info accent-map-original.json; do
+          for FILE in color-audit-full-original.txt.gz color-audit-original.txt.gz color-audit-original.txt.info; do
             if [ -s "$FILE" ]; then cp "$FILE" diagnostics/; fi
           done
 
@@ -1053,7 +980,6 @@ jobs:
           name: tiktok-resource-analysis
           path: |
             diagnostics/color-audit-*.txt.gz
-            diagnostics/accent-map-*.json
             diagnostics/color-audit-original.txt.info
           if-no-files-found: ignore
           retention-days: 14
@@ -1138,7 +1064,6 @@ jobs:
           name: tiktok-ultramod-color-analysis
           path: |
             color-audit-*.txt.gz
-            accent-map-*.json
           if-no-files-found: ignore
           retention-days: 14
           compression-level: 0
