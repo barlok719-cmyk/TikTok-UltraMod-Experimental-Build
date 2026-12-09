@@ -8,6 +8,7 @@ on:
     paths:
       - ".github/workflows/tiktok-48-dex-inventory.yml"
       - "tools/tiktok_accent/dex_inventory.py"
+      - "docs/TIKTOK_48_1_2_THEME_ATTRIBUTION.md"
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -130,6 +131,25 @@ jobs:
           cat component-theme-values-index.txt
           test -s component-theme-values-index.txt
 
+      - name: Inventory every XML use of feed theme overlays (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p theme-overlay-usage
+          : > theme-overlay-usage-index.txt
+          for style in y2 y3 y7 hm; do
+            while IFS= read -r file; do
+              if grep -Eq "@style/$style([\"[:space:]]|$)" "$file"; then
+                cp --parents "$file" theme-overlay-usage/
+                echo "\\${file#decoded-resources/}" >> theme-overlay-usage-index.txt
+              fi
+            done < <(find decoded-resources/res -type f -name '*.xml' -print | sort)
+          done
+          sort -u -o theme-overlay-usage-index.txt theme-overlay-usage-index.txt
+          echo "All XML files referencing y2/y3/y7/hm:"
+          cat theme-overlay-usage-index.txt
+          test -s theme-overlay-usage-index.txt
+
       - name: Upload inventory report and retained Smali
         if: always()
         uses: actions/upload-artifact@v4
@@ -141,6 +161,8 @@ jobs:
             component-layout-xml-index.txt
             component-theme-values/
             component-theme-values-index.txt
+            theme-overlay-usage/
+            theme-overlay-usage-index.txt
             apk-sha256.txt
           if-no-files-found: warn
           retention-days: 14
