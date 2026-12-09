@@ -770,10 +770,10 @@ jobs:
             # Capture the exact bytes Apktool placed under PNG resource names before
             # the failure guard exits. Compare decoded files with source ZIP payloads.
             mkdir -p diagnostics
-            python3 tools/tiktok_accent/diagnose_decoded_pngs.py \\
-              --apk "$PATCH_INPUT" \\
-              --decoded-dir "${MERGED_APK%.apk}-temporary-files/patcher/apk/res" \\
-              --output "diagnostics/decoded-png-diagnostics-${VARIANT}.txt" \\
+            python3 tools/tiktok_accent/diagnose_decoded_pngs.py \
+              --apk "$PATCH_INPUT" \
+              --decoded-dir "${MERGED_APK%.apk}-temporary-files/patcher/apk/res" \
+              --output "diagnostics/decoded-png-diagnostics-${VARIANT}.txt" \
               || echo "::warning::Decoded PNG diagnostics could not be completed for $VARIANT."
 
             # revanced-cli still writes an APK when individual patches fail. Never ship a build
