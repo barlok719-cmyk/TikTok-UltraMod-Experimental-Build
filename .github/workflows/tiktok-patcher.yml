@@ -738,7 +738,10 @@ jobs:
               REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Profile background"
             fi
 
-            java -jar revanced-cli.jar patch \
+            # ReVanced may return non-zero after Apktool has already decoded resources.
+            # Keep the step alive long enough to capture those decoded bytes and its full log.
+            PATCH_EXIT=0
+            if java -jar revanced-cli.jar patch \
               -p "$PATCH_BUNDLE" \
               -b \
               -o "$MERGED_APK" \
@@ -757,7 +760,12 @@ jobs:
               -e "Playback speed" \
               -e "Disable login requirement" \
               "${PROFILE_BACKGROUND_ARGS[@]}" \
-              "$PATCH_INPUT" 2>&1 | tee "$PATCH_LOG"
+              "$PATCH_INPUT" 2>&1 | tee "$PATCH_LOG"; then
+              PATCH_EXIT=0
+            else
+              PATCH_EXIT=$?
+              echo "::warning::ReVanced CLI returned exit code $PATCH_EXIT; collecting diagnostics before failing."
+            fi
 
             # Capture the exact bytes Apktool placed under PNG resource names before
             # the failure guard exits. Compare decoded files with source ZIP payloads.
@@ -774,6 +782,10 @@ jobs:
             # Other optional patch failures are reported in the release notes.
             grep -oE 'SEVERE: "[^"]+" failed' "$PATCH_LOG" \
               | sed -E 's/^SEVERE: "(.*)" failed$/\1/' | sort -u > "failed-patches-${VARIANT}.txt" || true
+            if [ "$PATCH_EXIT" -ne 0 ]; then
+              echo "::error::ReVanced CLI failed with exit code $PATCH_EXIT for $VARIANT. See patch log and decoded PNG diagnostics."
+              exit 1
+            fi
             if [ -s "failed-patches-${VARIANT}.txt" ]; then
               echo "::error::TikTok ${TIKTOK_VERSION} compatibility check failed for $VARIANT. These selected patches did not apply:"
               while IFS= read -r patch; do
