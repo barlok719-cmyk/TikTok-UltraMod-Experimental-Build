@@ -124,45 +124,38 @@ val accentThemeResourcePatch = resourcePatch(
     }
 }
 
-internal val BytecodePatchContext.appCompatSetThemeMethod by gettingFirstMethodDeclaratively {
-    name("setTheme")
-    definingClass("Landroidx/appcompat/app/AppCompatActivity;")
+internal val BytecodePatchContext.baseActivityOnCreateMethod by gettingFirstMethodDeclaratively {
+    name("onCreate")
+    definingClass("Lcom/bytedance/ies/foundation/activity/BaseActivity;")
     returnType("V")
-    parameterTypes("I")
+    parameterTypes("Landroid/os/Bundle;")
 }
 
 @Suppress("unused")
 val accentThemePatch = bytecodePatch(
     name = "UltraMod accent theme runtime",
-    description = "Applies the saved UltraMod accent after TikTok creates an AppCompat activity theme.",
+    description = "Applies the saved UltraMod accent after TikTok BaseActivity initializes its theme.",
 ) {
     dependsOn(sharedExtensionPatch, accentThemeResourcePatch)
     compatibleWith("com.zhiliaoapp.musically"("48.1.3"))
 
     apply {
-        val method = appCompatSetThemeMethod
+        val method = baseActivityOnCreateMethod
         val instructions = method.implementation?.instructions?.toList()
-            ?: throw PatchException("UltraMod accent themes: AppCompatActivity.setTheme has no implementation.")
-        val hasActivitySuper = instructions.any { instruction ->
+            ?: throw PatchException("UltraMod accent themes: BaseActivity.onCreate has no implementation.")
+        val superOnCreate = instructions.indexOfFirst { instruction ->
             instruction.opcode == Opcode.INVOKE_SUPER &&
                 instruction.getReference<MethodReference>()?.let {
-                    it.definingClass == "Landroid/app/Activity;" && it.name == "setTheme"
+                    it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
                 } == true
         }
-        val hasDelegate = instructions.any { instruction ->
-            instruction.getReference<MethodReference>()?.name == "getDelegate"
-        }
-        if (!hasActivitySuper || !hasDelegate) {
-            throw PatchException("UltraMod accent themes: AppCompatActivity.setTheme fingerprint changed; runtime hook was not inserted.")
-        }
-        val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_VOID }
-        if (returns.size != 1) {
-            throw PatchException("UltraMod accent themes: expected one AppCompatActivity.setTheme return, found ${returns.size}.")
+        if (superOnCreate < 0) {
+            throw PatchException("UltraMod accent themes: BaseActivity.onCreate fingerprint changed; expected superclass onCreate call.")
         }
 
         val themeDescriptor = "Landroid/content/res/Resources" + 36.toChar() + "Theme;"
         method.addInstructions(
-            returns.single(),
+            superOnCreate + 1,
             """
                 invoke-virtual { p0 }, Landroid/app/Activity;->getTheme()$themeDescriptor
                 move-result-object p1
