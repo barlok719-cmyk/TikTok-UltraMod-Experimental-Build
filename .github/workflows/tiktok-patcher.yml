@@ -614,7 +614,7 @@ jobs:
             FULL_AUDIT="color-audit-full-${VARIANT}.txt"
             COMPACT_AUDIT="color-audit-${VARIANT}.txt"
             if "$AAPT" dump resources "$RAW_MERGED" > "$FULL_AUDIT"; then
-              if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ]; } && [ "$VARIANT" = "original" ]; then
+              if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-no-themes-test" ]; } && [ "$VARIANT" = "original" ]; then
                 echo "Checking feed action resource IDs against the actual TikTok APK..."
                 for ID in lkv ifn gf_ gfb gfa ex0 er0 eqz ie6 id5 id4 wjj wfq wfp pss; do
                   if ! grep -Fq "com.zhiliaoapp.musically:id/${ID}:" "$FULL_AUDIT"; then
