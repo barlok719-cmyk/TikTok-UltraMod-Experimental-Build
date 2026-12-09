@@ -715,7 +715,7 @@ jobs:
             # TikTok 47.9.3 DEX. Select it only for the original package, and make a
             # fingerprint mismatch fatal so an unsupported upstream version is never shipped.
             PROFILE_BACKGROUND_ARGS=()
-            REQUIRED_PATCH_PATTERN='Settings|UltraMod accent theme runtime|BytecodePatch@.*'
+            REQUIRED_PATCH_PATTERN='Settings|UltraMod accent theme resources|UltraMod accent theme runtime|BytecodePatch@.*'
             FEED_ACTION_ARGS=()
             FEED_TOP_PANEL_ARGS=()
             if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ]; } && [ "$VARIANT" = "original" ]; then
@@ -735,6 +735,7 @@ jobs:
               --purge \
               --exclusive \
               -e "Settings" \
+              -e "UltraMod accent theme resources" \
               -e "UltraMod accent theme runtime" \
               -e "Feed filter" \
               "${FEED_ACTION_ARGS[@]}" \
