@@ -56,10 +56,12 @@ internal val BytecodePatchContext.musicComponentOnViewCreated by gettingFirstMet
 }
 
 internal val BytecodePatchContext.favoriteStateChanged by gettingFirstMethodDeclaratively {
-    name("pt")
+    // TikTok 48.1.3 renamed the favorite-state callback to gt(state).
+    // Confirmed in VideoFavoriteAssem: gt(LX/06rT;)V ("showFavoriteState").
+    name("gt")
     definingClass("/feed/favorite/VideoFavoriteAssem;")
     returnType("V")
-    parameterTypes("LX/06rB;")
+    parameterTypes("LX/06rT;")
 }
 
 @Suppress("unused")
