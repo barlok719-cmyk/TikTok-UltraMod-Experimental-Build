@@ -182,7 +182,12 @@ public final class LocalBlacklistFilter implements IFilter {
             for (String term : group.split("[|]")) {
                 if (term.isEmpty()) continue;
                 boolean russianWord = term.length() >= 4 && term.matches("(?iu).*[а-яё].*");
-                String ending = russianWord ? "(?:[а-яё]{1,5})?" : "";
+                // Use common Russian case/number endings, not any arbitrary suffix:
+                // this catches forms such as Путин/Путину and кирпич/кирпичами without
+                // treating unrelated derivatives like "кирпичный" as the same word.
+                String ending = russianWord
+                        ? "(?:а|я|у|ю|е|и|ы|ом|ем|ём|ой|ей|ым|им|ых|их|ыми|ими|ов|ев|ёв|ам|ям|ами|ями|ах|ях|ого|его|ому|ему|ью)?"
+                        : "";
                 // Include combining marks in word boundaries so decomposed Unicode
                 // spellings are not split into artificial words. Russian endings cover common
                 // grammatical forms (кирпич, кирпича, кирпичу, кирпичом, кирпичи).
