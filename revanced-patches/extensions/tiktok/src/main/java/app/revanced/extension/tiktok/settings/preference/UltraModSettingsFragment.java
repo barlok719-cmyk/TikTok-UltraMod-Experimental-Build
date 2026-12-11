@@ -301,7 +301,7 @@ public class UltraModSettingsFragment extends Fragment {
             addActionRow("Хештеги", blacklistCount(Settings.LOCAL_BLACKLIST_HASHTAGS) + " в списке",
                     "Точное совпадение с учётом регистра", () -> showPage("blacklist-hashtags"));
             addActionRow("Ключевые слова", keywordGroupCount() + " групп",
-                    "Искать слова и синонимы в описании видео", () -> showPage("blacklist-keywords"));
+                    "Искать слова и синонимы в описании и хештегах", () -> showPage("blacklist-keywords"));
 
         } else if ("blacklist-creators".equals(page)) {
             buildBlacklistPage(Settings.LOCAL_BLACKLIST_CREATORS, "АВТОРЫ", false);
@@ -850,7 +850,7 @@ public class UltraModSettingsFragment extends Fragment {
 
     private void buildKeywordBlacklistPage() {
         addSectionLabel("ГРУППЫ СЛОВ");
-        addInfo("Одна строка — одна группа. Разделяй варианты символом |. Например: Моргенштерн | морген | morgenshtern. Поиск идёт в описании без учёта регистра.");
+        addInfo("Одна строка — одна группа. Разделяй варианты символом |. Например: Моргенштерн | морген | morgenshtern. Поиск идёт в описании и хештегах без учёта регистра; учитываются распространённые русские окончания.");
         addActionRow("Добавить группу", "＋", "Добавить слово и его варианты", this::editKeywordGroup);
 
         String raw = Settings.LOCAL_BLACKLIST_KEYWORDS.get();
@@ -1094,7 +1094,7 @@ public class UltraModSettingsFragment extends Fragment {
         if ("feed".equals(page)) return "Настрой, какие публикации и элементы будут отображаться в ленте.";
         if ("blacklist-creators".equals(page)) return "Добавляй авторов прямо из ленты или вручную. Их публикации будут скрываться локально.";
         if ("blacklist-hashtags".equals(page)) return "Добавляй точные хештеги. Регистр учитывается, как в TikTok.";
-        if ("blacklist-keywords".equals(page)) return "Добавляй слова и варианты написания. Они будут искаться в описании видео без учёта регистра.";
+        if ("blacklist-keywords".equals(page)) return "Добавляй слова и варианты написания. Они ищутся в описании и хештегах без учёта регистра.";
         if ("downloads".equals(page)) return "Управляй расположением сохранённых видео и водяным знаком.";
         if ("region".equals(page)) return "Настройки региона и данных мобильного оператора.";
         if ("country-picker".equals(page)) return "Выбери страну из каталога.";
