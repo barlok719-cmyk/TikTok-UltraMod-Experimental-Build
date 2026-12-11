@@ -16,6 +16,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_STORY = new BooleanSetting("hide_story", FALSE, true);
     public static final BooleanSetting HIDE_IMAGE = new BooleanSetting("hide_image", FALSE, true);
 
+    // Local-only feed blacklist. Entries are comma/newline separated and stored on-device.
+    public static final StringSetting LOCAL_BLACKLIST_CREATORS = new StringSetting("local_blacklist_creators", "");
+    public static final StringSetting LOCAL_BLACKLIST_HASHTAGS = new StringSetting("local_blacklist_hashtags", "");
+
     // Hides TikTok's top feed-tab strip; the search control remains separate.
     public static final BooleanSetting HIDE_FEED_TOP_PANEL = new BooleanSetting("hide_feed_top_panel", FALSE, true);
 
