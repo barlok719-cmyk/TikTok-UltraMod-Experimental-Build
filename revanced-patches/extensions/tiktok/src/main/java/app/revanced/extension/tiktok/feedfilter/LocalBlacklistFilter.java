@@ -6,7 +6,6 @@ import com.ss.android.ugc.aweme.feed.model.Aweme;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Locale;
