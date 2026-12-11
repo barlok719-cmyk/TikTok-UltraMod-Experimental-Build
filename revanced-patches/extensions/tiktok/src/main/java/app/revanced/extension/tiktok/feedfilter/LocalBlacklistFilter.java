@@ -45,9 +45,14 @@ public final class LocalBlacklistFilter implements IFilter {
             if (hashtags.contains(tag)) return true;
         }
 
+        Set<String> keywords = keywordGroups(Settings.LOCAL_BLACKLIST_KEYWORDS.get());
+        if (keywords.isEmpty()) return false;
         String caption = string(item, "getDesc", "desc");
-        return caption != null && matchesKeywordGroups(caption,
-                keywordGroups(Settings.LOCAL_BLACKLIST_KEYWORDS.get()));
+        if (caption != null && matchesKeywordGroups(caption, keywords)) return true;
+        for (String tag : videoHashtags) {
+            if (matchesKeywordGroups(tag, keywords)) return true;
+        }
+        return false;
     }
 
     /** Adds the selected parts of the current video. Repeated values are silently ignored. */
@@ -59,7 +64,8 @@ public final class LocalBlacklistFilter implements IFilter {
             String uid = first(string(author, "getUid", "uid"),
                     string(item, "getAuthorUid", "authorUid"));
             String handle = string(author, "getUniqueId", "uniqueId");
-            String creator = uid != null ? uid : handle;
+            String secUid = string(author, "getSecUid", "secUid");
+            String creator = uid != null ? uid : (handle != null ? handle : secUid);
             if (creator != null) {
                 appendUnique(Settings.LOCAL_BLACKLIST_CREATORS, creator, false);
             }
