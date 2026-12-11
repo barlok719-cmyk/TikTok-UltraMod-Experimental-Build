@@ -150,7 +150,8 @@ public class UltraModSettingsFragment extends Fragment {
         return PAGE_HOME.equals(page) || "feed".equals(page) || "downloads".equals(page)
                 || "region".equals(page) || "more".equals(page)
                 || "country-picker".equals(page) || "operator-picker".equals(page)
-                || "blacklist-creators".equals(page) || "blacklist-hashtags".equals(page);
+                || "blacklist-creators".equals(page) || "blacklist-hashtags".equals(page)
+                || "blacklist-keywords".equals(page);
     }
 
     private void showPage(String page) {
@@ -297,12 +298,16 @@ public class UltraModSettingsFragment extends Fragment {
             addActionRow("Авторы", blacklistCount(Settings.LOCAL_BLACKLIST_CREATORS) + " в списке",
                     "Не показывать публикации выбранных авторов", () -> showPage("blacklist-creators"));
             addActionRow("Хештеги", blacklistCount(Settings.LOCAL_BLACKLIST_HASHTAGS) + " в списке",
-                    "Не показывать публикации с выбранными хештегами", () -> showPage("blacklist-hashtags"));
+                    "Точное совпадение с учётом регистра", () -> showPage("blacklist-hashtags"));
+            addActionRow("Ключевые слова", keywordGroupCount() + " групп",
+                    "Искать слова и синонимы в описании видео", () -> showPage("blacklist-keywords"));
 
         } else if ("blacklist-creators".equals(page)) {
             buildBlacklistPage(Settings.LOCAL_BLACKLIST_CREATORS, "АВТОРЫ", false);
         } else if ("blacklist-hashtags".equals(page)) {
             buildBlacklistPage(Settings.LOCAL_BLACKLIST_HASHTAGS, "ХЕШТЕГИ", true);
+        } else if ("blacklist-keywords".equals(page)) {
+            buildKeywordBlacklistPage();
         } else if ("downloads".equals(page)) {
             addSectionLabel("СОХРАНЕНИЕ");
             addActionRow("Папка загрузок", currentDownloadPath(), "Выбрать расположение и имя подпапки", this::showDownloadPathDialog);
@@ -717,16 +722,41 @@ public class UltraModSettingsFragment extends Fragment {
     private int blacklistCount(StringSetting setting) {
         String value = setting.get();
         if (value == null || value.trim().isEmpty()) return 0;
-        int count = 0;
-        for (String item : value.split("[,\\n\\r]+")) if (!item.trim().isEmpty()) count++;
-        return count;
+        java.util.Set<String> unique = new java.util.HashSet<>();
+        boolean caseSensitive = setting == Settings.LOCAL_BLACKLIST_HASHTAGS;
+        for (String item : value.split("[,\\n\\r]+")) {
+            String candidate = item.trim();
+            if (!candidate.isEmpty()) unique.add(caseSensitive ? candidate : candidate.toLowerCase(Locale.ROOT));
+        }
+        return unique.size();
+    }
+
+    private int keywordGroupCount() {
+        String value = Settings.LOCAL_BLACKLIST_KEYWORDS.get();
+        if (value == null || value.trim().isEmpty()) return 0;
+        java.util.Set<String> unique = new java.util.HashSet<>();
+        for (String line : value.split("[\\n\\r]+")) {
+            String key = normalizeKeywordGroup(line);
+            if (!key.isEmpty()) unique.add(key);
+        }
+        return unique.size();
+    }
+
+    private String normalizeKeywordGroup(String group) {
+        java.util.Set<String> variants = new java.util.TreeSet<>();
+        if (group == null) return "";
+        for (String part : group.split("[|]")) {
+            String value = part.trim().toLowerCase(Locale.ROOT);
+            if (!value.isEmpty()) variants.add(value);
+        }
+        return String.join("|", variants);
     }
 
     private void buildBlacklistPage(StringSetting setting, String section, boolean hashtags) {
         addSectionLabel(section);
         addInfo(hashtags
-                ? "Указывай тег вместе с символом #. Сравнение не зависит от регистра."
-                : "Можно указать @имя пользователя или числовой ID автора. Сравнение не зависит от регистра.");
+                ? "Указывай тег вместе с #. Регистр важен: #Новости и #новости — разные записи."
+                : "Можно указать @имя пользователя или числовой ID автора. Регистр имени не важен.");
         addActionRow("Добавить запись", "＋", "Добавить в чёрный список", () -> editBlacklistEntry(setting, hashtags));
 
         String raw = setting.get();
@@ -741,7 +771,8 @@ public class UltraModSettingsFragment extends Fragment {
                 List<String> kept = new ArrayList<>();
                 for (String existing : setting.get().split("[,\\n\\r]+")) {
                     String candidate = existing.trim();
-                    if (!candidate.equalsIgnoreCase(entry)) kept.add(candidate);
+                    boolean same = hashtags ? candidate.equals(entry) : candidate.equalsIgnoreCase(entry);
+                    if (!same && !candidate.isEmpty()) kept.add(candidate);
                 }
                 setting.save(joinEntries(kept));
                 showPage(hashtags ? "blacklist-hashtags" : "blacklist-creators");
@@ -789,16 +820,114 @@ public class UltraModSettingsFragment extends Fragment {
                 }
                 entry = "@" + entry;
             }
-            for (String existing : setting.get().split("[,\\n\\r]+")) {
-                if (existing.trim().equalsIgnoreCase(entry)) {
-                    input.setError("Такая запись уже есть");
-                    return;
+            String before = setting.get() == null ? "" : setting.get().trim();
+            boolean duplicate = false;
+            List<String> cleaned = new ArrayList<>();
+            for (String existing : before.split("[,\\n\\r]+")) {
+                String candidate = existing.trim();
+                if (candidate.isEmpty()) continue;
+                boolean same = hashtags ? candidate.equals(entry) : candidate.equalsIgnoreCase(entry);
+                if (same) duplicate = true;
+                boolean seen = false;
+                for (String prior : cleaned) {
+                    if (hashtags ? prior.equals(candidate) : prior.equalsIgnoreCase(candidate)) { seen = true; break; }
                 }
+                if (!seen) cleaned.add(candidate);
             }
-            String before = setting.get().trim();
-            setting.save(before.isEmpty() ? entry : before + ", " + entry);
+            if (!duplicate) cleaned.add(entry);
+            setting.save(joinEntries(cleaned));
             dialog.dismiss();
             showPage(hashtags ? "blacklist-hashtags" : "blacklist-creators");
+        }));
+        dialog.show();
+    }
+
+    private void buildKeywordBlacklistPage() {
+        addSectionLabel("ГРУППЫ СЛОВ");
+        addInfo("Одна строка — одна группа. Разделяй варианты символом |. Например: Моргенштерн | морген | morgenshtern. Поиск идёт в описании без учёта регистра.");
+        addActionRow("Добавить группу", "＋", "Добавить слово и его варианты", this::editKeywordGroup);
+
+        String raw = Settings.LOCAL_BLACKLIST_KEYWORDS.get();
+        if (raw == null || raw.trim().isEmpty()) {
+            addInfo("Список пока пуст.");
+            return;
+        }
+        for (String rawGroup : raw.split("[\\n\\r]+")) {
+            final String group = rawGroup.trim();
+            if (group.isEmpty()) continue;
+            addActionRow(group.replace("|", " · "), "Удалить", "Убрать всю группу вариантов", () -> {
+                List<String> kept = new ArrayList<>();
+                for (String existing : Settings.LOCAL_BLACKLIST_KEYWORDS.get().split("[\\n\\r]+")) {
+                    if (!normalizeKeywordGroup(existing).equals(normalizeKeywordGroup(group))
+                            && !existing.trim().isEmpty()) kept.add(existing.trim());
+                }
+                Settings.LOCAL_BLACKLIST_KEYWORDS.save(joinLines(kept));
+                showPage("blacklist-keywords");
+            });
+        }
+    }
+
+    private String joinLines(List<String> entries) {
+        StringBuilder result = new StringBuilder();
+        for (String entry : entries) {
+            if (entry == null || entry.trim().isEmpty()) continue;
+            if (result.length() > 0) result.append("\\n");
+            result.append(entry.trim());
+        }
+        return result.toString();
+    }
+
+    private void editKeywordGroup() {
+        EditText input = new EditText(getActivity());
+        input.setSingleLine(false);
+        input.setMinLines(2);
+        input.setTextSize(15);
+        input.setHint("Моргенштерн | морген | morgenshtern");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        LinearLayout wrapper = new LinearLayout(getActivity());
+        wrapper.setPadding(dp(20), dp(8), dp(20), 0);
+        wrapper.addView(input, new LinearLayout.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(getActivity())
+                .setTitle("Группа ключевых слов")
+                .setView(wrapper)
+                .setPositiveButton("Добавить", null)
+                .setNegativeButton("Отмена", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            java.util.LinkedHashMap<String, String> variants = new java.util.LinkedHashMap<>();
+            for (String part : input.getText().toString().split("[|\\n\\r]+")) {
+                String value = part.trim();
+                if (!value.isEmpty()) variants.put(value.toLowerCase(Locale.ROOT), value);
+            }
+            if (variants.isEmpty()) {
+                input.setError("Добавь хотя бы одно слово");
+                return;
+            }
+            StringBuilder group = new StringBuilder();
+            for (String value : variants.values()) {
+                if (group.length() > 0) group.append(" | ");
+                group.append(value);
+            }
+            String normalized = normalizeKeywordGroup(group.toString());
+            List<String> kept = new ArrayList<>();
+            boolean duplicate = false;
+            String raw = Settings.LOCAL_BLACKLIST_KEYWORDS.get();
+            if (raw != null) {
+                for (String existing : raw.split("[\\n\\r]+")) {
+                    String candidate = existing.trim();
+                    if (candidate.isEmpty()) continue;
+                    if (normalizeKeywordGroup(candidate).equals(normalized)) duplicate = true;
+                    boolean seen = false;
+                    for (String prior : kept) {
+                        if (normalizeKeywordGroup(prior).equals(normalizeKeywordGroup(candidate))) { seen = true; break; }
+                    }
+                    if (!seen) kept.add(candidate);
+                }
+            }
+            if (!duplicate) kept.add(group.toString());
+            Settings.LOCAL_BLACKLIST_KEYWORDS.save(joinLines(kept));
+            dialog.dismiss();
+            showPage("blacklist-keywords");
         }));
         dialog.show();
     }
@@ -944,6 +1073,7 @@ public class UltraModSettingsFragment extends Fragment {
         if ("feed".equals(page)) return "Лента и фильтрация";
         if ("blacklist-creators".equals(page)) return "Чёрный список авторов";
         if ("blacklist-hashtags".equals(page)) return "Чёрный список хештегов";
+        if ("blacklist-keywords".equals(page)) return "Ключевые слова";
         if ("downloads".equals(page)) return "Загрузки";
         if ("region".equals(page)) return "Регион и страна";
         if ("country-picker".equals(page)) return "Выбор страны";
@@ -954,7 +1084,8 @@ public class UltraModSettingsFragment extends Fragment {
     private String pageDescription(String page) {
         if ("feed".equals(page)) return "Настрой, какие публикации и элементы будут отображаться в ленте.";
         if ("blacklist-creators".equals(page)) return "Добавляй авторов прямо из ленты или вручную. Их публикации будут скрываться локально.";
-        if ("blacklist-hashtags".equals(page)) return "Добавляй хештеги. Публикации с совпадающими тегами будут скрываться локально.";
+        if ("blacklist-hashtags".equals(page)) return "Добавляй точные хештеги. Регистр учитывается, как в TikTok.";
+        if ("blacklist-keywords".equals(page)) return "Добавляй слова и варианты написания. Они будут искаться в описании видео без учёта регистра.";
         if ("downloads".equals(page)) return "Управляй расположением сохранённых видео и водяным знаком.";
         if ("region".equals(page)) return "Настройки региона и данных мобильного оператора.";
         if ("country-picker".equals(page)) return "Выбери страну из каталога.";
