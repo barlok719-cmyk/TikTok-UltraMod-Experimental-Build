@@ -53,6 +53,7 @@ public final class FeedActionVisibility {
     }
 
     public static void onShareViewCreated(View componentRoot) {
+        if (componentRoot == null) return;
         register(componentRoot, SHARE, "ggb");
         LocalBlacklistShareAction.install(findByName(componentRoot, "ggb"));
     }
