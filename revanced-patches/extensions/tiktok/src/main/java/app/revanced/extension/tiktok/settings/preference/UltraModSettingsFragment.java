@@ -36,6 +36,7 @@ import app.revanced.extension.shared.settings.BooleanSetting;
 import app.revanced.extension.shared.settings.Setting;
 import app.revanced.extension.shared.settings.StringSetting;
 import app.revanced.extension.tiktok.feed.FeedActionVisibility;
+import app.revanced.extension.tiktok.feed.FeedTopPanelVisibility;
 import app.revanced.extension.tiktok.settings.Settings;
 import app.revanced.extension.tiktok.settings.SettingsStatus;
 
@@ -283,7 +284,7 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать публикации с фото", "Не показывать публикации с изображениями.", Settings.HIDE_IMAGE);
 
             addSectionLabel("ВЕРХНЯЯ ПАНЕЛЬ");
-            addToggle("Скрыть верхнюю панель", "Убирает вкладки «Для вас», «Подписки» и LIVE. Поиск и переключение ленты свайпом остаются.", Settings.HIDE_FEED_TOP_PANEL);
+            addToggle("Скрыть верхнюю панель", "Убирает вкладки «Для вас», «Подписки» и LIVE. Поиск и переключение ленты свайпом остаются.", Settings.HIDE_FEED_TOP_PANEL, FeedTopPanelVisibility::refresh);
 
             addSectionLabel("КНОПКИ ПОВЕРХ ВИДЕО");
             addToggle("Скрывать лайки", "Убирать кнопку лайка и её счётчик.", Settings.HIDE_FEED_LIKES, FeedActionVisibility::refresh);
