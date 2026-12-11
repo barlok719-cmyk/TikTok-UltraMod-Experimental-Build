@@ -90,15 +90,30 @@ public final class LocalBlacklistFilter implements IFilter {
         }
 
         Object extras = property(item, "getTextExtra", "textExtra");
-        if (extras instanceof Collection) {
-            for (Object extra : (Collection<?>) extras) {
-                String name = string(extra, "getHashTagName", "hashTagName");
-                if (name == null) continue;
-                String tag = name.startsWith("#") ? name : "#" + name;
-                if (HASHTAG.matcher(tag).matches()) result.add(tag);
+        if (extras instanceof Iterable) {
+            for (Object extra : (Iterable<?>) extras) addMetadataHashtag(result, extra);
+        } else if (extras != null && extras.getClass().isArray()) {
+            int length = java.lang.reflect.Array.getLength(extras);
+            for (int i = 0; i < length; i++) {
+                addMetadataHashtag(result, java.lang.reflect.Array.get(extras, i));
             }
         }
         return result;
+    }
+
+    private static void addMetadataHashtag(Set<String> result, Object extra) {
+        // TikTok's TextExtraStruct has changed its exposed accessor names between builds.
+        // Read the known hashtag-name variants, but never treat arbitrary text as a tag.
+        String name = first(
+                string(extra, "getHashTagName", "hashTagName"),
+                first(
+                        string(extra, "getHashtagName", "hashtagName"),
+                        string(extra, "getTagName", "tagName")
+                )
+        );
+        if (name == null) return;
+        String tag = name.startsWith("#") ? name : "#" + name;
+        if (HASHTAG.matcher(tag).matches()) result.add(tag);
     }
 
     private static boolean matchesCreator(Aweme item, Set<String> blocked) {
@@ -168,11 +183,14 @@ public final class LocalBlacklistFilter implements IFilter {
             for (String term : group.split("[|]")) {
                 if (term.isEmpty()) continue;
                 boolean russianWord = term.length() >= 4 && term.matches("(?iu).*[а-яё].*");
-                String ending = russianWord ? "(?:[а-яё]{1,4})?" : "";
-                String expression = "(?iu)(?<![\\p{L}\\p{N}_])"
+                String ending = russianWord ? "(?:[а-яё]{1,5})?" : "";
+                // Include combining marks in word boundaries so decomposed Unicode
+                // spellings are not split into artificial words. Russian endings cover common
+                // grammatical forms (кирпич, кирпича, кирпичу, кирпичом, кирпичи).
+                String expression = "(?iu)(?<![\\p{L}\\p{M}\\p{N}_])"
                         + Pattern.quote(term)
                         + ending
-                        + "(?![\\p{L}\\p{N}_])";
+                        + "(?![\\p{L}\\p{M}\\p{N}_])";
                 try {
                     if (Pattern.compile(expression).matcher(caption).find()) return true;
                 } catch (RuntimeException ignored) {
