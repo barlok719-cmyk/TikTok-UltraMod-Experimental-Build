@@ -24,13 +24,16 @@ public final class FeedTopPanelVisibility {
 
     public static void install(View tabStrip) {
         if (tabStrip == null) return;
+        boolean firstInstall;
         synchronized (TARGETS) {
-            TARGETS.add(tabStrip);
+            firstInstall = TARGETS.add(tabStrip);
+        }
+        if (!firstInstall) {
+            update(tabStrip);
+            return;
         }
         synchronized (ORIGINAL_VISIBILITY) {
-            if (!ORIGINAL_VISIBILITY.containsKey(tabStrip)) {
-                ORIGINAL_VISIBILITY.put(tabStrip, tabStrip.getVisibility());
-            }
+            ORIGINAL_VISIBILITY.put(tabStrip, tabStrip.getVisibility());
         }
 
         View.OnLayoutChangeListener listener = (view, left, top, right, bottom,
