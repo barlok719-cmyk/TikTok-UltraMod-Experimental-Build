@@ -25,12 +25,30 @@ import java.util.Map;
  */
 public final class FeedAdSkip {
     private static Aweme lastHandled;
+    private static Aweme lastBlacklistHandled;
+    private static final LocalBlacklistFilter LOCAL_BLACKLIST = new LocalBlacklistFilter();
 
     /** Injected at BaseListFragmentPanel.onRenderFirstFrame with the current Aweme. */
     public static void onAwemeRendered(Aweme aweme) {
         try {
-            if (aweme == null || aweme == lastHandled) return;
-            if (!Settings.SKIP_ADS_AT_RENDER.get()) return;
+            if (aweme == null) return;
+
+            // TikTok can append or enrich feed items after the response-level list filter has
+            // already run. Recheck the actual item that reached the player, using the same local
+            // rules, so injected/prefetched items cannot bypass the blacklist.
+            if (aweme != lastBlacklistHandled && LOCAL_BLACKLIST.getEnabled()
+                    && LOCAL_BLACKLIST.getFiltered(aweme)) {
+                Activity activity = getResumedActivity();
+                if (activity != null) {
+                    lastBlacklistHandled = aweme;
+                    lastHandled = aweme;
+                    View decor = activity.getWindow().getDecorView();
+                    Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
+                    return;
+                }
+            }
+
+            if (aweme == lastHandled || !Settings.SKIP_ADS_AT_RENDER.get()) return;
             if (!isAd(aweme)) return;
             lastHandled = aweme;
             Activity activity = getResumedActivity();
@@ -39,7 +57,7 @@ public final class FeedAdSkip {
             // Small delay so the rendered frame settles before we fling past it.
             Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
         } catch (Throwable ex) {
-            // Never break the feed because of ad skipping.
+            // Never break the feed because of ad skipping or local blacklist checks.
         }
     }
 
