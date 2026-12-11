@@ -902,7 +902,10 @@ public class UltraModSettingsFragment extends Fragment {
             java.util.LinkedHashMap<String, String> variants = new java.util.LinkedHashMap<>();
             for (String part : input.getText().toString().split("[|\\n\\r]+")) {
                 String value = part.trim();
-                if (!value.isEmpty()) variants.put(value.toLowerCase(Locale.ROOT), value);
+                if (!value.isEmpty()) {
+                    String key = value.toLowerCase(Locale.ROOT);
+                    if (!variants.containsKey(key)) variants.put(key, value);
+                }
             }
             if (variants.isEmpty()) {
                 input.setError("Добавь хотя бы одно слово");
