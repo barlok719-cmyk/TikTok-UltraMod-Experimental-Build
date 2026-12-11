@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 
 import app.revanced.extension.tiktok.settings.Settings;
+import app.revanced.extension.tiktok.feedfilter.LocalBlacklistShareAction;
 
 import java.lang.ref.WeakReference;
 import java.util.Map;
@@ -53,6 +54,7 @@ public final class FeedActionVisibility {
 
     public static void onShareViewCreated(View componentRoot) {
         register(componentRoot, SHARE, "ggb");
+        LocalBlacklistShareAction.install(findByName(componentRoot, "ggb"));
     }
 
     public static void onAvatarViewCreated(View componentRoot) {
