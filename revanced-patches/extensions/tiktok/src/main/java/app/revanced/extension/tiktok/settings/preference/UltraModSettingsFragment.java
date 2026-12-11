@@ -749,7 +749,12 @@ public class UltraModSettingsFragment extends Fragment {
             String value = part.trim().toLowerCase(Locale.ROOT);
             if (!value.isEmpty()) variants.add(value);
         }
-        return String.join("|", variants);
+        StringBuilder normalized = new StringBuilder();
+        for (String variant : variants) {
+            if (normalized.length() > 0) normalized.append('|');
+            normalized.append(variant);
+        }
+        return normalized.toString();
     }
 
     private void buildBlacklistPage(StringSetting setting, String section, boolean hashtags) {
