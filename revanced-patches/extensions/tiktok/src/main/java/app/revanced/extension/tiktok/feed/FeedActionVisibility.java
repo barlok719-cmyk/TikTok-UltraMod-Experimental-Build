@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Visibility-only controller for TikTok 48.1.2 feed action components.
+ * Visibility-only controller for TikTok 48.1.3 feed action components.
  * Position editing and translation handling are intentionally not supported.
  */
 public final class FeedActionVisibility {
