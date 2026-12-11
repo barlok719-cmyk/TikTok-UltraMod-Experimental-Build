@@ -32,6 +32,7 @@ public final class FeedAdSkip {
     public static void onAwemeRendered(Aweme aweme) {
         try {
             if (aweme == null) return;
+            LocalBlacklistShareAction.setCurrentAweme(aweme);
 
             // TikTok can append or enrich feed items after the response-level list filter has
             // already run. Recheck the actual item that reached the player, using the same local
