@@ -167,8 +167,11 @@ public final class LocalBlacklistFilter implements IFilter {
         for (String group : groups) {
             for (String term : group.split("[|]")) {
                 if (term.isEmpty()) continue;
+                boolean russianWord = term.length() >= 4 && term.matches("(?iu).*[а-яё].*");
+                String ending = russianWord ? "(?:[а-яё]{1,4})?" : "";
                 String expression = "(?iu)(?<![\\p{L}\\p{N}_])"
                         + Pattern.quote(term)
+                        + ending
                         + "(?![\\p{L}\\p{N}_])";
                 try {
                     if (Pattern.compile(expression).matcher(caption).find()) return true;
