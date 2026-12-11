@@ -295,6 +295,7 @@ public class UltraModSettingsFragment extends Fragment {
             addInfo(FeedActionVisibility.diagnosticSummary());
 
             addSectionLabel("ЧЁРНЫЙ СПИСОК");
+            addToggle("Быстрое добавление в ЧС", "Удерживай кнопку «Поделиться» на видео, чтобы добавить автора, хештеги или оба варианта в локальный чёрный список.", Settings.LOCAL_BLACKLIST_SHARE_ACTION);
             addActionRow("Авторы", blacklistCount(Settings.LOCAL_BLACKLIST_CREATORS) + " в списке",
                     "Не показывать публикации выбранных авторов", () -> showPage("blacklist-creators"));
             addActionRow("Хештеги", blacklistCount(Settings.LOCAL_BLACKLIST_HASHTAGS) + " в списке",
