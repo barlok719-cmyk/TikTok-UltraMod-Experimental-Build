@@ -19,6 +19,8 @@ public class Settings extends BaseSettings {
     // Local-only feed blacklist. Entries are comma/newline separated and stored on-device.
     public static final StringSetting LOCAL_BLACKLIST_CREATORS = new StringSetting("local_blacklist_creators", "");
     public static final StringSetting LOCAL_BLACKLIST_HASHTAGS = new StringSetting("local_blacklist_hashtags", "");
+    // One keyword group per line; alternatives within a group are separated by |.
+    public static final StringSetting LOCAL_BLACKLIST_KEYWORDS = new StringSetting("local_blacklist_keywords", "");
 
     // Hides TikTok's top feed-tab strip; the search control remains separate.
     public static final BooleanSetting HIDE_FEED_TOP_PANEL = new BooleanSetting("hide_feed_top_panel", FALSE, true);
