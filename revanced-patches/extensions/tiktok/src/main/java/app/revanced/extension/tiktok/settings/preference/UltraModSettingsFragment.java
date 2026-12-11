@@ -149,7 +149,8 @@ public class UltraModSettingsFragment extends Fragment {
     private boolean isKnownPage(String page) {
         return PAGE_HOME.equals(page) || "feed".equals(page) || "downloads".equals(page)
                 || "region".equals(page) || "more".equals(page)
-                || "country-picker".equals(page) || "operator-picker".equals(page);
+                || "country-picker".equals(page) || "operator-picker".equals(page)
+                || "blacklist-creators".equals(page) || "blacklist-hashtags".equals(page);
     }
 
     private void showPage(String page) {
@@ -292,6 +293,16 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать музыкальный диск", "Убирать вращающийся диск звука.", Settings.HIDE_FEED_MUSIC, FeedActionVisibility::refresh);
             addInfo(FeedActionVisibility.diagnosticSummary());
 
+            addSectionLabel("ЧЁРНЫЙ СПИСОК");
+            addActionRow("Авторы", blacklistCount(Settings.LOCAL_BLACKLIST_CREATORS) + " в списке",
+                    "Не показывать публикации выбранных авторов", () -> showPage("blacklist-creators"));
+            addActionRow("Хештеги", blacklistCount(Settings.LOCAL_BLACKLIST_HASHTAGS) + " в списке",
+                    "Не показывать публикации с выбранными хештегами", () -> showPage("blacklist-hashtags"));
+
+        } else if ("blacklist-creators".equals(page)) {
+            buildBlacklistPage(Settings.LOCAL_BLACKLIST_CREATORS, "АВТОРЫ", false);
+        } else if ("blacklist-hashtags".equals(page)) {
+            buildBlacklistPage(Settings.LOCAL_BLACKLIST_HASHTAGS, "ХЕШТЕГИ", true);
         } else if ("downloads".equals(page)) {
             addSectionLabel("СОХРАНЕНИЕ");
             addActionRow("Папка загрузок", currentDownloadPath(), "Выбрать расположение и имя подпапки", this::showDownloadPathDialog);
@@ -703,6 +714,95 @@ public class UltraModSettingsFragment extends Fragment {
         }
     }
 
+    private int blacklistCount(StringSetting setting) {
+        String value = setting.get();
+        if (value == null || value.trim().isEmpty()) return 0;
+        int count = 0;
+        for (String item : value.split("[,\\n\\r]+")) if (!item.trim().isEmpty()) count++;
+        return count;
+    }
+
+    private void buildBlacklistPage(StringSetting setting, String section, boolean hashtags) {
+        addSectionLabel(section);
+        addInfo(hashtags
+                ? "Указывай тег вместе с символом #. Сравнение не зависит от регистра."
+                : "Можно указать @имя пользователя или числовой ID автора. Сравнение не зависит от регистра.");
+        addActionRow("Добавить запись", "＋", "Добавить в чёрный список", () -> editBlacklistEntry(setting, hashtags));
+
+        String raw = setting.get();
+        if (raw == null || raw.trim().isEmpty()) {
+            addInfo("Список пока пуст.");
+            return;
+        }
+        for (String rawEntry : raw.split("[,\\n\\r]+")) {
+            final String entry = rawEntry.trim();
+            if (entry.isEmpty()) continue;
+            addActionRow(entry, "Удалить", "Нажми, чтобы убрать эту запись из списка", () -> {
+                List<String> kept = new ArrayList<>();
+                for (String existing : setting.get().split("[,\\n\\r]+")) {
+                    String candidate = existing.trim();
+                    if (!candidate.equalsIgnoreCase(entry)) kept.add(candidate);
+                }
+                setting.save(joinEntries(kept));
+                showPage(hashtags ? "blacklist-hashtags" : "blacklist-creators");
+            });
+        }
+    }
+
+    private String joinEntries(List<String> entries) {
+        StringBuilder result = new StringBuilder();
+        for (String entry : entries) {
+            if (entry == null || entry.trim().isEmpty()) continue;
+            if (result.length() > 0) result.append(", ");
+            result.append(entry.trim());
+        }
+        return result.toString();
+    }
+
+    private void editBlacklistEntry(StringSetting setting, boolean hashtags) {
+        EditText input = new EditText(getActivity());
+        input.setSingleLine(true);
+        input.setTextSize(16);
+        input.setHint(hashtags ? "#пример" : "@username");
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        LinearLayout wrapper = new LinearLayout(getActivity());
+        wrapper.setPadding(dp(20), dp(8), dp(20), 0);
+        wrapper.addView(input, new LinearLayout.LayoutParams(-1, -2));
+        AlertDialog dialog = new AlertDialog.Builder(getActivity())
+                .setTitle(hashtags ? "Добавить хештег" : "Добавить автора")
+                .setView(wrapper)
+                .setPositiveButton("Добавить", null)
+                .setNegativeButton("Отмена", null)
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String entry = input.getText().toString().trim();
+            if (hashtags) {
+                if (!entry.matches("#[\\\\p{L}\\\\p{N}_][\\\\p{L}\\\\p{M}\\\\p{N}_]*")) {
+                    input.setError("Укажи один хештег, начиная с #");
+                    return;
+                }
+            } else {
+                if (entry.startsWith("@")) entry = entry.substring(1);
+                if (!entry.matches("[A-Za-z0-9._]{2,64}") && !entry.matches("[0-9]{5,32}")) {
+                    input.setError("Укажи имя пользователя или числовой ID");
+                    return;
+                }
+                entry = "@" + entry;
+            }
+            for (String existing : setting.get().split("[,\\n\\r]+")) {
+                if (existing.trim().equalsIgnoreCase(entry)) {
+                    input.setError("Такая запись уже есть");
+                    return;
+                }
+            }
+            String before = setting.get().trim();
+            setting.save(before.isEmpty() ? entry : before + ", " + entry);
+            dialog.dismiss();
+            showPage(hashtags ? "blacklist-hashtags" : "blacklist-creators");
+        }));
+        dialog.show();
+    }
+
     private void editString(String title, StringSetting setting, int inputType) {
         EditText input = new EditText(getActivity());
         input.setSingleLine(true);
@@ -842,6 +942,8 @@ public class UltraModSettingsFragment extends Fragment {
 
     private String pageName(String page) {
         if ("feed".equals(page)) return "Лента и фильтрация";
+        if ("blacklist-creators".equals(page)) return "Чёрный список авторов";
+        if ("blacklist-hashtags".equals(page)) return "Чёрный список хештегов";
         if ("downloads".equals(page)) return "Загрузки";
         if ("region".equals(page)) return "Регион и страна";
         if ("country-picker".equals(page)) return "Выбор страны";
@@ -851,6 +953,8 @@ public class UltraModSettingsFragment extends Fragment {
 
     private String pageDescription(String page) {
         if ("feed".equals(page)) return "Настрой, какие публикации и элементы будут отображаться в ленте.";
+        if ("blacklist-creators".equals(page)) return "Добавляй авторов прямо из ленты или вручную. Их публикации будут скрываться локально.";
+        if ("blacklist-hashtags".equals(page)) return "Добавляй хештеги. Публикации с совпадающими тегами будут скрываться локально.";
         if ("downloads".equals(page)) return "Управляй расположением сохранённых видео и водяным знаком.";
         if ("region".equals(page)) return "Настройки региона и данных мобильного оператора.";
         if ("country-picker".equals(page)) return "Выбери страну из каталога.";
