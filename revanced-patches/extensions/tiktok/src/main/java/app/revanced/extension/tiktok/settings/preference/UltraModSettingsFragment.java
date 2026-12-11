@@ -876,7 +876,7 @@ public class UltraModSettingsFragment extends Fragment {
         StringBuilder result = new StringBuilder();
         for (String entry : entries) {
             if (entry == null || entry.trim().isEmpty()) continue;
-            if (result.length() > 0) result.append("\\n");
+            if (result.length() > 0) result.append("\n");
             result.append(entry.trim());
         }
         return result.toString();
