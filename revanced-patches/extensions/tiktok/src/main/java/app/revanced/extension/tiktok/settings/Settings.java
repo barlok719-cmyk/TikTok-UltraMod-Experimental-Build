@@ -23,7 +23,7 @@ public class Settings extends BaseSettings {
     public static final StringSetting LOCAL_BLACKLIST_KEYWORDS = new StringSetting("local_blacklist_keywords", "");
     // Long-pressing the feed Share control opens local blacklist choices.
     public static final BooleanSetting LOCAL_BLACKLIST_SHARE_ACTION =
-            new BooleanSetting("local_blacklist_share_action", TRUE, true);
+            new BooleanSetting("local_blacklist_share_action", TRUE);
 
     // Hides TikTok's top feed-tab strip; the search control remains separate.
     public static final BooleanSetting HIDE_FEED_TOP_PANEL = new BooleanSetting("hide_feed_top_panel", FALSE, true);
