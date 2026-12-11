@@ -13,7 +13,8 @@ public final class FeedItemsFilter {
             new LiveFilter(),
             new StoryFilter(),
             new ImageVideoFilter(),
-            new ShopFilter()
+            new ShopFilter(),
+            new LocalBlacklistFilter()
     );
 
     public static void filter(FeedItemList feedItemList) {
