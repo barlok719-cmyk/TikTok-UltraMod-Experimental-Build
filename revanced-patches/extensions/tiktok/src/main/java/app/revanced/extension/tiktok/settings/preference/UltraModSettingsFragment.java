@@ -777,7 +777,7 @@ public class UltraModSettingsFragment extends Fragment {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String entry = input.getText().toString().trim();
             if (hashtags) {
-                if (!entry.matches("#[\\\\p{L}\\\\p{N}_][\\\\p{L}\\\\p{M}\\\\p{N}_]*")) {
+                if (!entry.matches("#[\\p{L}\\p{N}_][\\p{L}\\p{M}\\p{N}_]*")) {
                     input.setError("Укажи один хештег, начиная с #");
                     return;
                 }
