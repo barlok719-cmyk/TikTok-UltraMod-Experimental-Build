@@ -1,77 +1,199 @@
 package app.revanced.extension.tiktok.feedfilter;
 
+import app.revanced.extension.shared.Utils;
 import app.revanced.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Local-only creator and hashtag blacklist. Entries are stored as comma/newline separated
- * strings so they remain compatible with the extension's existing StringSetting persistence.
- * TikTok model access is reflective because Aweme's obfuscated model surface changes by release.
+ * Local-only feed blacklist.
+ *
+ * Hashtags are exact, case-sensitive TikTok tags. Creator identifiers are case-insensitive.
+ * Keyword groups are newline-separated; alternatives inside a group are separated by '|'.
  */
 public final class LocalBlacklistFilter implements IFilter {
     private static final Pattern HASHTAG =
             Pattern.compile("#[\\p{L}\\p{N}_][\\p{L}\\p{M}\\p{N}_]*");
+    private static final Pattern KEYWORD_SEPARATOR = Pattern.compile("[|]");
 
     @Override
     public boolean getEnabled() {
-        return !tokens(Settings.LOCAL_BLACKLIST_CREATORS.get()).isEmpty()
-                || !tokens(Settings.LOCAL_BLACKLIST_HASHTAGS.get()).isEmpty();
+        return !creatorTokens(Settings.LOCAL_BLACKLIST_CREATORS.get()).isEmpty()
+                || !exactTokens(Settings.LOCAL_BLACKLIST_HASHTAGS.get()).isEmpty()
+                || !keywordGroups(Settings.LOCAL_BLACKLIST_KEYWORDS.get()).isEmpty();
     }
 
     @Override
     public boolean getFiltered(Aweme item) {
         if (item == null) return false;
 
-        Set<String> creators = tokens(Settings.LOCAL_BLACKLIST_CREATORS.get());
+        Set<String> creators = creatorTokens(Settings.LOCAL_BLACKLIST_CREATORS.get());
         if (!creators.isEmpty() && matchesCreator(item, creators)) return true;
 
-        Set<String> hashtags = tokens(Settings.LOCAL_BLACKLIST_HASHTAGS.get());
-        if (hashtags.isEmpty()) return false;
+        Set<String> hashtags = exactTokens(Settings.LOCAL_BLACKLIST_HASHTAGS.get());
+        Set<String> videoHashtags = hashtags(item);
+        for (String tag : videoHashtags) {
+            if (hashtags.contains(tag)) return true;
+        }
 
         String caption = string(item, "getDesc", "desc");
-        if (caption == null) return false;
-        Matcher matcher = HASHTAG.matcher(caption);
-        while (matcher.find()) {
-            if (hashtags.contains(normalize(matcher.group()))) return true;
+        return caption != null && matchesKeywordGroups(caption,
+                keywordGroups(Settings.LOCAL_BLACKLIST_KEYWORDS.get()));
+    }
+
+    /** Adds the selected parts of the current video. Repeated values are silently ignored. */
+    public static void addFromVideo(Aweme item, boolean addCreator, boolean addHashtags) {
+        if (item == null) return;
+
+        if (addCreator) {
+            Object author = property(item, "getAuthor", "author");
+            String uid = first(string(author, "getUid", "uid"),
+                    string(item, "getAuthorUid", "authorUid"));
+            String handle = string(author, "getUniqueId", "uniqueId");
+            String creator = uid != null ? uid : handle;
+            if (creator != null) {
+                appendUnique(Settings.LOCAL_BLACKLIST_CREATORS, creator, false);
+            }
         }
-        return false;
+
+        if (addHashtags) {
+            for (String tag : hashtags(item)) {
+                appendUnique(Settings.LOCAL_BLACKLIST_HASHTAGS, tag, true);
+            }
+        }
+
+        Utils.showToastShort("Добавлено в ЧС");
+    }
+
+    /** Reads both caption tags and TikTok's parsed TextExtraStruct hashtag metadata. */
+    private static Set<String> hashtags(Aweme item) {
+        Set<String> result = new LinkedHashSet<>();
+        String caption = string(item, "getDesc", "desc");
+        if (caption != null) {
+            Matcher matcher = HASHTAG.matcher(caption);
+            while (matcher.find()) result.add(matcher.group());
+        }
+
+        Object extras = property(item, "getTextExtra", "textExtra");
+        if (extras instanceof Collection) {
+            for (Object extra : (Collection<?>) extras) {
+                String name = string(extra, "getHashTagName", "hashTagName");
+                if (name == null) continue;
+                String tag = name.startsWith("#") ? name : "#" + name;
+                if (HASHTAG.matcher(tag).matches()) result.add(tag);
+            }
+        }
+        return result;
     }
 
     private static boolean matchesCreator(Aweme item, Set<String> blocked) {
         Object author = property(item, "getAuthor", "author");
-        String uid = first(string(author, "getUid", "uid"), string(item, "getAuthorUid", "authorUid"));
+        String uid = first(string(author, "getUid", "uid"),
+                string(item, "getAuthorUid", "authorUid"));
         String secUid = string(author, "getSecUid", "secUid");
         String handle = string(author, "getUniqueId", "uniqueId");
-        return contains(blocked, uid) || contains(blocked, secUid) || contains(blocked, handle);
+        return containsCreator(blocked, uid) || containsCreator(blocked, secUid)
+                || containsCreator(blocked, handle);
     }
 
-    private static boolean contains(Set<String> values, String value) {
-        return value != null && values.contains(normalize(value));
+    private static boolean containsCreator(Set<String> values, String value) {
+        return value != null && values.contains(normalizeCreator(value));
     }
 
-    private static Set<String> tokens(String source) {
+    private static Set<String> creatorTokens(String source) {
         Set<String> result = new HashSet<>();
-        if (source == null || source.trim().isEmpty()) return result;
-        for (String entry : source.split("[,\\n\\r]+")) {
-            String normalized = normalize(entry);
+        for (String entry : splitEntries(source)) {
+            String normalized = normalizeCreator(entry);
             if (!normalized.isEmpty()) result.add(normalized);
         }
         return result;
     }
 
-    private static String normalize(String value) {
+    /** Exact spelling is intentional: #News and #news are different TikTok tags. */
+    private static Set<String> exactTokens(String source) {
+        Set<String> result = new HashSet<>();
+        for (String entry : splitEntries(source)) {
+            String tag = entry.trim();
+            if (!tag.isEmpty()) result.add(tag);
+        }
+        return result;
+    }
+
+    private static String[] splitEntries(String source) {
+        return source == null || source.trim().isEmpty()
+                ? new String[0] : source.split("[,\\n\\r]+");
+    }
+
+    private static String normalizeCreator(String value) {
         if (value == null) return "";
         String normalized = value.trim().toLowerCase(Locale.ROOT);
         if (normalized.startsWith("@")) normalized = normalized.substring(1);
         return normalized;
+    }
+
+    private static Set<String> keywordGroups(String source) {
+        Set<String> result = new LinkedHashSet<>();
+        if (source == null || source.trim().isEmpty()) return result;
+        for (String line : source.split("[\\n\\r]+")) {
+            StringBuilder group = new StringBuilder();
+            for (String part : KEYWORD_SEPARATOR.split(line)) {
+                String term = part.trim();
+                if (term.isEmpty()) continue;
+                String normalized = term.toLowerCase(Locale.ROOT);
+                if (group.length() > 0) group.append('|');
+                group.append(normalized);
+            }
+            if (group.length() > 0) result.add(group.toString());
+        }
+        return result;
+    }
+
+    private static boolean matchesKeywordGroups(String caption, Set<String> groups) {
+        for (String group : groups) {
+            for (String term : group.split("[|]")) {
+                if (term.isEmpty()) continue;
+                String expression = "(?iu)(?<![\\p{L}\\p{N}_])"
+                        + Pattern.quote(term)
+                        + "(?![\\p{L}\\p{N}_])";
+                try {
+                    if (Pattern.compile(expression).matcher(caption).find()) return true;
+                } catch (RuntimeException ignored) {
+                    // An invalid or unsupported expression must not break feed rendering.
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void appendUnique(app.revanced.extension.shared.settings.StringSetting setting,
+                                     String value, boolean caseSensitive) {
+        if (value == null || value.trim().isEmpty()) return;
+        String entry = value.trim();
+        Set<String> seen = new HashSet<>();
+        StringBuilder merged = new StringBuilder();
+        for (String existing : splitEntries(setting.get())) {
+            String candidate = existing.trim();
+            if (candidate.isEmpty()) continue;
+            String key = caseSensitive ? candidate : candidate.toLowerCase(Locale.ROOT);
+            if (!seen.add(key)) continue;
+            if (merged.length() > 0) merged.append(", ");
+            merged.append(candidate);
+        }
+        String key = caseSensitive ? entry : entry.toLowerCase(Locale.ROOT);
+        if (seen.add(key)) {
+            if (merged.length() > 0) merged.append(", ");
+            merged.append(entry);
+        }
+        setting.save(merged.toString());
     }
 
     private static String first(String left, String right) {
