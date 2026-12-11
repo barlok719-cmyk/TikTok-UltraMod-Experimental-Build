@@ -37,16 +37,21 @@ public final class FeedAdSkip {
             // TikTok can append or enrich feed items after the response-level list filter has
             // already run. Recheck the actual item that reached the player, using the same local
             // rules, so injected/prefetched items cannot bypass the blacklist.
-            if (aweme != lastBlacklistHandled && LOCAL_BLACKLIST.getEnabled()
-                    && LOCAL_BLACKLIST.getFiltered(aweme)) {
-                Activity activity = getResumedActivity();
-                if (activity != null) {
-                    lastBlacklistHandled = aweme;
-                    lastHandled = aweme;
-                    View decor = activity.getWindow().getDecorView();
-                    Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
-                    return;
+            if (aweme != lastBlacklistHandled) {
+                if (LOCAL_BLACKLIST.getEnabled() && LOCAL_BLACKLIST.getFiltered(aweme)) {
+                    Activity activity = getResumedActivity();
+                    if (activity != null) {
+                        lastBlacklistHandled = aweme;
+                        lastHandled = aweme;
+                        View decor = activity.getWindow().getDecorView();
+                        Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
+                        return;
+                    }
                 }
+                // Only suppress duplicate callbacks for this consecutive item. Once another
+                // item reaches the player, a later revisit of the same blocked item is checked
+                // again rather than being permanently exempted.
+                lastBlacklistHandled = null;
             }
 
             if (aweme == lastHandled || !Settings.SKIP_ADS_AT_RENDER.get()) return;
