@@ -698,7 +698,7 @@ jobs:
             REQUIRED_PATCH_PATTERN='Settings|BytecodePatch@.*'
             FEED_ACTION_ARGS=()
             FEED_TOP_PANEL_ARGS=()
-            if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-no-themes-test" ]; } && [ "$VARIANT" = "original" ]; then
+            if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-no-themes-test" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-blacklist-experiment" ]; } && [ "$VARIANT" = "original" ]; then
               FEED_ACTION_ARGS=(-e "Feed action visibility")
               FEED_TOP_PANEL_ARGS=(-e "Hide feed top panel")
               REQUIRED_PATCH_PATTERN="${REQUIRED_PATCH_PATTERN}|Feed action visibility|Hide feed top panel"
