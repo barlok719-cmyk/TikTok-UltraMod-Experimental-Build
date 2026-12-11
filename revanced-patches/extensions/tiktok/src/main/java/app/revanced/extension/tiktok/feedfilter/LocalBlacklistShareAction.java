@@ -35,6 +35,12 @@ public final class LocalBlacklistShareAction {
             if (!INSTALLED.add(shareView)) return;
         }
         shareView.setLongClickable(true);
+        CharSequence originalDescription = shareView.getContentDescription();
+        String hint = "Удерживайте для добавления в ЧС";
+        if (originalDescription == null || !originalDescription.toString().contains(hint)) {
+            shareView.setContentDescription(originalDescription == null
+                    ? hint : originalDescription + ". " + hint);
+        }
         shareView.setOnLongClickListener(view -> {
             if (!Settings.LOCAL_BLACKLIST_SHARE_ACTION.get()) return false;
             Aweme item = currentAweme;
