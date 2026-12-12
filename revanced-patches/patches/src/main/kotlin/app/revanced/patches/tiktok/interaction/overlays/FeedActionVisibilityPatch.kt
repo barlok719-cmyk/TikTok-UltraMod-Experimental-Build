@@ -3,6 +3,8 @@ package app.revanced.patches.tiktok.interaction.overlays
 import app.revanced.patcher.*
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.extensions.instructions
+import app.revanced.patcher.util.proxy.mutableTypes.MutableMethod
 import app.revanced.patcher.patch.BytecodePatchContext
 import app.revanced.patcher.patch.bytecodePatch
 import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
@@ -21,7 +23,7 @@ private const val ANDROID_VIEW = "Landroid/view/View;"
 private const val LONG_CLICK_LISTENER = "Landroid/view/View\$OnLongClickListener;"
 
 /** Wrap TikTok's native Share long-click assignments so its listener remains the fallback. */
-private fun app.revanced.patcher.util.proxy.mutableTypes.MutableMethod.wrapShareLongClicks() {
+private fun MutableMethod.wrapShareLongClicks() {
     val sites = instructions.withIndex().filter { (_, instruction) ->
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
         val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference
