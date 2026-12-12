@@ -18,7 +18,7 @@ private const val CONTROLLER =
 
 private const val LOCAL_BLACKLIST_SHARE = "Lapp/revanced/extension/tiktok/feedfilter/LocalBlacklistShareAction;"
 private const val ANDROID_VIEW = "Landroid/view/View;"
-private const val LONG_CLICK_LISTENER = "Landroid/view/View\\$OnLongClickListener;"
+private const val LONG_CLICK_LISTENER = "Landroid/view/View\$OnLongClickListener;"
 
 /** Wrap TikTok's native Share long-click assignments so its listener remains the fallback. */
 private fun app.revanced.patcher.util.proxy.mutableTypes.MutableMethod.wrapShareLongClicks() {
