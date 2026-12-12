@@ -396,3 +396,25 @@
 - Следующее исправление нельзя сводить к безусловному возврату `true`: это может скрыть обычное меню, не открыв меню ЧС. Нужно обеспечить единый жестовый обработчик: при удержании открыть действие ЧС и поглотить последующий UP/click; при коротком нажатии оставить штатный TikTok share sheet. Если текущий Aweme недоступен, долгий жест не должен превращаться в обычный tap, но необходимо отдельно диагностировать получение Aweme.
 - До выяснения причины не менять Quick Share gate fingerprint, другие патчи ленты, фильтры, логотип, настройки и стабильную ветку.
 - Runtime-статус функции: **частично работает — Quick Share подавлен, меню UltraMod не открывается; задача не решена**.
+
+
+### Сетевой анализ HushFeed и исправление Share long-click (2026-12-12)
+
+- Проверен исходный код HushFeed от SysAdminDoc. Его README прямо указывает совместимость HushFeed v0.87.0 с TikTok Global 48.1.3 / versionCode 2024801030. Это не просто общий Android-пример: найден патч именно для того же TikTok build.
+- В HushFeed найдено разделение двух независимых механизмов:
+  1. `DisableLongPressQuickSharePatch` меняет внутренний gate Quick Share.
+  2. `LongPressPatch` отдельно оборачивает каждый `View.setOnLongClickListener`, назначаемый внутри `VideoShareAssem.onViewCreated`, через `RailHold.setShareLongClick`.
+- HushFeed не пытается определять share listener по ID `ggb`. Он доверяет семантическому владельцу `VideoShareAssem` и оборачивает все long-click назначения внутри этого метода. Его runtime-обёртка возвращает `true`, когда жест забран патчем, чтобы отпускание не превратилось в обычный tap.
+- В нашей ветке вызов `wrapShareLongClicks()` в `FeedActionVisibilityPatch.kt` уже присутствовал, однако runtime-метод `LocalBlacklistShareAction.wrapLongClickListener()` дополнительно проверял resource entry name `ggb`. Если TikTok назначает listener на внутреннюю View-обёртку, проверка отвергает её и возвращает оригинальный listener. Это наиболее вероятная причина того, что Quick Share gate подавлен, но наш диалог не открывается.
+- Найден второй подтверждённый путь к наблюдаемому поведению: если `currentAweme == null`, прежний `handleLongPress()` возвращал `false`; wrapper передавал жест оригинальному listener, а отпускание могло открыть обычный share sheet. Это не единственное возможное объяснение, но полностью соответствует наблюдаемому fallback.
+- Внесено исправление в `LocalBlacklistShareAction.java`:
+  - удалена хрупкая проверка resource entry name `ggb`; wrapper теперь принимает listener, найденный в точном методе TikTok `VideoShareAssem.onViewCreated`;
+  - при включённой настройке обработчик всегда возвращает `true` после long-click, в том числе если `Aweme` временно отсутствует, поэтому удержание не должно превращаться в обычный tap;
+  - если `Aweme` отсутствует, вместо молчаливого fallback показывается диагностическое уведомление «Не удалось определить текущее видео»;
+  - если `Aweme` доступен, открывается прежний диалог выбора автора/хештегов;
+  - при выключенной настройке вызывается оригинальный TikTok long-click listener; обычный click listener не изменяется.
+- Kotlin patch, Quick Share gate, feed filters, logo, visibility hooks, settings и стабильная ветка не менялись.
+- Коммит исправления: `9d08c28a05bd9c4b0e92bd7200f03d06ee265869`.
+- Следующая проверка: CI должен подтвердить компиляцию. На устройстве проверить: long press показывает диалог; если появляется диагностический toast — listener уже перехвачен, но источник Aweme требует отдельной правки; короткий tap открывает штатный share sheet; выключенная настройка восстанавливает штатное поведение.
+- Статус: **кодовая причина найдена и исправлена; runtime-результат ещё не подтверждён**.
+- Источники исследования: `SysAdminDoc/HushFeed`, файлы `QuickShareGate.kt`, `DisableLongPressQuickSharePatch.kt`, `LongPressPatch.kt`, `RailHold.kt`, `RailHold.java`, README v0.87.0. Ссылки: https://github.com/SysAdminDoc/HushFeed/ и https://github.com/SysAdminDoc/HushFeed/blob/main/patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/gesture/RailHold.kt
