@@ -365,3 +365,21 @@
 - Не удалять фильтр авторов/хештегов/ключевых слов, настройки, лого, скрытие значков и верхней панели.
 - Не менять стабильную ветку и не возвращать неудачный эксперимент с темами.
 - Текущий статус после коммита: исправление включено в CI; runtime-работоспособность ещё не подтверждена.
+
+
+### Результат сборки №127 и дополнительное исправление (2026-12-12)
+
+- Workflow run #127, ID `48957634841`, commit `ebcee6aa8620fdac104beaf2e89989bf7eccff8b`, ветка `ultramod/48.1.3-blacklist-fix-work`.
+- GitHub Actions завершился `success`; все 22 основных шага job завершились успешно, включая Build ReVanced Patches, Merge and patch APKs, diagnostics, Sign Universal APKs, Verify APK package/version/signing certificate и Upload prototype APK.
+- Патч-лог подтвердил:
+  - `Long press Quick Share gate resolved: LX/0HCa;->LJ; mode gate LX/07pE;->LIZ()I.`
+  - `Feed action visibility succeeded`
+  - `Feed filter succeeded`
+  - `Hide feed top panel succeeded`
+- APK артефакт: `tiktok-ultramod-apk`, ID `16610645129`, не истёк; пакет `com.zhiliaoapp.musically`, versionName `48.1.3`, versionCode `2024801030`. Проверка подписи прошла.
+- Логотип: workflow содержит уникальное разрешение `drawable/cfx` и запись о внедрении UltraMod splash в этот ресурс; механизм не удалён.
+- Важно: успешный CI не доказывает runtime-работу долгого нажатия. При ревизии исходников найдено, что `LocalBlacklistShareAction.setCurrentAweme(Aweme)` был объявлен, но вызова этого метода не было. Поэтому `currentAweme` мог оставаться `null`, а `handleLongPress` не открывал диалог даже при успешном отключении Quick Share.
+- Исправление: в `FeedFilterPatch.kt` в уже существующий `onRenderFirstFrameMethod` hook добавлен вызов `LocalBlacklistShareAction.setCurrentAweme(v0)` для того же текущего `Aweme`, который передаётся в `FeedAdSkip.onAwemeRendered`. Существующий ad-skip hook сохранён, другие фильтры не заменялись.
+- Коммит исправления: `7b2a815e7eaf4e92eb9e411543d90361c72ee732`.
+- Следующий шаг: проверить автоматически запущенную сборку после этого коммита. Затем проверить на устройстве: long press Share открывает меню ЧС; обычный tap открывает штатный share sheet; выключенная настройка сохраняет штатное поведение. Не считать исправление готовым до runtime-теста.
+- Стабильная ветка `ultramod/48.1.3-working-baseline` не затронута.
