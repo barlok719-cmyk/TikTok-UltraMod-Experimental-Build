@@ -9,9 +9,34 @@ import app.revanced.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.revanced.util.indexOfFirstInstruction
 import app.revanced.util.indexOfFirstInstructionReversed
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val CONTROLLER =
     "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;"
+
+private const val LOCAL_BLACKLIST_SHARE = "Lapp/revanced/extension/tiktok/feedfilter/LocalBlacklistShareAction;"
+private const val ANDROID_VIEW = "Landroid/view/View;"
+private const val LONG_CLICK_LISTENER = "Landroid/view/View\\$OnLongClickListener;"
+
+/** Wrap TikTok's native Share long-click assignments so its listener remains the fallback. */
+private fun app.revanced.patcher.util.proxy.mutableTypes.MutableMethod.wrapShareLongClicks() {
+    val sites = instructions.withIndex().filter { (_, instruction) ->
+        if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
+        val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        method?.definingClass == ANDROID_VIEW && method.name == "setOnLongClickListener" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(LONG_CLICK_LISTENER)
+    }.map { it.index }
+    check(sites.isNotEmpty()) { "VideoShareAssem.onViewCreated has no View.setOnLongClickListener call" }
+    sites.asReversed().forEach { index ->
+        val call = instructions[index] as FiveRegisterInstruction
+        val smali = "invoke-static { v" + call.registerC + ", v" + call.registerD + " }, " +
+            LOCAL_BLACKLIST_SHARE + "->wrapLongClickListener(" + ANDROID_VIEW + LONG_CLICK_LISTENER + ")" + LONG_CLICK_LISTENER + "\n" +
+            "move-result-object v" + call.registerD
+        addInstructions(index, smali)
+    }
+}
 
 internal val BytecodePatchContext.likeComponentOnViewCreated by gettingFirstMethodDeclaratively {
     name("onViewCreated")
@@ -101,6 +126,7 @@ val feedActionVisibilityPatch = bytecodePatch(
             shareAfterSuper,
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onShareViewCreated(Landroid/view/View;)V",
         )
+        shareComponentOnViewCreated.wrapShareLongClicks()
 
         val avatarAfterSuper = avatarComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
         check(avatarAfterSuper > 0) { "FeedAvatarAssemWrap.onViewCreated has no superclass call" }
