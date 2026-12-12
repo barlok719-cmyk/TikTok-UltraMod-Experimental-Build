@@ -6,6 +6,7 @@ import android.view.View;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 
+import app.revanced.extension.shared.Utils;
 import app.revanced.extension.tiktok.settings.Settings;
 
 import java.util.Collections;
@@ -54,35 +55,33 @@ public final class LocalBlacklistShareAction {
     }
 
     /**
-     * Wrap TikTok's actual listener at the point it is assigned. If our action is unavailable,
-     * the original TikTok listener receives the long press unchanged.
+     * Called only for listeners assigned inside TikTok's VideoShareAssem.onViewCreated.
+     * That owner is the semantic Share component, so checking the receiver's resource name
+     * is both unnecessary and brittle: TikTok may assign the listener to an inner wrapper.
+     *
+     * A handled long press must return true even if the current Aweme is temporarily unavailable.
+     * Returning false here lets Android/TikTok treat the release as an ordinary click, which
+     * opens the native share sheet after Quick Share itself has been gated off.
      */
     public static View.OnLongClickListener wrapLongClickListener(
             View button, View.OnLongClickListener original) {
         if (button == null) return original;
-        // Match the exact resource ID used by FeedActionVisibility.findByName(root, "ggb").
-        // Do not depend on install() having run before TikTok assigns its listener.
-        if (!isShareButton(button)) return original;
         button.setLongClickable(true);
         return view -> {
-            if (handleLongPress(view)) return true;
+            if (Settings.LOCAL_BLACKLIST_SHARE_ACTION.get()) {
+                handleLongPress(view);
+                return true;
+            }
             return original != null && original.onLongClick(view);
         };
     }
 
-    private static boolean isShareButton(View view) {
-        if (view == null || view.getId() == View.NO_ID) return false;
-        try {
-            return "ggb".equals(view.getResources().getResourceEntryName(view.getId()));
-        } catch (android.content.res.Resources.NotFoundException ignored) {
-            return false;
-        }
-    }
-
-    private static boolean handleLongPress(View view) {
-        if (!Settings.LOCAL_BLACKLIST_SHARE_ACTION.get()) return false;
+    private static void handleLongPress(View view) {
         Aweme item = currentAweme;
-        if (item == null) return false;
+        if (item == null) {
+            Utils.showToastShort("Не удалось определить текущее видео");
+            return;
+        }
 
         new AlertDialog.Builder(view.getContext())
                 .setTitle("Добавить в чёрный список")
@@ -101,6 +100,5 @@ public final class LocalBlacklistShareAction {
                 })
                 .setNegativeButton("Отмена", null)
                 .show();
-        return true;
     }
 }
