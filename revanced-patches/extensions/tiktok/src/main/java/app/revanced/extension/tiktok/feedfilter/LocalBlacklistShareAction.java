@@ -37,6 +37,18 @@ public final class LocalBlacklistShareAction {
         return Settings.LOCAL_BLACKLIST_SHARE_ACTION.get() ? 0 : originalMode;
     }
 
+    /**
+     * Handles TikTok 48.1.3's actual Share hold path, which is driven by a delayed touch
+     * runnable rather than the View.OnLongClickListener on the Share component.
+     *
+     * @return true when UltraMod consumed the hold and the native action must be skipped.
+     */
+    public static boolean handleShareLongPress(View shareRoot) {
+        if (!Settings.LOCAL_BLACKLIST_SHARE_ACTION.get()) return false;
+        handleLongPress(shareRoot);
+        return true;
+    }
+
     /** Adds an accessibility hint without replacing TikTok's native listeners. */
     public static void install(View shareView) {
         if (shareView == null) return;
@@ -68,15 +80,16 @@ public final class LocalBlacklistShareAction {
         if (button == null) return original;
         button.setLongClickable(true);
         return view -> {
-            if (Settings.LOCAL_BLACKLIST_SHARE_ACTION.get()) {
-                handleLongPress(view);
-                return true;
-            }
+            if (handleShareLongPress(view)) return true;
             return original != null && original.onLongClick(view);
         };
     }
 
     private static void handleLongPress(View view) {
+        if (view == null) {
+            Utils.showToastShort("Не удалось определить кнопку Share");
+            return;
+        }
         Aweme item = currentAweme;
         if (item == null) {
             Utils.showToastShort("Не удалось определить текущее видео");
