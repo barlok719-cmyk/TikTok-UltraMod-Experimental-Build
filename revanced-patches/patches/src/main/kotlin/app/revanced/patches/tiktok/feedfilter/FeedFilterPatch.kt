@@ -57,6 +57,7 @@ val feedFilterPatch = bytecodePatch(
             """
                 invoke-virtual { p0 }, Lcom/ss/android/ugc/aweme/feed/panel/BaseListFragmentPanel;->${getCurrentAwemeMethod.name}()Lcom/ss/android/ugc/aweme/feed/model/Aweme;
                 move-result-object v0
+                invoke-static { v0 }, Lapp/revanced/extension/tiktok/feedfilter/LocalBlacklistShareAction;->setCurrentAweme(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)V
                 invoke-static { v0 }, Lapp/revanced/extension/tiktok/feedfilter/FeedAdSkip;->onAwemeRendered(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)V
             """,
         )
