@@ -3,6 +3,8 @@ package app.revanced.patches.tiktok.interaction.overlays
 import app.revanced.patcher.*
 import app.revanced.patcher.extensions.addInstruction
 import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.extensions.addInstructionsWithLabels
+import app.revanced.patcher.extensions.ExternalLabel
 import app.revanced.patcher.extensions.instructions
 import app.revanced.patcher.util.proxy.mutableTypes.MutableMethod
 import app.revanced.patcher.patch.BytecodePatchContext
@@ -17,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val CONTROLLER =
     "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;"
@@ -148,6 +151,44 @@ private fun MutableMethod.wrapShareLongClicks() {
     }
 }
 
+/**
+ * TikTok 48.1.3 handles the real Share hold through bt() -> a custom OnTouchListener ->
+ * bindShareLongPress's delayed Runnable -> VideoShareAssem.jt(). The ordinary long-click
+ * listeners above are not the path that opens Quick Share. Intercept jt() before its native
+ * long-press action is dispatched.
+ */
+private fun MutableMethod.routeShareTouchLongPress() {
+    check(returnType == "Z" && parameterTypes.isEmpty()) {
+        "Share touch long-press callback no longer has the expected jt()Z signature"
+    }
+    val markers = instructions.mapNotNull { it.getReference<StringReference>()?.string }.toSet()
+    check("long_press_more_button" in markers && "video_share_button_long_click" in markers) {
+        "VideoShareAssem.jt() no longer matches TikTok's Share long-press action markers"
+    }
+    val originalEntry = instructions.firstOrNull()
+        ?: throw PatchException("VideoShareAssem.jt() has no instructions")
+    val registerCount = implementation?.registerCount
+        ?: throw PatchException("VideoShareAssem.jt() has no implementation")
+    check(registerCount > parameterTypes.size + 1) {
+        "VideoShareAssem.jt() has no local register for the Share hold guard"
+    }
+
+    addInstructionsWithLabels(
+        0,
+        """
+            invoke-virtual { p0 }, Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;->getContentView()Landroid/view/View;
+            move-result-object v0
+            invoke-static { v0 }, ${LOCAL_BLACKLIST_SHARE}->handleShareLongPress(Landroid/view/View;)Z
+            move-result v0
+            if-eqz v0, :ultramod_original_share_long_press
+            const/4 v0, 0x1
+            return v0
+        """.trimIndent(),
+        ExternalLabel("ultramod_original_share_long_press", originalEntry),
+    )
+    println("Local blacklist Share touch-hold hook installed: VideoShareAssem.jt()Z")
+}
+
 internal val BytecodePatchContext.likeComponentOnViewCreated by gettingFirstMethodDeclaratively {
     name("onViewCreated")
     definingClass("/feed/assem/digg/VideoDiggAssem;")
@@ -174,6 +215,12 @@ internal val BytecodePatchContext.shareComponentOnViewCreated by gettingFirstMet
     definingClass("/feed/assem/share/VideoShareAssem;")
     returnType("V")
     parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.shareTouchLongPressAction by gettingFirstMethodDeclaratively {
+    name("jt")
+    definingClass("/feed/assem/share/VideoShareAssem;")
+    returnType("Z")
 }
 
 internal val BytecodePatchContext.avatarComponentOnViewCreated by gettingFirstMethodDeclaratively {
@@ -240,6 +287,7 @@ val feedActionVisibilityPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onShareViewCreated(Landroid/view/View;)V",
         )
         shareComponentOnViewCreated.wrapShareLongClicks()
+        shareTouchLongPressAction.routeShareTouchLongPress()
 
         val avatarAfterSuper = avatarComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
         check(avatarAfterSuper > 0) { "FeedAvatarAssemWrap.onViewCreated has no superclass call" }
