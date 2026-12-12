@@ -52,6 +52,11 @@ public final class LocalBlacklistShareAction {
     public static View.OnLongClickListener wrapLongClickListener(
             View button, View.OnLongClickListener original) {
         if (button == null) return original;
+        synchronized (INSTALLED) {
+            // VideoShareAssem also assigns long-click listeners to child views. Only the
+            // verified ggb Share control should receive the blacklist action.
+            if (!INSTALLED.contains(button)) return original;
+        }
         button.setLongClickable(true);
         return view -> {
             if (handleLongPress(view)) return true;
