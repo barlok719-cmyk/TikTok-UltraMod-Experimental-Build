@@ -3,7 +3,7 @@ name: Automate TikTok Patching
 concurrency:
   group: ultramod-build-${{ github.ref }}
   cancel-in-progress: true
-# Tik-Tok Ultra Mod 1.3 — TikTok 48.1.3 compatibility port.
+# Tik-Tok Ultra Mod 1.4 — TikTok 48.1.3 compatibility port.
 # Compatibility runs are isolated on ultramod/48.1.3-port; all selected patch failures are fatal.
 # 2026-12-09: include favorite/digg class fingerprints in focused DEX diagnostics.
 
@@ -1011,9 +1011,9 @@ jobs:
           sign_variant() {
             VARIANT="$1"
             if [ "$VARIANT" = "original" ]; then
-              OUTPUT_APK="Tik-Tok Ultra Mod 1.3.apk"
+              OUTPUT_APK="Tik-Tok Ultra Mod 1.4.apk"
             else
-              OUTPUT_APK="Tik-Tok Ultra Mod 1.3 (Asia).apk"
+              OUTPUT_APK="Tik-Tok Ultra Mod 1.4 (Asia).apk"
             fi
             $APKSIGNER sign --ks new.keystore \
               --ks-pass pass:${{ secrets.KEYSTORE_PASSWORD }} \
@@ -1036,7 +1036,7 @@ jobs:
           AAPT=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt | sort -V | tail -1)
           APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)
 
-          for APK in "Tik-Tok Ultra Mod 1.3.apk" "Tik-Tok Ultra Mod 1.3 (Asia).apk"; do
+          for APK in "Tik-Tok Ultra Mod 1.4.apk" "Tik-Tok Ultra Mod 1.4 (Asia).apk"; do
             [ -f "$APK" ] || continue
             echo "=== APK: $APK ==="
             echo "SHA-256:"
@@ -1054,8 +1054,8 @@ jobs:
         with:
           name: tiktok-ultramod-apk
           path: |
-            Tik-Tok Ultra Mod 1.3.apk
-            Tik-Tok Ultra Mod 1.3 (Asia).apk
+            Tik-Tok Ultra Mod 1.4.apk
+            Tik-Tok Ultra Mod 1.4 (Asia).apk
           if-no-files-found: error
           retention-days: 14
 
@@ -1083,16 +1083,16 @@ jobs:
             echo "Automated build of tiktok-rv."
             echo
 
-            if [ -f "Tik-Tok Ultra Mod 1.3.apk" ]; then
+            if [ -f "Tik-Tok Ultra Mod 1.4.apk" ]; then
               ORIGINAL_VERSION=$($AAPT dump badging raw-base-original.apk | grep -oP "versionName='\K[^']+")
               echo "- original: com.zhiliaoapp.musically v${ORIGINAL_VERSION}"
-              ASSETS+=("Tik-Tok Ultra Mod 1.3.apk")
+              ASSETS+=("Tik-Tok Ultra Mod 1.4.apk")
             fi
 
-            if [ -f "Tik-Tok Ultra Mod 1.3 (Asia).apk" ]; then
+            if [ -f "Tik-Tok Ultra Mod 1.4 (Asia).apk" ]; then
               ASIA_VERSION=$($AAPT dump badging raw-base-asia.apk | grep -oP "versionName='\K[^']+")
               echo "- asia: com.ss.android.ugc.trill v${ASIA_VERSION}"
-              ASSETS+=("Tik-Tok Ultra Mod 1.3 (Asia).apk")
+              ASSETS+=("Tik-Tok Ultra Mod 1.4 (Asia).apk")
             fi
 
             for VARIANT in original asia; do
@@ -1112,7 +1112,7 @@ jobs:
             RELEASE_TITLE="tiktok-rv $TAG"
           else
             TAG="ultramod-48.1.3-${GITHUB_SHA:0:7}"
-            RELEASE_TITLE="Tik-Tok Ultra Mod 1.3 — TikTok 48.1.3 (${GITHUB_SHA:0:7})"
+            RELEASE_TITLE="Tik-Tok Ultra Mod 1.4 — TikTok 48.1.3 (${GITHUB_SHA:0:7})"
           fi
           if [ ${#ASSETS[@]} -eq 0 ]; then
             echo "::error::No signed APKs are available for release."
