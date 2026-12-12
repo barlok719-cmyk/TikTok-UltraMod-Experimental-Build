@@ -28,6 +28,14 @@ public final class LocalBlacklistShareAction {
         currentAweme = aweme;
     }
 
+    /**
+     * TikTok's internal Quick Share gate returns an integer mode.
+     * Mode 0 disables the native long-press Quick Share path.
+     */
+    public static int overrideLongPressQuickShare(int originalMode) {
+        return Settings.LOCAL_BLACKLIST_SHARE_ACTION.get() ? 0 : originalMode;
+    }
+
     /** Adds an accessibility hint without replacing TikTok's native listeners. */
     public static void install(View shareView) {
         if (shareView == null) return;
@@ -52,16 +60,23 @@ public final class LocalBlacklistShareAction {
     public static View.OnLongClickListener wrapLongClickListener(
             View button, View.OnLongClickListener original) {
         if (button == null) return original;
-        synchronized (INSTALLED) {
-            // VideoShareAssem also assigns long-click listeners to child views. Only the
-            // verified ggb Share control should receive the blacklist action.
-            if (!INSTALLED.contains(button)) return original;
-        }
+        // Match the exact resource ID used by FeedActionVisibility.findByName(root, "ggb").
+        // Do not depend on install() having run before TikTok assigns its listener.
+        if (!isShareButton(button)) return original;
         button.setLongClickable(true);
         return view -> {
             if (handleLongPress(view)) return true;
             return original != null && original.onLongClick(view);
         };
+    }
+
+    private static boolean isShareButton(View view) {
+        if (view == null || view.getId() == View.NO_ID) return false;
+        try {
+            return "ggb".equals(view.getResources().getResourceEntryName(view.getId()));
+        } catch (android.content.res.Resources.NotFoundException ignored) {
+            return false;
+        }
     }
 
     private static boolean handleLongPress(View view) {
