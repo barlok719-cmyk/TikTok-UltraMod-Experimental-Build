@@ -1058,7 +1058,14 @@ jobs:
           set -euo pipefail
           mkdir -p diagnostics
           APK="Tik-Tok Ultra Mod 1.4.apk"
-          test -s "$APK" || { echo "::error::Final signed original TikTok APK is missing."; exit 1; }
+          if [ ! -s "$APK" ]; then
+            if [ "$BUILD_VARIANT" = "asia" ]; then
+              echo "Asia-only build selected; original TikTok final-APK checks are not applicable."
+              exit 0
+            fi
+            echo "::error::Final signed original TikTok APK is missing."
+            exit 1
+          fi
 
           echo "Running DEX diagnostics against the FINAL SIGNED UltraMod APK, not raw-base/raw-merged input."
           python3 -m tools.tiktok_accent.dex_diagnostics "$APK" \
