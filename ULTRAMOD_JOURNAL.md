@@ -619,3 +619,19 @@ BUILD STOPPED — mandatory patch validation failed.
 - Patch log сборки №131 отдельно отмечает успешное применение всех 11 явно выбранных патчей: Disable login requirement, Downloads, Feed action visibility, Feed filter, Hide feed top panel, Playback speed, Profile background, Remember clear display, SIM spoof, Settings, Show seekbar.
 - Ограничение: наличие extension-класса или fingerprint-строки само по себе не доказывает, что каждая точка внедрения вызывается в runtime. Для полной системы PASS по каждому hook требуется отдельный реестр точных DEX callsite assertions; эта инвентаризация не подменяет такую проверку.
 - Статус: **основные extension-классы и patch fingerprints присутствуют в финальном APK №131; runtime остальных функций не переобъявляется как подтверждённый.**
+
+
+### Проверка DEX-инструкций Share callback в APK №131 (2026-12-13)
+
+- Разобран префикс code_item метода `VideoShareAssem.jt()Z` из `classes40.dex`.
+- Подтверждена последовательность инструкций:
+  1. `invoke-virtual` → `ReusedUISlotAssem.getContentView()`;
+  2. `move-result-object v0`;
+  3. `invoke-static` → `LocalBlacklistShareAction.handleShareLongPress(View)`;
+  4. `move-result v0`;
+  5. `if-eqz v0` с переходом на исходный код метода;
+  6. при обработанном удержании выполняется `const/4 v0, 1` и `return v0`.
+- Переход `if-eqz` имеет смещение к исходному коду после вставленного блока; обычный путь callback сохраняется, а обработанный жест возвращает true.
+- Иерархия типов из class definitions:
+  `VideoShareAssem → BaseCellSlotComponent → ReusedUISlotAssem → ReusedUIAssem`. Следовательно, receiver и вызов `getContentView()` согласованы с фактической цепочкой наследования.
+- Статический вывод: **в APK №131 корректно встроен ранний перехват callback с сохранением исходной ветки при false и поглощением удержания при true. Это не заменяет runtime-тест реального жеста на устройстве.**
