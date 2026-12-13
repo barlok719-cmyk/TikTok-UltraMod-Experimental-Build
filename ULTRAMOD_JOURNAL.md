@@ -807,3 +807,48 @@ This is the authoritative runtime result. Build #150 must no longer be described
 6. Build a new candidate only after code/resource evidence is complete. Do not ask the user to install an unverified build; #150 remains diagnostic and must not be overwritten.
 
 Status at this entry: **#150 CI/static validation passed, but runtime testing failed for five feed-action visibility controls and the UltraMod logo. Blacklist, filtering, top-panel hiding and author hiding work on device. Root-cause investigation is in progress; no fix is claimed yet.**
+
+
+## 2026-12-13 — #150 feed-action root hierarchy diagnosis and focused fix
+
+### Source APK evidence (TikTok 48.2.3)
+
+The #150 APK artifact was downloaded and its resource table and compiled layout XML were inspected. The previous child-name lookup assumptions were not valid for several feed components:
+
+- Like component layout: `res/b/bkp.xml`, root `htd`, action frame `ht2`, icon `hsx`, count `ht3`. The old `ggb` ID does not appear in any compiled XML layout.
+- Favorite component layout: `res/b/bks.xml`, root `jrt`, action container `jru`, inner icon container `jqp`, icon `jqi`, count `jqr`. The old `iff` ID appears in an unrelated layout and is not the Favorite component's target.
+- Share component layout: `res/b/bkw.xml`, root `xte`, inner action container `xph`, count `xpk`. The old `ggb` ID is not the Share component's root or child.
+- Music component layout: `res/b/bkn.xml`, root `r4j`, music cover subtree includes `r1w/r1u/r1x/r1z`. The old `psl` ID is used by unrelated layouts, not this music component.
+- Comment ID `exo` exists in layout `an4` (`res/b/ajp.xml`) as a child of root `er4`; its component ancestry must remain covered by runtime diagnostics.
+
+The source DEX confirms that the component methods are distinct Assem components and the native classes retrieve their own child IDs. Rather than guessing more obfuscated child names, the focused fix uses the dedicated root View passed to each component's `onViewCreated` hook. These roots are the action components themselves in the inspected 48.2.3 layouts. Hiding their root with `INVISIBLE` preserves the layout slot.
+
+### Code changes committed to `ultramod/48.2-port`
+
+- Commit `af00e9ea69ea31256d07dccedc78a6d244e37db7`:
+  - Changed Like, Comments, Favorite, Share, Author and Music visibility handlers to register the dedicated component root.
+  - Kept the favorite-state callback/guard logic; no favorite state handler was replaced.
+  - Kept the local blacklist Share long-press callback and its native fallback unchanged.
+  - Moved the Share accessibility hint to the semantic Share component root rather than looking up the stale `ggb` child ID.
+  - Replaced the single last-message diagnostic with per-component diagnostics recording View class, resource ID, attachment state and visibility.
+  - Updated the source comment to TikTok 48.2.3.
+- Commit `239429808725b452764b3cfa2aa4b6c7a1eed21a`:
+  - Added `--validate-feed-action-hooks` to final DEX diagnostics.
+  - Validator requires all six exact component `onViewCreated` hooks, all seven root visibility handler methods (including favorite-state reapply), and the Favorite state hook in `VideoFavoriteAssem.Tt(LX/08xz;)V`.
+- Commit `864aefc8a25ea11e4051db735cc0e9311a4e2273`:
+  - Workflow invokes the new feed-action hook validator on the final signed APK.
+  - Final report will distinguish static hook presence from runtime success.
+
+### Logo investigation
+
+- The final APK manifest's `android:icon` and `android:roundIcon` both reference `mipmap/c` (resource ID `0x7f0e0002`), which resolves to TikTok's existing mipmap assets.
+- The workflow's custom UltraMod image replacement only targets `drawable/cfx` (the splash resource). Its byte-for-byte PASS does not prove that the launcher icon is branded.
+- User reported that the UltraMod logo disappeared and the original TikTok logo returned. The exact surface is not yet confirmed: launcher icon versus launch/splash screen. Do not silently substitute the splash image as a launcher icon or claim that both are fixed. Confirm the intended surface before changing launcher resources.
+
+### Current CI
+
+- Workflow run #153: `49085252087`, branch `ultramod/48.2-port`, commit `864aefc8a25ea11e4051db735cc0e9311a4e2273`.
+- Status at journal entry: in progress. Do not approve or deliver the APK until Python diagnostics compile, all selected patches apply, signing succeeds, final DEX validation passes, and the final report is inspected.
+- #150 remains diagnostic only. The user must test the next candidate on-device; static hook validation is not a substitute for runtime confirmation.
+
+Status: **Focused root-based visibility fix and stronger final DEX validation are committed; CI #153 is running. Runtime success is not yet claimed. Logo surface still requires clarification.**
