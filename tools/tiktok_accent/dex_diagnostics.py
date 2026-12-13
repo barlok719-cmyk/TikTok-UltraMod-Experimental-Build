@@ -116,6 +116,7 @@ def main() -> int:
                         or "handleShareLongPress".lower() in lower
                         or "long_press_more_button" in lower
                         or "video_share_button_long_click" in lower
+                        or (args.validate_core_extensions and descriptor.startswith("Lapp/revanced/extension/tiktok/"))
                     )
                     if not relevant:
                         continue
