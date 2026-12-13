@@ -690,3 +690,15 @@ BUILD STOPPED — mandatory patch validation failed.
 - Важно: наличие extension-классов и успешное применение patch definitions — статические критерии совместимости, но не доказательство runtime-работы каждой функции. Для каждого нового TikTok APK отдельно сверяются patch report, DEX hooks, logo mapping/hash и About version. Пользовательский тест новой версии проводится только после прохождения CI и всех финальных проверок.
 - Следующий этап: проверить YAML/Python в CI новой ветки и выполнить первую сборку на TikTok 48.2.3. Если конкретные fingerprints не найдены, сборка должна упасть и сохранить диагностические артефакты; не ослаблять проверки ради зелёного CI.
 - Статус: **48.1.3 / UltraMod 1.4 подтверждена пользователем как рабочая; новая ветка создана от успешного baseline; порт 48.2.3 подготовлен, CI ещё должен подтвердить корректность изменённых проверок и применимость патчей.**
+
+
+
+### Первая CI-проверка порта 48.2.3 запущена (2026-12-13)
+
+- Workflow run №141: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49070162577
+- Run ID: `49070162577`; job ID: `150941641729`.
+- Head branch: `ultramod/48.2-port`; head commit: `82a8691905ab0fe5fe28c2827a5e91fbda580213`.
+- Проверено до старта: workflow включает новую ветку в push-trigger, задаёт TikTok `48.2.3` как manual default, About preference содержит `ULTRAMOD_VERSION = "1.4"`, финальный DEX шаг вызывает обе проверки — Share hook и core extensions.
+- Шаг `Compile DEX diagnostics helper` прошёл успешно; JSON operator asset validation также прошла.
+- На момент записи workflow выполняет `Download TikTok APKs`; версия/variant и результат ReVanced patching ещё не подтверждены. Логи скачивания временно недоступны через API, поэтому версия будет подтверждена по фактическому APK badging и package/version verification в самом workflow.
+- APK не передавать на пользовательский тест, пока CI не завершится и не будут просмотрены patch report, final DEX validation и logo SHA check.
