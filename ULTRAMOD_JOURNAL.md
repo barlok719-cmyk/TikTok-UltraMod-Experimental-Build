@@ -635,3 +635,30 @@ BUILD STOPPED — mandatory patch validation failed.
 - Иерархия типов из class definitions:
   `VideoShareAssem → BaseCellSlotComponent → ReusedUISlotAssem → ReusedUIAssem`. Следовательно, receiver и вызов `getContentView()` согласованы с фактической цепочкой наследования.
 - Статический вывод: **в APK №131 корректно встроен ранний перехват callback с сохранением исходной ветки при false и поглощением удержания при true. Это не заменяет runtime-тест реального жеста на устройстве.**
+
+
+
+### CI-сборка №137: автоматическая проверка финального подписанного APK пройдена (2026-12-13)
+
+- Workflow run: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49059740709
+- Run ID: `49059740709`; job ID: `150908338197`.
+- Ветка: `ultramod/48.1.3-blacklist-fix-work`.
+- Commit сборки: `2e842a8b60d8e73939be105d55ec0faa7f94e06b`.
+- Итог GitHub Actions: **success**. Все этапы сборки, подписи, проверки APK, финальной DEX-валидации и публикации artifacts завершились успешно.
+- Финальный валидатор запускался после подписи APK и проверял именно итоговый подписанный APK, а не исходный merged APK.
+- Подтверждённые автоматические проверки:
+  - `FINAL APK HOOK VALIDATION: PASS`;
+  - метод `VideoShareAssem.jt()Z` содержит `getContentView()` и вызов `LocalBlacklistShareAction.handleShareLongPress(View)`;
+  - определение `LocalBlacklistShareAction.handleShareLongPress(View)Z` присутствует;
+  - символ Quick Share gate override отсутствует;
+  - ресурс `drawable/cfx` в финальном APK разрешается в `res/c/a3_.png`;
+  - splash/логотип в подписанном APK совпадает с исходным `ultramod-splash-source.png` побайтно через `cmp` и SHA-256.
+- SHA-256 ресурса логотипа: `565feff2d3a3c2414fdf666e35eed9cb94356a46b71d51de2f48b6903b4c5ea1`.
+- Artifact финального отчёта: `tiktok-final-apk-validation`, ID `16654485307`.
+- Artifact APK: `tiktok-ultramod-apk`, ID `16654152762`.
+- Artifact patch report: `tiktok-patch-report`, ID `16654255517`.
+- Artifact source DEX analysis: `tiktok-source-dex-fingerprint-analysis`, ID `16653912720`.
+- Важное ограничение: статические проверки доказывают, что нужный callback и обработчик действительно присутствуют в финальном APK, а логотип встроен без изменений. Они **не доказывают**, что TikTok на устройстве вызывает этот callback при физическом удержании кнопки Share. Предыдущие сборки показывали, что runtime-жест может идти другим путём; поэтому это остаётся единственным обязательным пользовательским тестом.
+- Решение: сборка №137 прошла статический контроль и готова к одному целевому тесту на устройстве. Проверить удержание Share: короткое нажатие должно открыть стандартное меню TikTok; длительное удержание при включённой функции должно открыть меню локального ЧС; при выключенной функции поведение должно остаться штатным. Если долгий жест снова не вызывает обработчик, дальнейшая работа должна начинаться с runtime-трассировки touch/callback, а не с очередной перестановки DEX-вставок.
+- Стабильная ветка `ultramod/48.1.3-working-baseline` не затрагивалась.
+- Статус: **CI PASS; финальный DEX hook PASS; логотип byte-for-byte PASS; runtime долгого нажатия Share ожидает целевого теста на устройстве.**
