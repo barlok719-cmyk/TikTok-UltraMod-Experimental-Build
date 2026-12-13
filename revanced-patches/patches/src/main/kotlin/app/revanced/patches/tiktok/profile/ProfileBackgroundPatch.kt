@@ -15,13 +15,16 @@ private const val PROFILE_BACKGROUND_HOLDER_OLD = "LX/0Ngv;"
 private const val PROFILE_BACKGROUND_SNAPSHOT_OLD = "LX/0NhE;"
 private const val PROFILE_BACKGROUND_HOLDER_48X = "LX/0QQJ;"
 private const val PROFILE_BACKGROUND_SNAPSHOT_48X = "LX/0QQc;"
+private const val PROFILE_BACKGROUND_HOLDER_482 = "LX/0KzV;"
+private const val PROFILE_BACKGROUND_SNAPSHOT_482 = "LX/0Kzb;"
 private const val PROFILE_BACKGROUND_READER = "LIZ"
 private const val PROFILE_BACKGROUND_ALLOW_LIST_KEY = "profile_bg_in_allow_list"
 
 /*
  * TikTok 47.9.3 used LX/0Ngv -> LX/0NhE. TikTok 48.1.2 moved the
- * account-scoped allow-list snapshot to LX/0QQJ -> LX/0QQc.
- * Keep both fingerprints exact and fail closed when neither is present.
+ * account-scoped allow-list snapshot to LX/0QQJ -> LX/0QQc. TikTok 48.2.3
+ * moved the reader to LX/0KzV -> LX/0Kzb. Keep all fingerprints exact and
+ * fail closed when none of the supported structures is present.
  */
 internal val BytecodePatchContext.profileBackgroundAllowListReader by gettingFirstMethodDeclaratively {
     definingClass(PROFILE_BACKGROUND_HOLDER_OLD)
@@ -37,6 +40,13 @@ internal val BytecodePatchContext.profileBackgroundAllowListReader48x by getting
     parameterTypes()
 }
 
+internal val BytecodePatchContext.profileBackgroundAllowListReader482x by gettingFirstMethodDeclaratively {
+    definingClass(PROFILE_BACKGROUND_HOLDER_482)
+    name(PROFILE_BACKGROUND_READER)
+    returnType(PROFILE_BACKGROUND_SNAPSHOT_482)
+    parameterTypes()
+}
+
 @Suppress("unused")
 val profileBackgroundPatch = bytecodePatch(
     name = "Profile background",
@@ -49,11 +59,13 @@ val profileBackgroundPatch = bytecodePatch(
     apply {
         val reader = runCatching { profileBackgroundAllowListReader }.getOrNull()
             ?: runCatching { profileBackgroundAllowListReader48x }.getOrNull()
+            ?: runCatching { profileBackgroundAllowListReader482x }.getOrNull()
             ?: throw PatchException("Profile background: no supported account-scoped allow-list reader was found.")
 
         val expectedSnapshot = when (reader.definingClass) {
             PROFILE_BACKGROUND_HOLDER_OLD -> PROFILE_BACKGROUND_SNAPSHOT_OLD
             PROFILE_BACKGROUND_HOLDER_48X -> PROFILE_BACKGROUND_SNAPSHOT_48X
+            PROFILE_BACKGROUND_HOLDER_482 -> PROFILE_BACKGROUND_SNAPSHOT_482
             else -> throw PatchException(
                 "Profile background: unsupported snapshot holder ${reader.definingClass}.",
             )
