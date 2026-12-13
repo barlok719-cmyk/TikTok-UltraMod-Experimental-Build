@@ -747,3 +747,63 @@ BUILD STOPPED — mandatory patch validation failed.
   - No favorite-state handler logic was replaced; the existing visibility callback is still inserted after the method's final normal return.
 - #149 did not produce a usable APK. The later `Final signed original TikTok APK is missing` message is consequential, because patch application stopped before signing.
 - Next: wait for the CI run triggered by the fingerprint fix. Require `Feed action visibility succeeded`, all other selected patches PASS, successful signing, final DEX Share hook validation, core extensions/About 1.4 validation, and byte-identical splash/logo validation. Do not install or distribute an APK before all checks pass.
+
+
+## 2026-12-13 — Runtime test of TikTok 48.2.3 / UltraMod 1.4 build #150
+
+### User's device-test results
+
+The user installed and tested build #150 and reported:
+
+- Local blacklist button/action: works.
+- Feed filtering: works.
+- Hide feed top panel: works.
+- Hide creator/author: works.
+- Hide Like: does not work.
+- Hide Comments: does not work.
+- Hide Favorites/Save: does not work.
+- Hide Share: does not work.
+- Hide music disc/record: does not work.
+- UltraMod logo disappeared; original TikTok logo is shown again.
+
+This is the authoritative runtime result. Build #150 must no longer be described as fully working merely because CI and static DEX checks passed.
+
+### Confirmed code and validation gaps
+
+- Current extension file: `revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/feed/FeedActionVisibility.java`.
+- It resolves targets using hard-coded resource entry names:
+  - Like: `ggb`
+  - Comments: `exo`
+  - Favorites: `iff`
+  - Share: `ggb`
+  - Music disc: `psl`
+- The source APK resource table for TikTok 48.2.3 does contain these names as `id` resources:
+  - `ggb` = `0x7f0a1a54`
+  - `exo` = `0x7f0a1224`
+  - `iff` = `0x7f0a24e5`
+  - `psl` = `0x7f0a4c39`
+  - Resource table package `0x7f` is `com.zhiliaoapp.musically`.
+- Therefore, the names are not simply absent from the 48.2.3 resource table. The remaining issue is to verify whether each target view is actually a descendant of the specific Assem root passed to the extension hook, and whether the resource entry refers to the intended action container in the 48.2.3 view hierarchy. Do not replace these names with guesses.
+- `register()` currently logs a missing target only if lookup returns null. `diagnosticSummary()` stores only one last message, so it cannot reliably report all six components at once.
+- CI currently validates presence of selected patch hooks and core extension classes, but does not assert that the six runtime target resource IDs are present in the expected component roots. This gap must be addressed with version-specific static evidence and useful runtime diagnostics.
+- The component comment still describes the implementation as targeting 48.1.3, even though the branch target is 48.2.3; update this comment when making the focused fix.
+- Do not change the working avatar/author root registration, the working top-panel hide patch, filter chain, or local blacklist code while diagnosing the five failed controls.
+
+### Logo finding
+
+- Build #150 workflow injects and validates only the UltraMod splash image at resource `drawable/cfx`.
+- The final validator confirms that the resolved splash payload is byte-identical to the source PNG. It does not validate the launcher icon or any other logo surface.
+- User reports that the visible UltraMod logo has reverted to the TikTok logo. This is a confirmed runtime regression despite the splash resource check.
+- Inspect the #137 known-working baseline and #150 final APK resource tables/manifests to determine exactly which logo surface the user means and what changed. Do not claim that splash validation proves the launcher icon or in-app branding is correct.
+- Keep the splash source file and the #137 baseline reference intact. Add explicit final-APK checks for every logo surface that is actually customized in the known-working baseline.
+
+### Next work — isolated on `ultramod/48.2-port`
+
+1. Compare build #137 known-working logo resource injection and final APK resource/manifest state with #150.
+2. Identify the exact TikTok 48.2.3 view hierarchy for Like, Comments, Favorites, Share and Music. Confirm resource IDs and ancestry for each target from source DEX/resources; no guessed ID substitutions.
+3. Improve `FeedActionVisibility` diagnostics to record per-component lookup result, resolved resource ID, root class/id, target class/id, and whether the target is attached/descendant. Avoid a single last-message diagnostic masking earlier failures.
+4. Preserve all working functions reported by the user: blacklist, filtering, top panel hiding, author hiding.
+5. Add final APK static checks for the relevant component hooks and logo surfaces. Static checks must be reported separately from device runtime validation.
+6. Build a new candidate only after code/resource evidence is complete. Do not ask the user to install an unverified build; #150 remains diagnostic and must not be overwritten.
+
+Status at this entry: **#150 CI/static validation passed, but runtime testing failed for five feed-action visibility controls and the UltraMod logo. Blacklist, filtering, top-panel hiding and author hiding work on device. Root-cause investigation is in progress; no fix is claimed yet.**
