@@ -197,13 +197,13 @@ def main() -> int:
 
                 for smali_file in candidates_dir.rglob("*.smali"):
                     source = smali_file.read_text(encoding="utf-8", errors="replace")
-                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
                     descriptor = descriptor_match.group(1) if descriptor_match else ""
 
                     if descriptor in FEED_COMPONENT_HOOKS:
                         expected_method = FEED_COMPONENT_HOOKS[descriptor]
                         on_view_created = re.search(
-                            r"(?ms)^\\.method [^\\n]*\\bonViewCreated\\(Landroid/view/View;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                            r"(?ms)^\.method [^\n]*\bonViewCreated\(Landroid/view/View;\)V\s*\n(.*?)^\.end method\s*$",
                             source,
                         )
                         if on_view_created and (
@@ -223,7 +223,7 @@ def main() -> int:
                             "onMusicViewCreated",
                         ):
                             method_match = re.search(
-                                rf"(?ms)^\\.method [^\\n]*\\b{method_name}\\(Landroid/view/View;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                                rf"(?ms)^\.method [^\n]*\b{method_name}\(Landroid/view/View;\)V\s*\n(.*?)^\.end method\s*$",
                                 source,
                             )
                             if method_match and "->registerRoot(Landroid/view/View;I)V" in method_match.group(1):
@@ -231,7 +231,7 @@ def main() -> int:
 
                     if descriptor == "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;":
                         state_method = re.search(
-                            r"(?ms)^\\.method [^\\n]*\\bTt\\(LX/08xz;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                            r"(?ms)^\.method [^\n]*\bTt\(LX/08xz;\)V\s*\n(.*?)^\.end method\s*$",
                             source,
                         )
                         if state_method and "FeedActionVisibility;->onFavoriteStateChanged(Landroid/view/View;)V" in state_method.group(1):
