@@ -594,3 +594,28 @@ BUILD STOPPED — mandatory patch validation failed.
 - Стабильная ветка `ultramod/48.1.3-working-baseline` не изменялась. Патчи приложения и пользовательские функции не переписывались; изменения касаются сборочной диагностики и fail-fast проверки.
 - Следующий этап: дождаться CI, проверить, что новая проверка выполняется именно после подписи, что DEX validator проходит на итоговом APK, а splash byte-for-byte совпадает с исходным изображением. При ошибке сборка должна остановиться; APK не передавать пользователю до разбора отчёта.
 - Статус: **причина неверной диагностики установлена и исправлена в workflow; прямой DEX-анализ APK №131 подтверждает Share hook и наличие логотипа; побайтовая проверка логотипа и автоматическая финальная DEX assertion ожидают следующего CI. Runtime долгого нажатия не подтверждён.**
+
+
+### Дополнительная инвентаризация финального APK №131: основные extension-классы (2026-12-13)
+
+- Выполнен независимый разбор class definitions во всех 60 DEX-файлах финального APK №131.
+- Найдены все 14 проверяемых основных extension-классов (14/14):
+  - FeedActionVisibility;
+  - FeedTopPanelVisibility;
+  - FeedItemsFilter;
+  - LocalBlacklistFilter;
+  - FeedAdSkip;
+  - LocalBlacklistShareAction;
+  - DownloadsPatch;
+  - SpoofSimPatch;
+  - RememberClearDisplayPatch;
+  - PlaybackSpeedPatch;
+  - Settings;
+  - TikTokActivityHook;
+  - ReVancedTikTokAboutPreference;
+  - NetworksData.
+- В найденных классах присутствуют ожидаемые основные методы, включая фильтрацию ленты, сохранение состояния, настройки, загрузки, SIM spoof, скорость воспроизведения и обработчик локального ЧС.
+- В строковом пуле финального APK присутствуют fingerprint-строки `profile_bg_in_allow_list` и `can not show seekbar, state: 1, not in resume`, соответствующие двум выбранным патчам Profile background и Show seekbar.
+- Patch log сборки №131 отдельно отмечает успешное применение всех 11 явно выбранных патчей: Disable login requirement, Downloads, Feed action visibility, Feed filter, Hide feed top panel, Playback speed, Profile background, Remember clear display, SIM spoof, Settings, Show seekbar.
+- Ограничение: наличие extension-класса или fingerprint-строки само по себе не доказывает, что каждая точка внедрения вызывается в runtime. Для полной системы PASS по каждому hook требуется отдельный реестр точных DEX callsite assertions; эта инвентаризация не подменяет такую проверку.
+- Статус: **основные extension-классы и patch fingerprints присутствуют в финальном APK №131; runtime остальных функций не переобъявляется как подтверждённый.**
