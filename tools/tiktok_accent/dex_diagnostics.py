@@ -35,6 +35,15 @@ MARKERS = {
 TARGET_CLASSES = {
     "LX/06Bt;", "LX/05zi;", "LX/0Ngv;", "LX/0NhE;",
 }
+FEED_COMPONENT_HOOKS = {
+    "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;": "onLikeViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;": "onCommentViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;": "onFavoriteViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;": "onShareViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/assem/avatar/FeedAvatarAssemWrap;": "onAvatarViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/assem/music/VideoMusicCoverAssem;": "onMusicViewCreated",
+}
+FEED_VISIBILITY_CLASS = "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;"
 
 
 def main() -> int:
@@ -52,6 +61,11 @@ def main() -> int:
         "--validate-share-hook",
         action="store_true",
         help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z (48.1.x) or Vt()Z (48.2.3).",
+    )
+    parser.add_argument(
+        "--validate-feed-action-hooks",
+        action="store_true",
+        help="Fail unless all six feed component hooks and their UltraMod root-visibility handlers are present in final DEX.",
     )
     args = parser.parse_args()
 
@@ -82,7 +96,7 @@ def main() -> int:
             for dex_index, dex_name in enumerate(dex_names, 1):
                 raw = apk.read(dex_name)
                 hits = [name for name, marker in MARKERS.items() if marker in raw]
-                if not hits and not args.validate_core_extensions:
+                if not hits and not args.validate_core_extensions and not args.validate_feed_action_hooks:
                     continue
 
                 analyzed += 1
@@ -117,6 +131,10 @@ def main() -> int:
                         or "long_press_more_button" in lower
                         or "video_share_button_long_click" in lower
                         or (args.validate_core_extensions and descriptor.startswith("Lapp/revanced/extension/tiktok/"))
+                        or (args.validate_feed_action_hooks and (
+                            descriptor in FEED_COMPONENT_HOOKS
+                            or descriptor == FEED_VISIBILITY_CLASS
+                        ))
                     )
                     if not relevant:
                         continue
@@ -170,6 +188,88 @@ def main() -> int:
                     "CORE EXTENSION VALIDATION: PASS",
                     f"Present core extension classes: {len(found_classes)}/{len(required_classes)}",
                     "UltraMod About preference version: 1.4",
+                ])
+
+            if args.validate_feed_action_hooks:
+                found_component_hooks = {}
+                extension_methods = {}
+                favorite_state_hook_found = False
+
+                for smali_file in candidates_dir.rglob("*.smali"):
+                    source = smali_file.read_text(encoding="utf-8", errors="replace")
+                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor = descriptor_match.group(1) if descriptor_match else ""
+
+                    if descriptor in FEED_COMPONENT_HOOKS:
+                        expected_method = FEED_COMPONENT_HOOKS[descriptor]
+                        on_view_created = re.search(
+                            r"(?ms)^\\.method [^\\n]*\\bonViewCreated\\(Landroid/view/View;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                            source,
+                        )
+                        if on_view_created and (
+                            f"FeedActionVisibility;->{expected_method}(Landroid/view/View;)V"
+                            in on_view_created.group(1)
+                        ):
+                            found_component_hooks[descriptor] = expected_method
+
+                    if descriptor == FEED_VISIBILITY_CLASS:
+                        for method_name in (
+                            "onLikeViewCreated",
+                            "onCommentViewCreated",
+                            "onFavoriteViewCreated",
+                            "onFavoriteStateChanged",
+                            "onShareViewCreated",
+                            "onAvatarViewCreated",
+                            "onMusicViewCreated",
+                        ):
+                            method_match = re.search(
+                                rf"(?ms)^\\.method [^\\n]*\\b{method_name}\\(Landroid/view/View;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                                source,
+                            )
+                            if method_match and "->registerRoot(Landroid/view/View;I)V" in method_match.group(1):
+                                extension_methods[method_name] = True
+
+                    if descriptor == "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;":
+                        state_method = re.search(
+                            r"(?ms)^\\.method [^\\n]*\\bTt\\(LX/08xz;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                            source,
+                        )
+                        if state_method and "FeedActionVisibility;->onFavoriteStateChanged(Landroid/view/View;)V" in state_method.group(1):
+                            favorite_state_hook_found = True
+
+                missing_components = sorted(set(FEED_COMPONENT_HOOKS) - set(found_component_hooks))
+                required_extension_methods = {
+                    "onLikeViewCreated",
+                    "onCommentViewCreated",
+                    "onFavoriteViewCreated",
+                    "onFavoriteStateChanged",
+                    "onShareViewCreated",
+                    "onAvatarViewCreated",
+                    "onMusicViewCreated",
+                }
+                missing_extension_methods = sorted(required_extension_methods - set(extension_methods))
+                if missing_components:
+                    raise RuntimeError(
+                        "Missing feed component onViewCreated hooks in final APK DEX: "
+                        + ", ".join(missing_components)
+                    )
+                if missing_extension_methods:
+                    raise RuntimeError(
+                        "Missing root visibility handlers in FeedActionVisibility: "
+                        + ", ".join(missing_extension_methods)
+                    )
+                if not favorite_state_hook_found:
+                    raise RuntimeError(
+                        "VideoFavoriteAssem.Tt(LX/08xz;)V is missing the onFavoriteStateChanged hook"
+                    )
+
+                report.extend([
+                    "",
+                    "FEED ACTION VISIBILITY VALIDATION: PASS",
+                    f"Component onViewCreated hooks: {len(found_component_hooks)}/{len(FEED_COMPONENT_HOOKS)}",
+                    f"Root visibility extension handlers: {len(extension_methods)}/{len(required_extension_methods)}",
+                    "Favorite-state reapply hook: VideoFavoriteAssem.Tt(LX/08xz;)V",
+                    "Each feed action handler registers the dedicated Assem component root; no obfuscated child resource-name lookup is required.",
                 ])
 
             if args.validate_share_hook:
