@@ -139,9 +139,18 @@ internal val BytecodePatchContext.musicComponentOnViewCreated by gettingFirstMet
     parameterTypes("Landroid/view/View;")
 }
 
-internal val BytecodePatchContext.favoriteStateChanged by gettingFirstMethodDeclaratively {
-    // TikTok 48.1.3 renamed the favorite-state callback to gt(state).
-    // Confirmed in VideoFavoriteAssem: gt(LX/06rT;)V ("showFavoriteState").
+internal val BytecodePatchContext.favoriteStateChanged482x by gettingFirstMethodDeclaratively {
+    // TikTok 48.2.3 source DEX: VideoFavoriteAssem.Tt(LX/08xz;)V
+    // contains the exact "VideoFavoriteAssem showFavoriteState " log marker
+    // and is the state callback that updates the native favorite container.
+    name("Tt")
+    definingClass("/feed/favorite/VideoFavoriteAssem;")
+    returnType("V")
+    parameterTypes("LX/08xz;")
+}
+
+internal val BytecodePatchContext.favoriteStateChangedLegacy by gettingFirstMethodDeclaratively {
+    // Retain the previously verified 48.1.x callback as a compatibility fallback.
     name("gt")
     definingClass("/feed/favorite/VideoFavoriteAssem;")
     returnType("V")
@@ -211,11 +220,16 @@ val feedActionVisibilityPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onMusicViewCreated(Landroid/view/View;)V",
         )
 
-        // VideoFavoriteAssem.pt(state) changes the native favorite container
-        // visibility. Reapply our setting after its final normal-return path.
-        val favoriteStateReturn = favoriteStateChanged.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
-        check(favoriteStateReturn >= 0) { "VideoFavoriteAssem.pt(state) has no return instruction" }
-        favoriteStateChanged.addInstructions(
+        // Reapply our setting after TikTok updates the native favorite container.
+        // Prefer the 48.2.3 callback confirmed from source DEX; retain the 48.1.x fallback.
+        val favoriteStateCallback = runCatching { favoriteStateChanged482x }.getOrNull()
+            ?: runCatching { favoriteStateChangedLegacy }.getOrNull()
+            ?: throw PatchException(
+                "Favorite-state callback was not found (expected TikTok 48.2.x Tt(LX/08xz;)V or legacy gt(LX/06rT;)V).",
+            )
+        val favoriteStateReturn = favoriteStateCallback.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
+        check(favoriteStateReturn >= 0) { "VideoFavoriteAssem favorite-state callback has no return instruction" }
+        favoriteStateCallback.addInstructions(
             favoriteStateReturn,
             """
                 invoke-virtual { p0 }, Lcom/bytedance/assem/arch/reused/ReusedUISlotAssem;->getContentView()Landroid/view/View;
