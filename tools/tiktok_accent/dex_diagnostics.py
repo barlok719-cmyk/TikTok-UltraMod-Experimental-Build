@@ -44,6 +44,11 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--api", type=int, default=35)
     parser.add_argument(
+        "--validate-core-extensions",
+        action="store_true",
+        help="Fail unless all core UltraMod extension classes and the About version 1.4 are present in final APK DEX.",
+    )
+    parser.add_argument(
         "--validate-share-hook",
         action="store_true",
         help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z.",
@@ -77,7 +82,7 @@ def main() -> int:
             for dex_index, dex_name in enumerate(dex_names, 1):
                 raw = apk.read(dex_name)
                 hits = [name for name, marker in MARKERS.items() if marker in raw]
-                if not hits:
+                if not hits and not args.validate_core_extensions:
                     continue
 
                 analyzed += 1
@@ -123,6 +128,115 @@ def main() -> int:
                     report.append(f"  class: {descriptor or relative.as_posix()} | file: {dex_name}/{relative.as_posix()}")
 
                 report.append(f"  retained Smali classes: {kept}")
+
+            if args.validate_core_extensions:
+                required_classes = {
+                    "FeedActionVisibility": "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;",
+                    "FeedTopPanelVisibility": "Lapp/revanced/extension/tiktok/feed/FeedTopPanelVisibility;",
+                    "FeedItemsFilter": "Lapp/revanced/extension/tiktok/feedfilter/FeedItemsFilter;",
+                    "LocalBlacklistFilter": "Lapp/revanced/extension/tiktok/feedfilter/LocalBlacklistFilter;",
+                    "FeedAdSkip": "Lapp/revanced/extension/tiktok/feedfilter/FeedAdSkip;",
+                    "LocalBlacklistShareAction": "Lapp/revanced/extension/tiktok/feedfilter/LocalBlacklistShareAction;",
+                    "DownloadsPatch": "Lapp/revanced/extension/tiktok/download/DownloadsPatch;",
+                    "SpoofSimPatch": "Lapp/revanced/extension/tiktok/spoof/sim/SpoofSimPatch;",
+                    "RememberClearDisplayPatch": "Lapp/revanced/extension/tiktok/cleardisplay/RememberClearDisplayPatch;",
+                    "PlaybackSpeedPatch": "Lapp/revanced/extension/tiktok/speed/PlaybackSpeedPatch;",
+                    "Settings": "Lapp/revanced/extension/tiktok/settings/Settings;",
+                    "TikTokActivityHook": "Lapp/revanced/extension/tiktok/settings/TikTokActivityHook;",
+                    "ReVancedTikTokAboutPreference": "Lapp/revanced/extension/tiktok/settings/preference/ReVancedTikTokAboutPreference;",
+                    "NetworksData": "Lapp/revanced/extension/tiktok/spoof/sim/NetworksData;",
+                }
+                found_classes = set()
+                about_version_ok = False
+                for smali_file in candidates_dir.rglob("*.smali"):
+                    source = smali_file.read_text(encoding="utf-8", errors="replace")
+                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor = descriptor_match.group(1) if descriptor_match else ""
+                    for name, expected in required_classes.items():
+                        if descriptor == expected:
+                            found_classes.add(name)
+                    if descriptor == required_classes["ReVancedTikTokAboutPreference"]:
+                        about_version_ok = (
+                            "ULTRAMOD_VERSION" in source
+                            and re.search(r'(?m)^\\.field .*ULTRAMOD_VERSION:Ljava/lang/String; = "1\\.4"                all_dex = [apk.read(name) for name in dex_names]
+                if any(b"overrideLongPressQuickShare" in raw for raw in all_dex):
+                    raise RuntimeError("Removed Quick Share gate override symbol is still present in final APK DEX")
+
+                share_matches = []
+                handler_definition_found = False
+                for smali_file in candidates_dir.rglob("*.smali"):
+                    source = smali_file.read_text(encoding="utf-8", errors="replace")
+                    descriptor_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor = descriptor_match.group(1) if descriptor_match else ""
+                    if "LocalBlacklistShareAction;" in descriptor:
+                        if re.search(r"(?m)^\.method [^\n]*handleShareLongPress\(Landroid/view/View;\)Z$", source):
+                            handler_definition_found = True
+
+                    for method_match in re.finditer(
+                        r"(?ms)^\.method [^\n]*\bjt\(\)Z\s*\n(.*?)^\.end method\s*$",
+                        source,
+                    ):
+                        body = method_match.group(1)
+                        if (
+                            "getContentView()Landroid/view/View;" in body
+                            and re.search(r"LocalBlacklistShareAction;->handleShareLongPress\(Landroid/view/View;\)Z", body)
+                            and ("long_press_more_button" in body or "video_share_button_long_click" in body)
+                            and re.search(r"(?m)^\s*if-(?:eqz|nez)\s", body)
+                        ):
+                            share_matches.append((descriptor, smali_file.name))
+
+                if len(share_matches) != 1:
+                    raise RuntimeError(
+                        "Expected exactly one validated VideoShareAssem.jt()Z Share hook; "
+                        f"found {len(share_matches)} matches: {share_matches}"
+                    )
+                if not handler_definition_found:
+                    raise RuntimeError("LocalBlacklistShareAction.handleShareLongPress(View)Z definition is missing from final APK DEX")
+
+                report.extend([
+                    "",
+                    "FINAL APK HOOK VALIDATION: PASS",
+                    f"Validated Share callback class: {share_matches[0][0]}",
+                    "VideoShareAssem.jt()Z contains getContentView() and calls LocalBlacklistShareAction.handleShareLongPress(View).",
+                    "Original long-press marker and conditional handled/unhandled branch remain present.",
+                    "LocalBlacklistShareAction.handleShareLongPress(View)Z definition is present.",
+                    "Removed Quick Share gate override symbol is absent from all final DEX files.",
+                ])
+
+            report.extend([
+                "",
+                f"DEX files disassembled: {analyzed}",
+                "Only DEX files containing one or more target markers were disassembled.",
+                "candidate-smali/ contains complete relevant class files for source-level fingerprint review.",
+            ])
+        (args.output / "fingerprint-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+        print("\n".join(report), flush=True)
+        return 0
+    except Exception as exc:
+        report.extend(["", f"DIAGNOSTIC ERROR: {type(exc).__name__}: {exc}"])
+        (args.output / "fingerprint-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+        print(f"DEX fingerprint diagnostics failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
+        return 1
+    finally:
+        if apk is not None:
+            apk.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+, source) is not None
+                        )
+                missing = sorted(set(required_classes) - found_classes)
+                if missing:
+                    raise RuntimeError("Missing core UltraMod extension classes in final APK DEX: " + ", ".join(missing))
+                if not about_version_ok:
+                    raise RuntimeError("UltraMod About preference does not expose ULTRAMOD_VERSION = 1.4 in final APK DEX")
+                report.extend([
+                    "",
+                    "CORE EXTENSION VALIDATION: PASS",
+                    f"Present core extension classes: {len(found_classes)}/{len(required_classes)}",
+                    "UltraMod About preference version: 1.4",
+                ])
 
             if args.validate_share_hook:
                 all_dex = [apk.read(name) for name in dex_names]
