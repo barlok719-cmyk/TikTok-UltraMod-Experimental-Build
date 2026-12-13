@@ -1070,7 +1070,8 @@ jobs:
           python3 -m tools.tiktok_accent.dex_diagnostics "$APK" \
             --smali-jar tools/apktool-cli.jar \
             --output diagnostics/final-dex-original \
-            --validate-share-hook
+            --validate-share-hook \
+            --validate-core-extensions
 
           TARGET_FILE="diagnostics/splash-resource-original.txt"
           test -s "$TARGET_FILE" || { echo "::error::Splash resource target record is missing."; exit 1; }
@@ -1087,6 +1088,7 @@ jobs:
             echo "ULTRAMOD FINAL APK VALIDATION"
             echo "APK: $APK"
             sha256sum "$APK"
+            echo "[PASS] Core UltraMod extension classes and About version 1.4 are present in final DEX."
             echo "[PASS] Final signed APK DEX: VideoShareAssem.jt()Z calls LocalBlacklistShareAction.handleShareLongPress(View)."
             echo "[PASS] Quick Share gate override symbol is absent."
             echo "[PASS] drawable/cfx splash payload matches the UltraMod source image byte-for-byte."
