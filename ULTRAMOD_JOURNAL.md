@@ -557,3 +557,40 @@ BUILD STOPPED — mandatory patch validation failed.
 - Ограничение по остальным патчам: patch log подтверждает применение и компиляцию, но полноценная проверка каждого hook в финальном DEX ещё не выполнена. Не считать общий список succeeded полной статической валидацией всех функций.
 - Решение: пользователю пока не устанавливать APK №131. Следующий шаг — исправить диагностический workflow так, чтобы DEX/resource fingerprints снимались с финального подписанного APK до очистки временных файлов; затем выполнить baseline diff для logo/splash и проверку всех обязательных hooks из реестра. После этого можно запросить один целевой runtime-тест Share long-press.
 - Статус: **Share hook статически подтверждён в итоговом DEX; runtime ещё не подтверждён; logo/resource baseline и полный аудит остальных hooks остаются незавершёнными. APK №131 пока не передавать на пользовательский тест.**
+
+
+### Исправление финальной диагностики: DEX и логотип проверяются после подписи APK (2026-12-13)
+
+- Разобран artifact DEX diagnostics из run #49054771705 (ID `16651553177`). Внутри `fingerprint-report.txt` прямо указано:
+  - APK: `raw-merged-original.apk`;
+  - SHA-256: `4836d67b9e7debea0fe4e760fbbb17e49059311eec3578ad05cb1984dd064a10`;
+  - 60 исходных DEX-файлов.
+- Подтверждена ошибка старого workflow: `tools/tiktok_accent/dex_diagnostics.py` запускался до ReVanced patching на `$RAW_MERGED`. Поэтому прежний artifact `tiktok-dex-fingerprint-analysis` описывал исходный объединённый TikTok, а не итоговый UltraMod. Старый artifact переименован в `tiktok-source-dex-fingerprint-analysis`, чтобы его назначение больше нельзя было перепутать.
+- Независимая повторная проверка самого финального APK artifact #131:
+  - APK содержит 60 DEX-файлов;
+  - `classes40.dex`: `VideoShareAssem.jt()Z` содержит реальные DEX-вызовы `ReusedUISlotAssem.getContentView()` и `LocalBlacklistShareAction.handleShareLongPress(View)`;
+  - у `jt()Z` 10 регистров и один входной параметр; используемый локальный регистр существует;
+  - `classes41.dex` содержит класс `LocalBlacklistShareAction` и определения `handleShareLongPress(View)`, `handleLongPress(View)`, `setCurrentAweme(Aweme)`;
+  - строка/символ `overrideLongPressQuickShare` отсутствует во всех 60 DEX.
+- Проверен ресурсный индекс финального APK: ресурс `drawable/cfx` разрешается в ZIP-путь `res/c/a3_.png`; запись существует, является PNG размером 941×1672 (1,172,953 байта). Изображение визуально соответствует неоновому логотипу TikTok UltraMod. Точное побайтовое сравнение с исходным PNG ещё не выполнено на уже собранном APK №131; это будет обязательная проверка в следующем CI.
+- Исправлен `tools/tiktok_accent/dex_diagnostics.py`:
+  - добавлены маркеры Share callback и локального blacklist handler;
+  - добавлен режим `--validate-share-hook`;
+  - режим декомпилирует DEX-файлы именно того APK, который ему передан, и завершает процесс ошибкой, если в финальном APK не найден ровно один `VideoShareAssem.jt()Z` с `getContentView()`, вызовом `handleShareLongPress(View)`, сохранённым long-press marker и условной веткой;
+  - дополнительно проверяет наличие определения `LocalBlacklistShareAction.handleShareLongPress(View)` и отсутствие удалённого `overrideLongPressQuickShare` во всех DEX.
+- Исправлен `.github/workflows/tiktok-patcher.yml`:
+  - исходный DEX-анализ явно обозначен как анализ исходного APK;
+  - после подписи APK добавлен обязательный запуск DEX-валидатора на `Tik-Tok Ultra Mod 1.4.apk`;
+  - при внедрении splash сохраняется точный ZIP-путь ресурса `drawable/cfx`;
+  - после подписи финальный APK проверяется сравнением содержимого этого ресурса с `ultramod-splash-source.png` через `cmp` и SHA-256;
+  - добавлена загрузка отдельного artifact `tiktok-final-apk-validation` с итоговым DEX, отчётом и данными ресурса;
+  - исходный artifact переименован, чтобы не выдавать его за проверку финального APK;
+  - добавлен корректный пропуск финальной проверки оригинального APK для сценария Asia-only.
+- Коммиты:
+  - `4a2cc8f85601fb3bc37363787009f544052d6636` — Share-hook validation в DEX helper;
+  - `407e3b793784471c6c36538e9d5cafc9113d7979` — финальная DEX/splash-проверка в workflow;
+  - `3d3ecb696145623d9e0cf91044f1f415cce62db9` — исправлены regex-паттерны Smali validator;
+  - `2e842a8b60d8e73939be105d55ec0faa7f94e06b` — пропуск original-проверки для Asia-only сборки.
+- Стабильная ветка `ultramod/48.1.3-working-baseline` не изменялась. Патчи приложения и пользовательские функции не переписывались; изменения касаются сборочной диагностики и fail-fast проверки.
+- Следующий этап: дождаться CI, проверить, что новая проверка выполняется именно после подписи, что DEX validator проходит на итоговом APK, а splash byte-for-byte совпадает с исходным изображением. При ошибке сборка должна остановиться; APK не передавать пользователю до разбора отчёта.
+- Статус: **причина неверной диагностики установлена и исправлена в workflow; прямой DEX-анализ APK №131 подтверждает Share hook и наличие логотипа; побайтовая проверка логотипа и автоматическая финальная DEX assertion ожидают следующего CI. Runtime долгого нажатия не подтверждён.**
