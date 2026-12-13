@@ -30,14 +30,6 @@ public final class LocalBlacklistShareAction {
     }
 
     /**
-     * TikTok's internal Quick Share gate returns an integer mode.
-     * Mode 0 disables the native long-press Quick Share path.
-     */
-    public static int overrideLongPressQuickShare(int originalMode) {
-        return Settings.LOCAL_BLACKLIST_SHARE_ACTION.get() ? 0 : originalMode;
-    }
-
-    /**
      * Handles TikTok 48.1.3's actual Share hold path, which is driven by a delayed touch
      * runnable rather than the View.OnLongClickListener on the Share component.
      *
