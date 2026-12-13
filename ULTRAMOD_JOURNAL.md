@@ -702,3 +702,18 @@ BUILD STOPPED — mandatory patch validation failed.
 - Шаг `Compile DEX diagnostics helper` прошёл успешно; JSON operator asset validation также прошла.
 - На момент записи workflow выполняет `Download TikTok APKs`; версия/variant и результат ReVanced patching ещё не подтверждены. Логи скачивания временно недоступны через API, поэтому версия будет подтверждена по фактическому APK badging и package/version verification в самом workflow.
 - APK не передавать на пользовательский тест, пока CI не завершится и не будут просмотрены patch report, final DEX validation и logo SHA check.
+
+
+## 2026-12-13 — TikTok 48.2.3 build #141 failure diagnosis and fingerprint port
+
+- Workflow: #141, run `49070162577`, branch `ultramod/48.2-port`, failing source commit `82a8691905ab0fe5fe28c2827a5e91fbda580213`.
+- Source APK download succeeded and was verified as universal TikTok `48.2.3`, versionCode `2024802030`; source SHA-256: `cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d`.
+- Build correctly failed closed at compatibility validation. The two selected patches reported as failed were:
+  - `Profile background`: no supported account-scoped allow-list reader matched.
+  - `Show seekbar`: eligibility fingerprint resolved to controller `LX/06kZ;`, but the patch searched for the show-type selector under stale holder `LX/06Bt;`.
+- Downloaded and inspected the #141 source-DEX fingerprint artifact. TikTok 48.2.3 contains the profile reader `LX/0KzV;->LIZ()LX/0Kzb;`; its implementation reads the exact key `profile_bg_in_allow_list` through the integer AB accessor. This is a new account-scoped snapshot structure, not a missing feature.
+- The seekbar controller in the 48.2.3 source DEX is `LX/06kZ;`: eligibility method `LJFF(Aweme)Z`, selector `LJIIJ(Z)I`, current-Aweme field `LLJLL`, and inverse-experiment check `LX/09V1;->LIZ(Aweme)Z`. The selector's two native return paths and register layout were inspected in the source DEX.
+- Patch report confirms other selected patches completed successfully, but no signed APK was produced; final DEX validation and signing were skipped. Do not download/install #141.
+- Raw-base and raw-merged diagnostic inventories had the same SHA-256, so #141 is not a usable patched build.
+- Added exact 48.2.3 fingerprints for the profile reader and seekbar controller/selector. Existing 47.9.3 and 48.1.x fingerprints remain intact. No patch was disabled and no fallback matching was broadened.
+- Next: run CI on this isolated branch; require both patches to apply and all existing compatibility checks to pass, then inspect final signed DEX and verify splash SHA-256 against the #137 baseline before offering an APK.
