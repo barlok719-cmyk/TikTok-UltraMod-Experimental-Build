@@ -13,7 +13,7 @@ import app.revanced.extension.tiktok.Utils;
 @SuppressWarnings("deprecation")
 public class ReVancedTikTokAboutPreference extends Preference {
 
-    public static final String ULTRAMOD_VERSION = "1.2";
+    public static final String ULTRAMOD_VERSION = "1.4";
 
     public ReVancedTikTokAboutPreference(Context context) {
         super(context);
