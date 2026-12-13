@@ -1071,7 +1071,8 @@ jobs:
             --smali-jar tools/apktool-cli.jar \
             --output diagnostics/final-dex-original \
             --validate-share-hook \
-            --validate-core-extensions
+            --validate-core-extensions \
+            --validate-feed-action-hooks
 
           TARGET_FILE="diagnostics/splash-resource-original.txt"
           test -s "$TARGET_FILE" || { echo "::error::Splash resource target record is missing."; exit 1; }
@@ -1090,6 +1091,8 @@ jobs:
             sha256sum "$APK"
             echo "[PASS] Core UltraMod extension classes and About version 1.4 are present in final DEX."
             echo "[PASS] Final signed APK DEX: VideoShareAssem Share long-press callback (jt()Z or Vt()Z) calls LocalBlacklistShareAction.handleShareLongPress(View)."
+            echo "[PASS] Six feed action component hooks and root visibility handlers are present in final DEX."
+            echo "[PASS] Favorite-state visibility reapply hook is present in VideoFavoriteAssem."
             echo "[PASS] Quick Share gate override symbol is absent."
             echo "[PASS] drawable/cfx splash payload matches the UltraMod source image byte-for-byte."
             echo "Splash entry: $SPLASH_TARGET"
