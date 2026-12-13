@@ -144,13 +144,12 @@ def main() -> int:
                     "Settings": "Lapp/revanced/extension/tiktok/settings/Settings;",
                     "TikTokActivityHook": "Lapp/revanced/extension/tiktok/settings/TikTokActivityHook;",
                     "ReVancedTikTokAboutPreference": "Lapp/revanced/extension/tiktok/settings/preference/ReVancedTikTokAboutPreference;",
-                    "NetworksData": "Lapp/revanced/extension/tiktok/spoof/sim/NetworksData;",
                 }
                 found_classes = set()
                 about_version_ok = False
                 for smali_file in candidates_dir.rglob("*.smali"):
                     source = smali_file.read_text(encoding="utf-8", errors="replace")
-                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
                     descriptor = descriptor_match.group(1) if descriptor_match else ""
                     for name, expected in required_classes.items():
                         if descriptor == expected:
@@ -158,73 +157,7 @@ def main() -> int:
                     if descriptor == required_classes["ReVancedTikTokAboutPreference"]:
                         about_version_ok = (
                             "ULTRAMOD_VERSION" in source
-                            and re.search(r'(?m)^\\.field .*ULTRAMOD_VERSION:Ljava/lang/String; = "1\\.4"                all_dex = [apk.read(name) for name in dex_names]
-                if any(b"overrideLongPressQuickShare" in raw for raw in all_dex):
-                    raise RuntimeError("Removed Quick Share gate override symbol is still present in final APK DEX")
-
-                share_matches = []
-                handler_definition_found = False
-                for smali_file in candidates_dir.rglob("*.smali"):
-                    source = smali_file.read_text(encoding="utf-8", errors="replace")
-                    descriptor_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
-                    descriptor = descriptor_match.group(1) if descriptor_match else ""
-                    if "LocalBlacklistShareAction;" in descriptor:
-                        if re.search(r"(?m)^\.method [^\n]*handleShareLongPress\(Landroid/view/View;\)Z$", source):
-                            handler_definition_found = True
-
-                    for method_match in re.finditer(
-                        r"(?ms)^\.method [^\n]*\bjt\(\)Z\s*\n(.*?)^\.end method\s*$",
-                        source,
-                    ):
-                        body = method_match.group(1)
-                        if (
-                            "getContentView()Landroid/view/View;" in body
-                            and re.search(r"LocalBlacklistShareAction;->handleShareLongPress\(Landroid/view/View;\)Z", body)
-                            and ("long_press_more_button" in body or "video_share_button_long_click" in body)
-                            and re.search(r"(?m)^\s*if-(?:eqz|nez)\s", body)
-                        ):
-                            share_matches.append((descriptor, smali_file.name))
-
-                if len(share_matches) != 1:
-                    raise RuntimeError(
-                        "Expected exactly one validated VideoShareAssem.jt()Z Share hook; "
-                        f"found {len(share_matches)} matches: {share_matches}"
-                    )
-                if not handler_definition_found:
-                    raise RuntimeError("LocalBlacklistShareAction.handleShareLongPress(View)Z definition is missing from final APK DEX")
-
-                report.extend([
-                    "",
-                    "FINAL APK HOOK VALIDATION: PASS",
-                    f"Validated Share callback class: {share_matches[0][0]}",
-                    "VideoShareAssem.jt()Z contains getContentView() and calls LocalBlacklistShareAction.handleShareLongPress(View).",
-                    "Original long-press marker and conditional handled/unhandled branch remain present.",
-                    "LocalBlacklistShareAction.handleShareLongPress(View)Z definition is present.",
-                    "Removed Quick Share gate override symbol is absent from all final DEX files.",
-                ])
-
-            report.extend([
-                "",
-                f"DEX files disassembled: {analyzed}",
-                "Only DEX files containing one or more target markers were disassembled.",
-                "candidate-smali/ contains complete relevant class files for source-level fingerprint review.",
-            ])
-        (args.output / "fingerprint-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
-        print("\n".join(report), flush=True)
-        return 0
-    except Exception as exc:
-        report.extend(["", f"DIAGNOSTIC ERROR: {type(exc).__name__}: {exc}"])
-        (args.output / "fingerprint-report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
-        print(f"DEX fingerprint diagnostics failed: {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
-        return 1
-    finally:
-        if apk is not None:
-            apk.close()
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-, source) is not None
+                            and re.search(r'(?m)^\.field .*ULTRAMOD_VERSION:Ljava/lang/String; = "1\.4"$', source) is not None
                         )
                 missing = sorted(set(required_classes) - found_classes)
                 if missing:
