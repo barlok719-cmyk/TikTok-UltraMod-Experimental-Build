@@ -133,22 +133,22 @@ def main() -> int:
                 handler_definition_found = False
                 for smali_file in candidates_dir.rglob("*.smali"):
                     source = smali_file.read_text(encoding="utf-8", errors="replace")
-                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
                     descriptor = descriptor_match.group(1) if descriptor_match else ""
                     if "LocalBlacklistShareAction;" in descriptor:
-                        if re.search(r"(?m)^\\.method [^\\n]*handleShareLongPress\\(Landroid/view/View;\\)Z$", source):
+                        if re.search(r"(?m)^\.method [^\n]*handleShareLongPress\(Landroid/view/View;\)Z$", source):
                             handler_definition_found = True
 
                     for method_match in re.finditer(
-                        r"(?ms)^\\.method [^\\n]*\\bjt\\(\\)Z\\s*\\n(.*?)^\\.end method\\s*$",
+                        r"(?ms)^\.method [^\n]*\bjt\(\)Z\s*\n(.*?)^\.end method\s*$",
                         source,
                     ):
                         body = method_match.group(1)
                         if (
                             "getContentView()Landroid/view/View;" in body
-                            and re.search(r"LocalBlacklistShareAction;->handleShareLongPress\\(Landroid/view/View;\\)Z", body)
+                            and re.search(r"LocalBlacklistShareAction;->handleShareLongPress\(Landroid/view/View;\)Z", body)
                             and ("long_press_more_button" in body or "video_share_button_long_click" in body)
-                            and re.search(r"(?m)^\\s*if-(?:eqz|nez)\\s", body)
+                            and re.search(r"(?m)^\s*if-(?:eqz|nez)\s", body)
                         ):
                             share_matches.append((descriptor, smali_file.name))
 
