@@ -873,3 +873,23 @@ Status: **Focused root-based visibility fix and stronger final DEX validation ar
 - Stable branch `ultramod/48.1.3-working-baseline` remains untouched.
 
 Status: **#153 root hooks are present in final DEX; its DEX validator had a confirmed regex false-negative and has been corrected. New CI validation and startup-splash runtime verification are still pending.**
+
+
+## 2026-12-13 — Build #154 passed final static validation
+
+- Build #154 workflow run `49088078697`, commit `bbf39b8db3634815a280ec01f3c7df578f99abc1`, completed with **success**.
+- TikTok base verified by workflow: package `com.zhiliaoapp.musically`, version `48.2.3`, versionCode `2024802030`.
+- Final signed APK validation report:
+  - Core UltraMod extension classes and About version 1.4 present.
+  - Share long-press callback still calls `LocalBlacklistShareAction.handleShareLongPress(View)`.
+  - All six feed component hooks and seven root visibility handlers present.
+  - Favorite-state visibility reapply hook present.
+  - Quick Share gate override symbol absent.
+  - Splash payload at resource-table-resolved `drawable/cfx` entry `res/c/a33.9.png` matches the UltraMod source PNG byte-for-byte; SHA-256 `565feff2d3a3c2414fdf666e35eed9cb94356a46b71d51de2f48b6903b4c5ea1`.
+- The false-negative DEX validator fix is therefore confirmed by a complete successful build; all final validation steps passed, signing and artifact upload succeeded.
+- Artifacts: `tiktok-ultramod-apk` ID `16666111504` (516,968,054 bytes), `tiktok-final-apk-validation` ID `16666056700`, `tiktok-patch-report` ID `16666290162`.
+- Splash verification is stronger than #153: the final signed APK contains the exact source payload at the resource-table-resolved `drawable/cfx` path. It still cannot prove the app actually displays that resource on the startup screen at runtime; user device confirmation remains necessary.
+- The five hidden feed controls (Like, Comments, Favorite, Share, Music disc) have not yet been device-tested. DEX presence proves hooks were injected, not that their runtime roots are the correct visual targets.
+- Build #154 is now a **static-validation-passed device-test candidate**, not yet a runtime-approved release. Preserve the stable 48.1.3 baseline and wait for device feedback before further changes.
+
+Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
