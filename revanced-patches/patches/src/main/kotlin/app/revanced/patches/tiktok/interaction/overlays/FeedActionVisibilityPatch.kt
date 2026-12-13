@@ -47,10 +47,10 @@ private fun MutableMethod.wrapShareLongClicks() {
 }
 
 /**
- * TikTok 48.1.3 handles the real Share hold through bt() -> a custom OnTouchListener ->
- * bindShareLongPress's delayed Runnable -> VideoShareAssem.jt(). The ordinary long-click
- * listeners above are not the path that opens Quick Share. Intercept jt() before its native
- * long-press action is dispatched.
+ * TikTok 48.1.3 dispatches the delayed Share hold to VideoShareAssem.jt().
+ * TikTok 48.2.3 moved that callback to VideoShareAssem.Vt(), invoked by LX/0QcC
+ * after the 500 ms touch delay. Intercept the version-specific callback before the
+ * native long-press action is dispatched; leave the original callback as the fallback.
  */
 private fun MutableMethod.routeShareTouchLongPress() {
     check(returnType == "Z" && parameterTypes.isEmpty()) {
@@ -81,7 +81,7 @@ private fun MutableMethod.routeShareTouchLongPress() {
         """.trimIndent(),
         ExternalLabel("ultramod_original_share_long_press", originalEntry),
     )
-    println("Local blacklist Share touch-hold hook installed: VideoShareAssem.jt()Z")
+    println("Local blacklist Share touch-hold hook installed: VideoShareAssem.${name}()Z")
 }
 
 internal val BytecodePatchContext.likeComponentOnViewCreated by gettingFirstMethodDeclaratively {
@@ -116,6 +116,13 @@ internal val BytecodePatchContext.shareTouchLongPressAction by gettingFirstMetho
     name("jt")
     definingClass("/feed/assem/share/VideoShareAssem;")
     returnType("Z")
+}
+
+internal val BytecodePatchContext.shareTouchLongPressAction482x by gettingFirstMethodDeclaratively {
+    name("Vt")
+    definingClass("/feed/assem/share/VideoShareAssem;")
+    returnType("Z")
+    parameterTypes()
 }
 
 internal val BytecodePatchContext.avatarComponentOnViewCreated by gettingFirstMethodDeclaratively {
@@ -183,7 +190,12 @@ val feedActionVisibilityPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onShareViewCreated(Landroid/view/View;)V",
         )
         shareComponentOnViewCreated.wrapShareLongClicks()
-        shareTouchLongPressAction.routeShareTouchLongPress()
+        val shareHoldCallback = runCatching { shareTouchLongPressAction482x }.getOrNull()
+            ?: runCatching { shareTouchLongPressAction }.getOrNull()
+            ?: throw PatchException(
+                "Share long-press callback was not found (expected TikTok 48.2.3 Vt()Z or 48.1.x jt()Z).",
+            )
+        shareHoldCallback.routeShareTouchLongPress()
 
         val avatarAfterSuper = avatarComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
         check(avatarAfterSuper > 0) { "FeedAvatarAssemWrap.onViewCreated has no superclass call" }
