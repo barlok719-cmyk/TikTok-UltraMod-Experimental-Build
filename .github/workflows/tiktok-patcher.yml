@@ -4,7 +4,7 @@ concurrency:
   group: ultramod-build-${{ github.ref }}
   cancel-in-progress: true
 # Tik-Tok Ultra Mod 1.4 — TikTok 48.1.3 compatibility port.
-# Compatibility runs are isolated on ultramod/48.1.3-port; all selected patch failures are fatal.
+# TikTok 48.2 compatibility port from the proven UltraMod 1.4 / 48.1.3 baseline. All selected patch failures are fatal.
 # 2026-12-09: include favorite/digg class fingerprints in focused DEX diagnostics.
 
 on:
@@ -16,6 +16,7 @@ on:
       - ultramod/48.1.3-no-themes-test
       - ultramod/48.1.3-blacklist-experiment
       - ultramod/48.1.3-blacklist-fix-work
+      - ultramod/48.2-port
     paths:
       - .github/workflows/tiktok-patcher.yml
       - "revanced-patches/**"
@@ -44,7 +45,7 @@ on:
       tiktok_version:
         description: "Exact TikTok version for manual mode (example: 48.1.3)"
         required: false
-        default: "48.1.3"
+        default: "48.2.3"
         type: string
 
 jobs:
@@ -60,7 +61,7 @@ jobs:
     env:
       BUILD_VARIANT: ${{ github.event.inputs.variant || 'original' }}
       VERSION_MODE: ${{ github.event.inputs.version_mode || 'manual' }}
-      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.1.3' }}
+      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.2.3' }}
 
     steps:
       - name: Checkout repository
@@ -616,7 +617,7 @@ jobs:
             FULL_AUDIT="color-audit-full-${VARIANT}.txt"
             COMPACT_AUDIT="color-audit-${VARIANT}.txt"
             if "$AAPT" dump resources "$RAW_MERGED" > "$FULL_AUDIT"; then
-              if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-no-themes-test" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-blacklist-experiment" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-blacklist-fix-work" ]; } && [ "$VARIANT" = "original" ]; then
+              if { [ "$GITHUB_REF" = "refs/heads/ultramod/ui-experiments" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-port" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-no-themes-test" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-blacklist-experiment" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.1.3-blacklist-fix-work" ] || [ "$GITHUB_REF" = "refs/heads/ultramod/48.2-port" ]; } && [ "$VARIANT" = "original" ]; then
                 echo "Checking feed action resource IDs against the actual TikTok APK..."
                 for ID in lkv ifn gf_ gfb gfa ex0 er0 eqz ie6 id5 id4 wjj wfq wfp pss; do
                   if ! grep -Fq "com.zhiliaoapp.musically:id/${ID}:" "$FULL_AUDIT"; then
@@ -692,9 +693,8 @@ jobs:
               raise SystemExit("DEX/native payload integrity check failed after manifest edit.")
           print(f"Verified {len(a)} DEX/native payloads unchanged.")
           PY
-            # The profile-background fingerprint is verified only against the original
-            # TikTok 47.9.3 DEX. Select it only for the original package, and make a
-            # fingerprint mismatch fatal so an unsupported upstream version is never shipped.
+            # Profile-background and all other explicitly selected patches are required.
+            # Any missing fingerprint or failed patch is fatal; do not ship a partial build.
             PROFILE_BACKGROUND_ARGS=()
             REQUIRED_PATCH_PATTERN='Settings|BytecodePatch@.*'
             FEED_ACTION_ARGS=()
@@ -781,9 +781,8 @@ jobs:
             fi
             echo "All explicitly selected UltraMod patches applied successfully for TikTok ${TIKTOK_VERSION}."
 
-            # TikTok 48.1.2 stored drawable/cfx at res/c/a3_.png. In 48.1.3 the
-            # same resource moved to res/drawable-xxhdpi/cfx.png. Validate the resource-table
-            # mapping before replacing it; a file copied to the old path is silently unused.
+            # Resolve drawable/cfx from the current APK resource table; do not assume a path
+            # from an earlier TikTok release. The final signed APK is checked byte-for-byte.
             if [ "$VARIANT" = "original" ]; then
               SPLASH_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
               SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
