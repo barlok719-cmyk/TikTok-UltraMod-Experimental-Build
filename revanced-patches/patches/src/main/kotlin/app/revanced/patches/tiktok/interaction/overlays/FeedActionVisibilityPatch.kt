@@ -81,7 +81,7 @@ private fun MutableMethod.routeShareTouchLongPress() {
         """.trimIndent(),
         ExternalLabel("ultramod_original_share_long_press", originalEntry),
     )
-    println("Local blacklist Share touch-hold hook installed: VideoShareAssem.${name}()Z")
+    println("Local blacklist Share touch-hold hook installed: VideoShareAssem callback")
 }
 
 internal val BytecodePatchContext.likeComponentOnViewCreated by gettingFirstMethodDeclaratively {
