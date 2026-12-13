@@ -852,3 +852,24 @@ The source DEX confirms that the component methods are distinct Assem components
 - #150 remains diagnostic only. The user must test the next candidate on-device; static hook validation is not a substitute for runtime confirmation.
 
 Status: **Focused root-based visibility fix and stronger final DEX validation are committed; CI #153 is running. Runtime success is not yet claimed. Logo surface still requires clarification.**
+
+
+## 2026-12-13 — #153: corrected false-negative final DEX hook validator
+
+- Workflow #153: run `49085252087`, source commit `864aefc8a25ea11e4051db735cc0e9311a4e2273`; ReVanced patching, DEX compilation, APK signing and core extension validation completed. The final feed-action validator then failed, so no release APK was produced.
+- Downloaded and inspected the #153 `tiktok-final-apk-validation` artifact (ID `16665046642`). The final signed APK DEX disassembly contains all six expected component hooks:
+  - `VideoDiggAssem.onViewCreated(View)` → `onLikeViewCreated`;
+  - `VideoCommentAssem.onViewCreated(View)` → `onCommentViewCreated`;
+  - `VideoFavoriteAssem.onViewCreated(View)` → `onFavoriteViewCreated`;
+  - `VideoShareAssem.onViewCreated(View)` → `onShareViewCreated`;
+  - `FeedAvatarAssemWrap.onViewCreated(View)` → `onAvatarViewCreated`;
+  - `VideoMusicCoverAssem.onViewCreated(View)` → `onMusicViewCreated`.
+- The same final DEX artifact also contains all seven required `FeedActionVisibility` root handlers, and `VideoFavoriteAssem.Tt(LX/08xz;)V` contains the favorite-state reapply callback. An independent local check against the extracted final Smali confirmed 6/6 component hooks, 7/7 extension handlers, and the favorite-state callback.
+- Root cause of the #153 validation failure: the feed-action section of `tools/tiktok_accent/dex_diagnostics.py` used raw regular expressions with doubled backslashes (for example `r"^\\.class\\s..."`). They searched for literal backslashes rather than Smali syntax, so the validator failed to parse valid class/method declarations and falsely reported all six hooks missing. This is a validator bug, not evidence that the hooks were absent from the final DEX.
+- Corrected only the feed-action validator regex escaping; no patch logic, runtime handler, resource ID, favorite callback, blacklist behavior, or stable branch was changed. Fix committed to `ultramod/48.2-port`: `bbf39b8db3634815a280ec01f3c7df578f99abc1`.
+- Splash diagnostic artifact records the source PNG SHA-256 `565feff2d3a3c2414fdf666e35eed9cb94356a46b71d51de2f48b6903b4c5ea1` and resolves `drawable/cfx` to `res/c/a33.9.png`. However, the available #153 artifact contains the splash target record and source hash, not the final resource payload itself; byte-for-byte presence is intended to be checked later in the final signed APK step. This does not yet prove that TikTok 48.2.3's startup screen actually renders that resource. The user's startup-logo regression therefore remains open until the next successful build's resource-table/launch-screen analysis and device test.
+- #153 is not approved for installation: its final validation failed and it produced no release APK. The corrected validator must run in a new CI build; then inspect the full final validation report and verify splash resource mapping before any user test.
+- Runtime status from #150 remains authoritative: blacklist, filtering, top panel hiding and author hiding worked; Like, Comments, Favorite, Share and music-disc hiding did not. The #153 DEX evidence proves the new root hooks were inserted, but does not prove that the correct view roots are hidden at runtime. Preserve all working features and do not claim those five controls fixed until tested on device.
+- Stable branch `ultramod/48.1.3-working-baseline` remains untouched.
+
+Status: **#153 root hooks are present in final DEX; its DEX validator had a confirmed regex false-negative and has been corrected. New CI validation and startup-splash runtime verification are still pending.**
