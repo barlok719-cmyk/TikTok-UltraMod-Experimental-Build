@@ -28,111 +28,6 @@ private const val LOCAL_BLACKLIST_SHARE = "Lapp/revanced/extension/tiktok/feedfi
 private const val ANDROID_VIEW = "Landroid/view/View;"
 private const val LONG_CLICK_LISTENER = "Landroid/view/View\$OnLongClickListener;"
 
-private const val IM_SHARE_SERVICE =
-    "Lcom/ss/android/ugc/aweme/im/sharepanel/impl/service/IMShareService;"
-
-/**
- * HushFeed's stable caller shape for TikTok's long-press Quick Share mode gate.
- * Resolve by bytecode shape instead of relying on obfuscated class or method names.
- */
-private val longPressQuickShareCallerOpcodes = listOf(
-    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.CONST_4, Opcode.CONST_4, Opcode.IF_EQ,
-    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.CONST_4, Opcode.IF_NE,
-    Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN,
-)
-
-private fun BytecodePatchContext.disableLongPressQuickShareGate() {
-    val callers = classDefs.flatMap { classDef ->
-        classDef.methods.filter { method ->
-            method.returnType == "Z" &&
-                method.parameterTypes.isEmpty() &&
-                method.implementation?.instructions?.map { it.opcode } == longPressQuickShareCallerOpcodes
-        }.map { classDef to it }
-    }
-    if (callers.size != 1) {
-        val found = callers.joinToString { (classDef, method) ->
-            "${classDef.type}->${method.name}"
-        }
-        throw PatchException(
-            "Long press Quick Share: expected exactly one 14-opcode caller, found ${callers.size}" +
-                if (found.isNotEmpty()) ": $found" else ".",
-        )
-    }
-
-    val (callerClass, callerMethod) = callers.single()
-    if (classDefs.any { it.type == IM_SHARE_SERVICE } && callerClass.type != IM_SHARE_SERVICE) {
-        throw PatchException(
-            "Long press Quick Share: caller ${callerClass.type}->${callerMethod.name} " +
-                "does not belong to the retained IMShareService class.",
-        )
-    }
-
-    val gateCalls = callerMethod.implementation!!.instructions
-        .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
-        .mapNotNull { it.getReference<MethodReference>() }
-        .filter { it.returnType == "I" && it.parameterTypes.isEmpty() }
-        .distinctBy { "${it.definingClass}->${it.name}" }
-    if (gateCalls.size != 1) {
-        throw PatchException(
-            "Long press Quick Share: expected one static ()I gate call, found ${gateCalls.size}.",
-        )
-    }
-
-    val gateReference = gateCalls.single()
-    val gateClassDef = classDefs.singleOrNull { it.type == gateReference.definingClass }
-        ?: throw PatchException(
-            "Long press Quick Share: gate class ${gateReference.definingClass} was not found.",
-        )
-    val mutableGateClass = classDefs.getOrReplaceMutable(gateClassDef)
-    val gateMethod = mutableGateClass.methods.singleOrNull {
-        it.name == gateReference.name && it.returnType == "I" && it.parameterTypes.isEmpty()
-    } as? MutableMethod ?: throw PatchException(
-        "Long press Quick Share: ${gateReference.definingClass}->${gateReference.name}()I was not found.",
-    )
-
-    val gateReferences = gateMethod.instructions.mapNotNull { it.getReference<MethodReference>() }
-    val readsLazyValue = gateReferences.any {
-        it.name == "getValue" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.isEmpty()
-    }
-    val unwrapsInteger = gateReferences.any {
-        it.definingClass == "Ljava/lang/Number;" && it.name == "intValue" && it.returnType == "I"
-    }
-    if (!readsLazyValue || !unwrapsInteger) {
-        throw PatchException(
-            "Long press Quick Share: ${gateReference.definingClass}->${gateReference.name}()I " +
-                "does not match the lazy integer gate shape.",
-        )
-    }
-
-    val returnIndexes = gateMethod.instructions.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN }
-        .map { it.index }
-    if (returnIndexes.isEmpty()) {
-        throw PatchException("Long press Quick Share: resolved gate has no integer return.")
-    }
-    returnIndexes.sortedDescending().forEach { index ->
-        val register = (gateMethod.instructions[index] as? OneRegisterInstruction)?.registerA
-            ?: throw PatchException("Long press Quick Share: could not read gate return register.")
-        if (register > 15) {
-            throw PatchException(
-                "Long press Quick Share: gate return register v$register cannot be encoded in invoke-static.",
-            )
-        }
-        gateMethod.addInstructions(
-            index,
-            """
-                invoke-static { v$register }, ${LOCAL_BLACKLIST_SHARE}->overrideLongPressQuickShare(I)I
-                move-result v$register
-            """.trimIndent(),
-        )
-    }
-    println(
-        "Long press Quick Share gate resolved: ${callerClass.type}->${callerMethod.name}; " +
-            "mode gate ${gateReference.definingClass}->${gateReference.name}()I.",
-    )
-}
-
-
 /** Wrap TikTok's native Share long-click assignments so its listener remains the fallback. */
 private fun MutableMethod.wrapShareLongClicks() {
     val sites = instructions.withIndex().filter { (_, instruction) ->
@@ -256,8 +151,9 @@ val feedActionVisibilityPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
-        // Disable TikTok's own Quick Share mode before wrapping the feed Share listener.
-        disableLongPressQuickShareGate()
+        // Keep TikTok's native hold trigger intact. The custom callback below consumes
+        // the resulting long press; changing the Quick Share mode gate also prevents the
+        // hold path itself from firing, leaving ACTION_UP to become an ordinary click.
 
         val likeAfterSuper = likeComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
         check(likeAfterSuper > 0) { "VideoDiggAssem.onViewCreated has no superclass call" }
