@@ -717,3 +717,18 @@ BUILD STOPPED — mandatory patch validation failed.
 - Raw-base and raw-merged diagnostic inventories had the same SHA-256, so #141 is not a usable patched build.
 - Added exact 48.2.3 fingerprints for the profile reader and seekbar controller/selector. Existing 47.9.3 and 48.1.x fingerprints remain intact. No patch was disabled and no fallback matching was broadened.
 - Next: run CI on this isolated branch; require both patches to apply and all existing compatibility checks to pass, then inspect final signed DEX and verify splash SHA-256 against the #137 baseline before offering an APK.
+
+
+## 2026-12-13 — #144 final DEX validation failure: Share hook was not enabled on 48.2-port
+
+- Workflow #144 (`49072322389`, source commit `835e448c725d0d25d96e7f6329335c37935586a2`) applied Profile background and Show seekbar successfully, compiled all 59 DEX files, merged and signed the APK, and passed the 13/13 core extension + About 1.4 check.
+- Final validation correctly failed: expected Share hook count was zero. This was not a regression in the two fingerprints fixed for #141.
+- Root cause 1 (workflow selection): `.github/workflows/tiktok-patcher.yml` only enabled `Feed action visibility` on the listed 48.1.3/UI experiment branches. The new `ultramod/48.2-port` branch was missing from the allow-list, so the patch report explicitly showed `Feed action visibility disabled`. The final validator was right to reject the APK.
+- Root cause 2 (TikTok API rename): source DEX 48.2.3 shows that the delayed 500 ms Share hold runnable `LX/0QcC.run()` invokes `VideoShareAssem.Vt()Z`, not the 48.1.3 callback `VideoShareAssem.jt()Z`. The two required analytics markers (`long_press_more_button`, `video_share_button_long_click`) are in `Vt()Z`. The handler must intercept this callback and preserve the original method when the UltraMod setting is off.
+- Changes committed to isolated branch:
+  - Added exact `Vt()Z` fingerprint for TikTok 48.2.3; retained `jt()Z` fallback for 48.1.x.
+  - Share hook injection now selects the 48.2.3 `Vt()` callback first, then legacy `jt()`; it keeps the original callback as fallback when the setting is disabled.
+  - Added `ultramod/48.2-port` to the workflow allow-list so `Feed action visibility` and its Share hook are actually enabled and required.
+  - Final DEX diagnostics now validate exactly one callback in the exact `VideoShareAssem` class, accepting `jt()Z` or `Vt()Z` according to TikTok version.
+  - Final validation summary text is version-aware.
+- #144 APK is not approved for user testing; do not download/install it. Next CI must show `Feed action visibility succeeded`, final DEX must contain exactly one injected `VideoShareAssem.Vt()Z` callback calling `LocalBlacklistShareAction.handleShareLongPress(View)`, the 13 core extension classes and About 1.4 must remain present, Quick Share gate override must remain absent, and splash SHA-256 must match the #137 baseline before APK delivery.
