@@ -522,3 +522,19 @@ BUILD STOPPED — mandatory patch validation failed.
 - Следующий тест на устройстве нужен только после проверки APK. Если длинное нажатие всё ещё не распознаётся, следующим этапом будет точечная диагностика `VideoShareAssem.bt()`/OnTouchListener и фактического receiver, без очередного blind patch.
 - Не менять другие функции и не трогать stable baseline.
 - Статус: **гипотеза о блокировке gesture gate проверяется; вмешательство в gate удалено; CI ещё не завершён; пользовательский тест нового APK не запрашивать до статической проверки.**
+
+
+### CI-сборка №131: удаление Quick Share gate прошло сборку; статическая проверка итогового DEX ещё не завершена (2026-12-13)
+
+- CI run: [#49054771705](https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49054771705), commit `1fbc5cc4ef1317830e50cd25f2bb2c19db1c8a06`, branch `ultramod/48.1.3-blacklist-fix-work`.
+- Статус: все шаги workflow завершены успешно. Получен APK artifact `tiktok-ultramod-apk` (ID `16651777385`), а также patch report (ID `16651244142`) и DEX fingerprint diagnostics (ID `16651553177`). Пользователь APK пока не скачивал; установку не запрашивать.
+- Лог подтверждает:
+  - TikTok base package `com.zhiliaoapp.musically`, versionName `48.1.3`, versionCode `2024801030`;
+  - строка `Local blacklist Share touch-hold hook installed: VideoShareAssem.jt()Z` присутствует;
+  - строка `All explicitly selected UltraMod patches applied successfully for TikTok 48.1.3.` присутствует;
+  - в логе этого запуска нет `Long press Quick Share gate resolved`, то есть прежнее изменение gate больше не применяется;
+  - шаги проверки package/version/signing certificate и upload prototype APK завершились успешно.
+- Повторно просмотрен исходный patch: он вставляет в начало `VideoShareAssem.jt()Z` вызов `getContentView()` → `LocalBlacklistShareAction.handleShareLongPress(View)`; если метод вернёт true, callback возвращает true, иначе прыгает к исходной первой инструкции. Обычный tap listener не переписывается этим hook.
+- Ограничение проверки: patch log подтверждает успешное применение bytecode patch, но сам по себе не доказывает, что точный вызов присутствует в финальном собранном DEX и что runtime действительно проходит через `jt()Z`. Workflow не показывает отдельной assertion именно для этого вызова. Artifact DEX diagnostics загружен, но его содержимое ещё не проанализировано; поэтому нельзя объявлять статическую проверку завершённой.
+- Следующий шаг: извлечь из artifacts итоговый DEX/классы и проверить `VideoShareAssem.jt()Z` на точную последовательность вызовов, отсутствие Quick Share gate override, а также сохранность основных патчей и логотипа относительно baseline. До этого пользователь ничего не скачивает и не устанавливает.
+- Статус: **CI успешен; hook принят patcher'ом; итоговый DEX не проверен; runtime не проверен; APK не передавать на тест пока.**
