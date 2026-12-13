@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect focused Smali evidence for TikTok profile, seekbar, and feed-favorite fingerprints."""
+"""Collect focused Smali evidence and optionally validate hooks in the final UltraMod APK."""
 from __future__ import annotations
 
 import argparse
@@ -27,6 +27,10 @@ MARKERS = {
     "observed_seekbar_holder_48_0_2": b"LX/05zi;",
     "old_profile_holder": b"LX/0Ngv;",
     "old_profile_snapshot": b"LX/0NhE;",
+    "share_assem_class": b"VideoShareAssem",
+    "blacklist_share_handler": b"handleShareLongPress",
+    "share_long_press_marker": b"long_press_more_button",
+    "share_long_click_marker": b"video_share_button_long_click",
 }
 TARGET_CLASSES = {
     "LX/06Bt;", "LX/05zi;", "LX/0Ngv;", "LX/0NhE;",
@@ -39,6 +43,11 @@ def main() -> int:
     parser.add_argument("--smali-jar", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--api", type=int, default=35)
+    parser.add_argument(
+        "--validate-share-hook",
+        action="store_true",
+        help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z.",
+    )
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -98,6 +107,10 @@ def main() -> int:
                         or "digg" in lower
                         or "videofavoriteassem" in lower
                         or "favoritestate" in lower
+                        or "videoshareassem" in lower
+                        or "handleShareLongPress".lower() in lower
+                        or "long_press_more_button" in lower
+                        or "video_share_button_long_click" in lower
                     )
                     if not relevant:
                         continue
@@ -110,6 +123,52 @@ def main() -> int:
                     report.append(f"  class: {descriptor or relative.as_posix()} | file: {dex_name}/{relative.as_posix()}")
 
                 report.append(f"  retained Smali classes: {kept}")
+
+            if args.validate_share_hook:
+                all_dex = [apk.read(name) for name in dex_names]
+                if any(b"overrideLongPressQuickShare" in raw for raw in all_dex):
+                    raise RuntimeError("Removed Quick Share gate override symbol is still present in final APK DEX")
+
+                share_matches = []
+                handler_definition_found = False
+                for smali_file in candidates_dir.rglob("*.smali"):
+                    source = smali_file.read_text(encoding="utf-8", errors="replace")
+                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor = descriptor_match.group(1) if descriptor_match else ""
+                    if "LocalBlacklistShareAction;" in descriptor:
+                        if re.search(r"(?m)^\\.method [^\\n]*handleShareLongPress\\(Landroid/view/View;\\)Z$", source):
+                            handler_definition_found = True
+
+                    for method_match in re.finditer(
+                        r"(?ms)^\\.method [^\\n]*\\bjt\\(\\)Z\\s*\\n(.*?)^\\.end method\\s*$",
+                        source,
+                    ):
+                        body = method_match.group(1)
+                        if (
+                            "getContentView()Landroid/view/View;" in body
+                            and re.search(r"LocalBlacklistShareAction;->handleShareLongPress\\(Landroid/view/View;\\)Z", body)
+                            and ("long_press_more_button" in body or "video_share_button_long_click" in body)
+                            and re.search(r"(?m)^\\s*if-(?:eqz|nez)\\s", body)
+                        ):
+                            share_matches.append((descriptor, smali_file.name))
+
+                if len(share_matches) != 1:
+                    raise RuntimeError(
+                        "Expected exactly one validated VideoShareAssem.jt()Z Share hook; "
+                        f"found {len(share_matches)} matches: {share_matches}"
+                    )
+                if not handler_definition_found:
+                    raise RuntimeError("LocalBlacklistShareAction.handleShareLongPress(View)Z definition is missing from final APK DEX")
+
+                report.extend([
+                    "",
+                    "FINAL APK HOOK VALIDATION: PASS",
+                    f"Validated Share callback class: {share_matches[0][0]}",
+                    "VideoShareAssem.jt()Z contains getContentView() and calls LocalBlacklistShareAction.handleShareLongPress(View).",
+                    "Original long-press marker and conditional handled/unhandled branch remain present.",
+                    "LocalBlacklistShareAction.handleShareLongPress(View)Z definition is present.",
+                    "Removed Quick Share gate override symbol is absent from all final DEX files.",
+                ])
 
             report.extend([
                 "",
