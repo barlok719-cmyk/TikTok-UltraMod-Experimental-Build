@@ -505,3 +505,20 @@ BUILD STOPPED — mandatory patch validation failed.
 - Следующий этап: собрать CI и проверить уже новый итоговый APK DEX: вызов getContentView → handleShareLongPress должен находиться в VideoShareAssem.jt()Z, а исходная ветка должна сохраняться при выключенной настройке. Проверить patch log и отсутствие регрессий в остальных изменениях.
 - Пользователю не предлагать установку до успешной статической проверки новой сборки.
 - Статус: **причина найдена в фактическом пути обработки жеста; исправление внесено в исходники; CI и итоговый DEX ещё не проверены.**
+
+### Пользовательский тест сборки #130: удержание не запускается; отключён Quick Share gate (2026-12-13)
+
+- Пользователь проверил APK из run #48984687284 (commit f6ffc62). Результат: при удержании Share не открывается ни штатная функция TikTok, ни меню UltraMod; при отпускании выполняется обычное действие короткого нажатия.
+- Это уточняет симптом: долгий жест вообще не доходит до пользовательского обработчика, а ACTION_UP остаётся обычным кликом. Предыдущий hook jt() не решил проблему; нельзя считать его работающим только по строке patch log.
+- В patch log run #48984687284 присутствуют строки `Long press Quick Share gate resolved` и `Local blacklist Share touch-hold hook installed`, но они доказывают лишь успешное изменение/компиляцию байткода, а не фактический runtime-вызов обработчика.
+- Рабочая гипотеза: overrideLongPressQuickShare(originalMode) -> 0 блокирует не только показ нативной панели, но и запуск самого таймерного long-press пути. Это объясняет отсутствие обеих функций и обычный click при отпускании, однако окончательно подтвердить гипотезу можно только после сборки без gate override.
+- Сверен HushFeed v0.87.0: его DisableLongPressQuickSharePatch отдельно переписывает тот же gate, а LongPressPatch отдельно оборачивает Share OnLongClickListener в VideoShareAssem.onViewCreated. Следовательно, совместимость HushFeed не гарантирует, что наш дополнительный jt() hook и порядок вмешательств совпадают с его фактической схемой; нужно перестать предполагать и проверять конкретный runtime-путь.
+- Внесены изменения на ветке ultramod/48.1.3-blacklist-fix-work:
+  - Java commit `230197d519c71b162aa38a9ef0e869204eb38856`: удалён overrideLongPressQuickShare из LocalBlacklistShareAction.
+  - Kotlin commit `1fbc5cc4ef1317830e50cd25f2bb2c19db1c8a06`: полностью удалён поиск/перезапись Quick Share gate и вызов disableLongPressQuickShareGate(); сохранён hook VideoShareAssem.jt()Z и wrapper long-click listener.
+  - Цель: оставить TikTok возможность распознать и запустить long press, а затем перехватить действие на уровне callback, не подавляя сам жест.
+- CI run #49054771705 (commit 1fbc5cc) выполняется. Предыдущий промежуточный run #49054768006 отменён concurrency после следующего commit.
+- После CI проверить patch log: в нём больше не должно быть `Long press Quick Share gate resolved`; должен остаться `Local blacklist Share touch-hold hook installed`. Дополнительно статически проверить итоговый DEX и отсутствие ссылок на overrideLongPressQuickShare.
+- Следующий тест на устройстве нужен только после проверки APK. Если длинное нажатие всё ещё не распознаётся, следующим этапом будет точечная диагностика `VideoShareAssem.bt()`/OnTouchListener и фактического receiver, без очередного blind patch.
+- Не менять другие функции и не трогать stable baseline.
+- Статус: **гипотеза о блокировке gesture gate проверяется; вмешательство в gate удалено; CI ещё не завершён; пользовательский тест нового APK не запрашивать до статической проверки.**
