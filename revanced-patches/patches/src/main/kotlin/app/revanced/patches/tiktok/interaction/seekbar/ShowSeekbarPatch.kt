@@ -11,9 +11,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val OLD_SEEK_BAR_HOLDER = "LX/06Bt;"
 private const val NEW_SEEK_BAR_HOLDER = "LX/050f;"
+private const val TIKTOK_482_SEEK_BAR_HOLDER = "LX/06kZ;"
 private const val AWEME_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
 private const val OLD_INVERSE_EXPERIMENT_HOLDER = "LX/0991;"
 private const val NEW_INVERSE_EXPERIMENT_HOLDER = "LX/075q;"
+private const val TIKTOK_482_INVERSE_EXPERIMENT_HOLDER = "LX/09V1;"
 private const val CURRENT_AWEME_FIELD = "LLJLL"
 
 @Suppress("unused")
@@ -29,18 +31,28 @@ val showSeekbarPatch = bytecodePatch(
     apply {
         // Resolve the exact known controller generation. Never fall back to a
         // broad class/name match if neither supported signature is present.
-        val eligibilityMethod = runCatching { shouldShowSeekBarMethod }.getOrNull()
+        val eligibilityMethod = runCatching { shouldShowSeekBarMethod482x }.getOrNull()
             ?: runCatching { shouldShowSeekBarMethod48x }.getOrNull()
+            ?: runCatching { shouldShowSeekBarMethod }.getOrNull()
             ?: throw PatchException("Show seekbar: no supported TikTok eligibility method was found.")
 
+        val is482x = eligibilityMethod.definingClass == TIKTOK_482_SEEK_BAR_HOLDER
         val is48x = eligibilityMethod.definingClass == NEW_SEEK_BAR_HOLDER
-        val holder = if (is48x) NEW_SEEK_BAR_HOLDER else OLD_SEEK_BAR_HOLDER
-        val inverseHolder = if (is48x) NEW_INVERSE_EXPERIMENT_HOLDER else OLD_INVERSE_EXPERIMENT_HOLDER
-        val expectedEligibilityName = if (is48x) "LJFF" else "LJI"
-        val selectorMethod = if (is48x) {
-            runCatching { seekBarShowTypeSelectorMethod48x }.getOrNull()
-        } else {
-            runCatching { seekBarShowTypeSelectorMethod }.getOrNull()
+        val holder = when {
+            is482x -> TIKTOK_482_SEEK_BAR_HOLDER
+            is48x -> NEW_SEEK_BAR_HOLDER
+            else -> OLD_SEEK_BAR_HOLDER
+        }
+        val inverseHolder = when {
+            is482x -> TIKTOK_482_INVERSE_EXPERIMENT_HOLDER
+            is48x -> NEW_INVERSE_EXPERIMENT_HOLDER
+            else -> OLD_INVERSE_EXPERIMENT_HOLDER
+        }
+        val expectedEligibilityName = if (is482x || is48x) "LJFF" else "LJI"
+        val selectorMethod = when {
+            is482x -> runCatching { seekBarShowTypeSelectorMethod482x }.getOrNull()
+            is48x -> runCatching { seekBarShowTypeSelectorMethod48x }.getOrNull()
+            else -> runCatching { seekBarShowTypeSelectorMethod }.getOrNull()
         } ?: throw PatchException("Show seekbar: matching show-type selector was not found for $holder.")
 
         if (eligibilityMethod.definingClass != holder ||
@@ -91,7 +103,7 @@ val showSeekbarPatch = bytecodePatch(
             "const/4 v$inverseResultRegister, 0x1",
         )
 
-        val expectedSelectorName = if (is48x) "LJIIJ" else "LJIIJJI"
+        val expectedSelectorName = if (is482x || is48x) "LJIIJ" else "LJIIJJI"
         if (selectorMethod.definingClass != holder ||
             selectorMethod.name != expectedSelectorName ||
             selectorMethod.parameterTypes.map { it.toString() } != listOf("Z") ||
