@@ -51,7 +51,7 @@ def main() -> int:
     parser.add_argument(
         "--validate-share-hook",
         action="store_true",
-        help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z.",
+        help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z (48.1.x) or Vt()Z (48.2.3).",
     )
     args = parser.parse_args()
 
@@ -187,22 +187,26 @@ def main() -> int:
                         if re.search(r"(?m)^\.method [^\n]*handleShareLongPress\(Landroid/view/View;\)Z$", source):
                             handler_definition_found = True
 
+                    if descriptor != "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;":
+                        continue
+
                     for method_match in re.finditer(
-                        r"(?ms)^\.method [^\n]*\bjt\(\)Z\s*\n(.*?)^\.end method\s*$",
+                        r"(?ms)^\.method [^\n]*\b(jt|Vt)\(\)Z\s*\n(.*?)^\.end method\s*$",
                         source,
                     ):
-                        body = method_match.group(1)
+                        method_name = method_match.group(1)
+                        body = method_match.group(2)
                         if (
                             "getContentView()Landroid/view/View;" in body
                             and re.search(r"LocalBlacklistShareAction;->handleShareLongPress\(Landroid/view/View;\)Z", body)
                             and ("long_press_more_button" in body or "video_share_button_long_click" in body)
                             and re.search(r"(?m)^\s*if-(?:eqz|nez)\s", body)
                         ):
-                            share_matches.append((descriptor, smali_file.name))
+                            share_matches.append((descriptor, smali_file.name, method_name))
 
                 if len(share_matches) != 1:
                     raise RuntimeError(
-                        "Expected exactly one validated VideoShareAssem.jt()Z Share hook; "
+                        "Expected exactly one validated VideoShareAssem Share long-press callback (jt()Z or Vt()Z); "
                         f"found {len(share_matches)} matches: {share_matches}"
                     )
                 if not handler_definition_found:
@@ -211,8 +215,8 @@ def main() -> int:
                 report.extend([
                     "",
                     "FINAL APK HOOK VALIDATION: PASS",
-                    f"Validated Share callback class: {share_matches[0][0]}",
-                    "VideoShareAssem.jt()Z contains getContentView() and calls LocalBlacklistShareAction.handleShareLongPress(View).",
+                    f"Validated Share callback: {share_matches[0][0]}->{share_matches[0][2]}()Z",
+                    "The callback contains getContentView() and calls LocalBlacklistShareAction.handleShareLongPress(View).",
                     "Original long-press marker and conditional handled/unhandled branch remain present.",
                     "LocalBlacklistShareAction.handleShareLongPress(View)Z definition is present.",
                     "Removed Quick Share gate override symbol is absent from all final DEX files.",
