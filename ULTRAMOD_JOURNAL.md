@@ -732,3 +732,18 @@ BUILD STOPPED — mandatory patch validation failed.
   - Final DEX diagnostics now validate exactly one callback in the exact `VideoShareAssem` class, accepting `jt()Z` or `Vt()Z` according to TikTok version.
   - Final validation summary text is version-aware.
 - #144 APK is not approved for user testing; do not download/install it. Next CI must show `Feed action visibility succeeded`, final DEX must contain exactly one injected `VideoShareAssem.Vt()Z` callback calling `LocalBlacklistShareAction.handleShareLongPress(View)`, the 13 core extension classes and About 1.4 must remain present, Quick Share gate override must remain absent, and splash SHA-256 must match the #137 baseline before APK delivery.
+
+
+## 2026-12-13 — #149: Favorite-state fingerprint mismatch in TikTok 48.2.3
+
+- Workflow #149: run `49075106361`, branch `ultramod/48.2-port`, commit `b29d8db01a32492c1fc2987a20f7ffea3e102dae`; failed during Merge and patch APKs.
+- Patch report confirms the Share callback change itself was found and injected: `Local blacklist Share touch-hold hook installed: VideoShareAssem callback`. The build stopped later in the same `Feed action visibility` patch.
+- Exact exception: `Required value was null` from `favoriteStateChanged` at `FeedActionVisibilityPatch.kt:142`. The old fingerprint expected `VideoFavoriteAssem.gt(LX/06rT;)V`, which is absent in TikTok 48.2.3.
+- Downloaded and inspected the #149 source-DEX fingerprint artifact. Actual class is `com.ss.android.ugc.aweme.feed.favorite.VideoFavoriteAssem` in `classes4.dex`. Its method `Tt(LX/08xz;)V` contains the exact log marker `VideoFavoriteAssem showFavoriteState ` and updates the favorite state/container. This is direct source-DEX evidence for the 48.2.3 callback signature, not a guessed rename.
+- Corrective change committed to the isolated branch as `2825c1a24fb8b381a413477c9292ed69c929499b`:
+  - Added exact 48.2.x fingerprint `Tt(LX/08xz;)V`.
+  - Retained legacy `gt(LX/06rT;)V` as fallback for the prior supported version.
+  - Injection now selects the 48.2.x callback first and fails explicitly if neither known callback exists.
+  - No favorite-state handler logic was replaced; the existing visibility callback is still inserted after the method's final normal return.
+- #149 did not produce a usable APK. The later `Final signed original TikTok APK is missing` message is consequential, because patch application stopped before signing.
+- Next: wait for the CI run triggered by the fingerprint fix. Require `Feed action visibility succeeded`, all other selected patches PASS, successful signing, final DEX Share hook validation, core extensions/About 1.4 validation, and byte-identical splash/logo validation. Do not install or distribute an APK before all checks pass.
