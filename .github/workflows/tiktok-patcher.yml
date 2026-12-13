@@ -1089,7 +1089,7 @@ jobs:
             echo "APK: $APK"
             sha256sum "$APK"
             echo "[PASS] Core UltraMod extension classes and About version 1.4 are present in final DEX."
-            echo "[PASS] Final signed APK DEX: VideoShareAssem.jt()Z calls LocalBlacklistShareAction.handleShareLongPress(View)."
+            echo "[PASS] Final signed APK DEX: VideoShareAssem Share long-press callback (jt()Z or Vt()Z) calls LocalBlacklistShareAction.handleShareLongPress(View)."
             echo "[PASS] Quick Share gate override symbol is absent."
             echo "[PASS] drawable/cfx splash payload matches the UltraMod source image byte-for-byte."
             echo "Splash entry: $SPLASH_TARGET"
