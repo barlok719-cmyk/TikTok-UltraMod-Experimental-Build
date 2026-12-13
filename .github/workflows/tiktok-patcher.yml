@@ -892,6 +892,9 @@ jobs:
           PY
               )"
               echo "Resolved drawable/cfx splash resource to: $SPLASH_TARGET"
+              mkdir -p diagnostics
+              printf '%s\n' "$SPLASH_TARGET" > "diagnostics/splash-resource-${VARIANT}.txt"
+              sha256sum ultramod-splash-source.png > "diagnostics/splash-source-${VARIANT}.sha256"
               rm -rf splash-stage
               mkdir -p "splash-stage/$(dirname "$SPLASH_TARGET")"
               cp ultramod-splash-source.png "splash-stage/$SPLASH_TARGET"
@@ -988,12 +991,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
           compression-level: 0
-      - name: Upload DEX fingerprint analysis
+      - name: Upload source APK DEX fingerprint analysis
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
-          name: tiktok-dex-fingerprint-analysis
+          name: tiktok-source-dex-fingerprint-analysis
           path: diagnostics/dex-diagnostics-*/
           if-no-files-found: ignore
           retention-days: 14
@@ -1047,6 +1050,58 @@ jobs:
             echo "Signing certificate:"
             "$APKSIGNER" verify --verbose --print-certs "$APK" | grep -E "Signer #|certificate SHA-256 digest|Verified using"
           done
+
+      - name: Validate final signed UltraMod APK
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p diagnostics
+          APK="Tik-Tok Ultra Mod 1.4.apk"
+          test -s "$APK" || { echo "::error::Final signed original TikTok APK is missing."; exit 1; }
+
+          echo "Running DEX diagnostics against the FINAL SIGNED UltraMod APK, not raw-base/raw-merged input."
+          python3 -m tools.tiktok_accent.dex_diagnostics "$APK" \
+            --smali-jar tools/apktool-cli.jar \
+            --output diagnostics/final-dex-original \
+            --validate-share-hook
+
+          TARGET_FILE="diagnostics/splash-resource-original.txt"
+          test -s "$TARGET_FILE" || { echo "::error::Splash resource target record is missing."; exit 1; }
+          SPLASH_TARGET="$(cat "$TARGET_FILE")"
+          test -n "$SPLASH_TARGET" || { echo "::error::Splash resource target is empty."; exit 1; }
+          test -s ultramod-splash-source.png || { echo "::error::UltraMod splash source image is missing."; exit 1; }
+          echo "Verifying the splash resource in the FINAL SIGNED APK: $SPLASH_TARGET"
+          unzip -p "$APK" "$SPLASH_TARGET" | cmp - ultramod-splash-source.png
+          APK_SPLASH_SHA="$(unzip -p "$APK" "$SPLASH_TARGET" | sha256sum | cut -d' ' -f1)"
+          SOURCE_SPLASH_SHA="$(sha256sum ultramod-splash-source.png | cut -d' ' -f1)"
+          test "$APK_SPLASH_SHA" = "$SOURCE_SPLASH_SHA" || { echo "::error::Final APK splash SHA-256 differs from UltraMod source."; exit 1; }
+
+          {
+            echo "ULTRAMOD FINAL APK VALIDATION"
+            echo "APK: $APK"
+            sha256sum "$APK"
+            echo "[PASS] Final signed APK DEX: VideoShareAssem.jt()Z calls LocalBlacklistShareAction.handleShareLongPress(View)."
+            echo "[PASS] Quick Share gate override symbol is absent."
+            echo "[PASS] drawable/cfx splash payload matches the UltraMod source image byte-for-byte."
+            echo "Splash entry: $SPLASH_TARGET"
+            echo "Splash SHA-256: $APK_SPLASH_SHA"
+          } | tee diagnostics/final-apk-validation.txt
+
+      - name: Upload final APK validation report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: tiktok-final-apk-validation
+          path: |
+            diagnostics/final-apk-validation.txt
+            diagnostics/final-dex-original/
+            diagnostics/splash-resource-original.txt
+            diagnostics/splash-source-original.sha256
+          if-no-files-found: warn
+          retention-days: 30
+          compression-level: 6
 
       - name: Upload prototype APK
         if: github.ref != 'refs/heads/main'
