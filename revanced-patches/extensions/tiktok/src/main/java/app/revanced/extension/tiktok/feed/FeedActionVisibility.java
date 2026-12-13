@@ -1,7 +1,5 @@
 package app.revanced.extension.tiktok.feed;
 
-import android.content.Context;
-import android.content.res.Resources;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewTreeObserver;
@@ -10,12 +8,15 @@ import app.revanced.extension.tiktok.settings.Settings;
 import app.revanced.extension.tiktok.feedfilter.LocalBlacklistShareAction;
 
 import java.lang.ref.WeakReference;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Visibility-only controller for TikTok 48.1.3 feed action components.
- * Position editing and translation handling are intentionally not supported.
+ * Visibility-only controller for TikTok 48.2.3 feed action components.
+ * Each hook receives the dedicated root view of its Assem component. Hiding that
+ * root avoids brittle lookups of obfuscated child resource names that changed
+ * between TikTok releases.
  */
 public final class FeedActionVisibility {
     private static final String TAG = "UltraMod-FeedUI";
@@ -30,32 +31,31 @@ public final class FeedActionVisibility {
     private static final Map<View, Integer> TARGETS = new WeakHashMap<>();
     private static final Map<View, Integer> ORIGINAL_VISIBILITY = new WeakHashMap<>();
     private static final Map<View, FavoriteVisibilityGuard> FAVORITE_GUARDS = new WeakHashMap<>();
-
-    private static volatile String lastDiagnostic =
-            "Компонентные хуки ленты ожидают создания элементов";
+    private static final Map<Integer, String> DIAGNOSTICS = new LinkedHashMap<>();
 
     private FeedActionVisibility() { }
 
     public static void onLikeViewCreated(View componentRoot) {
-        register(componentRoot, LIKE, "ggb");
+        registerRoot(componentRoot, LIKE);
     }
 
     public static void onCommentViewCreated(View componentRoot) {
-        register(componentRoot, COMMENT, "exo");
+        registerRoot(componentRoot, COMMENT);
     }
 
     public static void onFavoriteViewCreated(View componentRoot) {
-        register(componentRoot, FAVORITE, "iff");
+        registerRoot(componentRoot, FAVORITE);
     }
 
     public static void onFavoriteStateChanged(View componentRoot) {
-        register(componentRoot, FAVORITE, "iff");
+        registerRoot(componentRoot, FAVORITE);
     }
 
     public static void onShareViewCreated(View componentRoot) {
-        if (componentRoot == null) return;
-        register(componentRoot, SHARE, "ggb");
-        LocalBlacklistShareAction.install(findByName(componentRoot, "ggb"));
+        registerRoot(componentRoot, SHARE);
+        // Attach the accessibility hint to the semantic Share component itself.
+        // The long-press interception remains in the independently verified callback.
+        LocalBlacklistShareAction.install(componentRoot);
     }
 
     public static void onAvatarViewCreated(View componentRoot) {
@@ -63,35 +63,30 @@ public final class FeedActionVisibility {
     }
 
     public static void onMusicViewCreated(View componentRoot) {
-        register(componentRoot, MUSIC, "psl");
+        registerRoot(componentRoot, MUSIC);
     }
 
     private static void registerRoot(View target, int action) {
-        if (target == null) return;
-        registerTarget(target, action);
-        updateDiagnostic(actionName(action) + ": компонент подключён");
-    }
-
-    private static void register(View componentRoot, int action, String targetName) {
-        if (componentRoot == null) return;
-        View actionContainer = findByName(componentRoot, targetName);
-        if (actionContainer == null) {
-            updateDiagnostic(actionName(action) + ": контейнер " + targetName + " не найден");
-            Log.w(TAG, actionName(action) + " target not found below component root");
+        if (target == null) {
+            updateDiagnostic(action, actionName(action) + ": корневой View не передан");
+            Log.w(TAG, actionName(action) + " component root is null");
             return;
         }
-        // Hide the verified action container itself, not the Assem content root.
-        // Some controls (notably comments) are nested inside an outer wrapper.
-        registerTarget(actionContainer, action);
-        updateDiagnostic(actionName(action) + ": контейнер " + targetName + " подключён");
+
+        registerTarget(target, action);
+        String message = actionName(action) + ": корневой компонент подключён (" +
+                target.getClass().getName() +
+                ", id=0x" + Integer.toHexString(target.getId()) +
+                ", attached=" + target.isAttachedToWindow() +
+                ", visibility=" + target.getVisibility() + ")";
+        updateDiagnostic(action, message);
     }
 
     private static void registerTarget(View target, int action) {
         synchronized (TARGETS) {
             TARGETS.put(target, action);
-            // Keep TikTok's original visibility. Re-registration happens during native
-            // favorite-state updates; capturing our own INVISIBLE state here would make
-            // the action impossible to restore when the user switches hiding off.
+            // Capture TikTok's original visibility only once. Favorite state callbacks
+            // may re-register the same root after TikTok updates its native state.
             if (!ORIGINAL_VISIBILITY.containsKey(target)) {
                 ORIGINAL_VISIBILITY.put(target, target.getVisibility());
             }
@@ -122,15 +117,24 @@ public final class FeedActionVisibility {
         }
     }
 
-    /** Status displayed in UltraMod settings. */
+    /** Per-component status displayed in UltraMod settings and written to Logcat. */
     public static String diagnosticSummary() {
-        return lastDiagnostic;
+        synchronized (DIAGNOSTICS) {
+            StringBuilder result = new StringBuilder();
+            for (String message : DIAGNOSTICS.values()) {
+                if (result.length() > 0) result.append("\n");
+                result.append(message);
+            }
+            return result.length() == 0
+                    ? "Компонентные хуки ленты ожидают создания элементов"
+                    : result.toString();
+        }
     }
 
     private static void apply(View target, int action) {
         if (target == null) return;
         if (isEnabled(action)) {
-            // INVISIBLE keeps the original layout slot and prevents peer buttons shifting.
+            // INVISIBLE preserves the component's layout slot and prevents peer buttons shifting.
             if (target.getVisibility() != View.INVISIBLE) target.setVisibility(View.INVISIBLE);
             return;
         }
@@ -159,18 +163,6 @@ public final class FeedActionVisibility {
         }
     }
 
-    private static View findByName(View root, String name) {
-        Context context = root.getContext();
-        try {
-            Resources resources = context.getResources();
-            int id = resources.getIdentifier(name, "id", context.getPackageName());
-            return id == 0 ? null : root.findViewById(id);
-        } catch (Resources.NotFoundException error) {
-            Log.w(TAG, "Could not resolve component target " + name, error);
-            return null;
-        }
-    }
-
     private static String actionName(int action) {
         switch (action) {
             case LIKE: return "Лайк";
@@ -183,8 +175,10 @@ public final class FeedActionVisibility {
         }
     }
 
-    private static void updateDiagnostic(String message) {
-        lastDiagnostic = message;
+    private static void updateDiagnostic(int action, String message) {
+        synchronized (DIAGNOSTICS) {
+            DIAGNOSTICS.put(action, message);
+        }
         Log.d(TAG, message);
     }
 
