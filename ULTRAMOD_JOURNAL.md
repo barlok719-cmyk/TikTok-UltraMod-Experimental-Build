@@ -940,3 +940,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Локально сгенерирован прозрачный PNG 476×138; проверены корректность PNG и тестовая ZIP-подмена обоих ресурсов с побайтным сравнением. Это проверка механизма упаковки, не замена CI и не проверка на устройстве.
 - Новая GitHub Actions сборка #159, run 49288126480, запущена для коммита c1869518344f40881668f915c7d48adf85e52258; на момент записи выполняется.
 - Следующий APK остаётся тестовым кандидатом. До успешного CI и проверки на устройстве нельзя утверждать, что логотип и скрытие комментариев исправлены.
+### Итог CI и независимой проверки APK #159 — SUCCESS
+- GitHub Actions run 49288126480 завершён со статусом success; все шаги от сборки патчей до подписи и финальной валидации прошли успешно.
+- Финальный APK: `Tik-Tok Ultra Mod 1.4.apk`, размер 554,425,848 байт; SHA-256 `ce34f8e966fdbda3cfcdf7164576875b454f3823fa6cb5e1fd337ad3e0f1d6db`.
+- Финальный отчёт подтверждает: UltraMod extension и About 1.4 в DEX; Share long-press вызывает LocalBlacklistShareAction; шесть feed action hooks и обработчики видимости присутствуют; повторное применение избранного присутствует; запрещённый Quick Share gate override отсутствует.
+- Сам APK извлечён из артефакта Actions и проверен независимо: `res/c/a33.9.png` — 941×1672, SHA-256 совпадает с исходным UltraMod splash; `res/c/a8a.png` — 476×138, SHA-256 совпадает с прозрачным PNG. Pillow подтвердил alpha=0 для всех пикселей `splash_activity_banner`.
+- В финальном DEX `VideoCommentAssem.onViewCreated(View)` присутствует вызов `FeedActionVisibility.onCommentViewCreated(View)` непосредственно перед единственным `return-void`; `CommentVisibilityGuard` скомпилирован и присутствует в DEX.
+- В финальном `UltraModSettingsFragment` нет ссылки на `FeedActionVisibility.diagnosticSummary()` — технический блок не добавляется в пользовательское меню.
+- APK содержит 60 DEX-файлов; CI прошёл шаги проверки package/version/signing certificate и final signed APK validation.
+- Артефакты: APK ID 16753638461; final validation ID 16753838158; patch report ID 16751687787.
+- Важно: это статическая/структурная проверка. Она не доказывает, что конкретная splash Activity использует именно эти drawable при запуске, и не заменяет тест на устройстве. Также комментарии и отсутствие диагностического блока ещё требуют пользовательской проверки.
+
