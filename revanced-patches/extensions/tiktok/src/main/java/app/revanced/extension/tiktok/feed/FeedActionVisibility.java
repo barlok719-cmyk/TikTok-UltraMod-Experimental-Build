@@ -31,6 +31,7 @@ public final class FeedActionVisibility {
     private static final Map<View, Integer> TARGETS = new WeakHashMap<>();
     private static final Map<View, Integer> ORIGINAL_VISIBILITY = new WeakHashMap<>();
     private static final Map<View, FavoriteVisibilityGuard> FAVORITE_GUARDS = new WeakHashMap<>();
+    private static final Map<View, CommentVisibilityGuard> COMMENT_GUARDS = new WeakHashMap<>();
     private static final Map<Integer, String> DIAGNOSTICS = new LinkedHashMap<>();
 
     private FeedActionVisibility() { }
@@ -92,9 +93,21 @@ public final class FeedActionVisibility {
             }
         }
         if (action == FAVORITE) ensureFavoriteGuard(target);
+        if (action == COMMENT) ensureCommentGuard(target);
         apply(target, action);
     }
 
+    private static void ensureCommentGuard(View target) {
+        synchronized (COMMENT_GUARDS) {
+            CommentVisibilityGuard guard = COMMENT_GUARDS.get(target);
+            if (guard == null) {
+                guard = new CommentVisibilityGuard(target);
+                COMMENT_GUARDS.put(target, guard);
+                target.addOnAttachStateChangeListener(guard);
+            }
+            guard.attach(target);
+        }
+    }
     private static void ensureFavoriteGuard(View target) {
         synchronized (FAVORITE_GUARDS) {
             FavoriteVisibilityGuard guard = FAVORITE_GUARDS.get(target);
@@ -117,7 +130,7 @@ public final class FeedActionVisibility {
         }
     }
 
-    /** Per-component status displayed in UltraMod settings and written to Logcat. */
+    /** Per-component diagnostics written to Logcat; intentionally not displayed in settings. */
     public static String diagnosticSummary() {
         synchronized (DIAGNOSTICS) {
             StringBuilder result = new StringBuilder();
@@ -182,6 +195,61 @@ public final class FeedActionVisibility {
         Log.d(TAG, message);
     }
 
+    /**
+     * TikTok may finish binding the comment component after onViewCreated. Reapply the
+     * comment setting before each draw, matching the proven favorite-state guard pattern.
+     */
+    private static final class CommentVisibilityGuard
+            implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        private final WeakReference<View> targetRef;
+        private ViewTreeObserver observedTree;
+
+        CommentVisibilityGuard(View target) {
+            targetRef = new WeakReference<>(target);
+        }
+
+        void attach(View target) {
+            if (!target.isAttachedToWindow()) return;
+            ViewTreeObserver tree = target.getViewTreeObserver();
+            if (tree.isAlive() && tree != observedTree) {
+                detachObserver();
+                observedTree = tree;
+                tree.addOnPreDrawListener(this);
+            }
+        }
+
+        private void detachObserver() {
+            if (observedTree != null && observedTree.isAlive()) {
+                observedTree.removeOnPreDrawListener(this);
+            }
+            observedTree = null;
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            View target = targetRef.get();
+            if (target == null) {
+                detachObserver();
+                return true;
+            }
+            if (isEnabled(COMMENT)) {
+                if (target.getVisibility() != View.INVISIBLE) target.setVisibility(View.INVISIBLE);
+            } else {
+                restoreOriginalVisibility(target);
+            }
+            return true;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(View view) {
+            attach(view);
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(View view) {
+            detachObserver();
+        }
+    }
     private static final class FavoriteVisibilityGuard
             implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
         private final WeakReference<View> targetRef;
