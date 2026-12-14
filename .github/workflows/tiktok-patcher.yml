@@ -910,10 +910,10 @@ jobs:
               echo "Resolved UltraMod splash background: $SPLASH_TARGET"
               echo "Resolved TikTok splash wordmark overlay: $SPLASH_BANNER_TARGET"
               mkdir -p diagnostics
-              printf '%s\n' "$SPLASH_TARGET" > "diagnostics/splash-resource-\${VARIANT}.txt"
-              printf '%s\n' "$SPLASH_BANNER_TARGET" > "diagnostics/splash-banner-resource-\${VARIANT}.txt"
-              sha256sum ultramod-splash-source.png > "diagnostics/splash-source-\${VARIANT}.sha256"
-              sha256sum ultramod-splash-banner-transparent.png > "diagnostics/splash-banner-\${VARIANT}.sha256"
+              printf '%s\n' "$SPLASH_TARGET" > "diagnostics/splash-resource-${VARIANT}.txt"
+              printf '%s\n' "$SPLASH_BANNER_TARGET" > "diagnostics/splash-banner-resource-${VARIANT}.txt"
+              sha256sum ultramod-splash-source.png > "diagnostics/splash-source-${VARIANT}.sha256"
+              sha256sum ultramod-splash-banner-transparent.png > "diagnostics/splash-banner-${VARIANT}.sha256"
               rm -rf splash-stage
               mkdir -p "splash-stage/$(dirname "$SPLASH_TARGET")" "splash-stage/$(dirname "$SPLASH_BANNER_TARGET")"
               cp ultramod-splash-source.png "splash-stage/$SPLASH_TARGET"
