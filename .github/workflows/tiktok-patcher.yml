@@ -781,8 +781,8 @@ jobs:
             fi
             echo "All explicitly selected UltraMod patches applied successfully for TikTok ${TIKTOK_VERSION}."
 
-            # Resolve drawable/cfx from the current APK resource table; do not assume a path
-            # from an earlier TikTok release. The final signed APK is checked byte-for-byte.
+            # Replace the actual UltraMod splash background and remove TikTok's
+            # overlaid splash wordmark. TikTok 48.2.3 keeps these as separate drawables.
             if [ "$VARIANT" = "original" ]; then
               SPLASH_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
               SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
@@ -794,16 +794,28 @@ jobs:
               python3 - <<'PY'
           from pathlib import Path
           import struct
-          p = Path("ultramod-splash-source.png")
-          data = p.read_bytes()
-          if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+          import zlib
+
+          source = Path("ultramod-splash-source.png").read_bytes()
+          if len(source) < 24 or source[:8] != b"\x89PNG\r\n\x1a\n" or source[12:16] != b"IHDR":
               raise SystemExit("UltraMod splash source is not a valid PNG")
-          width, height = struct.unpack(">II", data[16:24])
+          width, height = struct.unpack(">II", source[16:24])
           if width < 180 or height < 320 or height <= width:
               raise SystemExit(f"Unexpected splash dimensions: {width}x{height}")
-          print(f"Validated UltraMod splash: {width}x{height}, {len(data)} bytes")
+          print(f"Validated UltraMod splash: {width}x{height}, {len(source)} bytes")
+
+          # Keep the original TikTok banner's intrinsic 476x138 dimensions, but
+          # make the image fully transparent so the UltraMod full-screen splash
+          # below it is visible without the original TikTok wordmark.
+          def chunk(kind, payload):
+              return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff)
+          banner_width, banner_height = 476, 138
+          pixels = b"".join(b"\x00" + (b"\x00" * (banner_width * 4)) for _ in range(banner_height))
+          header = struct.pack(">IIBBBBB", banner_width, banner_height, 8, 6, 0, 0, 0)
+          transparent_banner = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixels, 9)) + chunk(b"IEND", b"")
+          Path("ultramod-splash-banner-transparent.png").write_bytes(transparent_banner)
           PY
-              SPLASH_TARGET="$(python3 - "$MERGED_APK" <<'PY'
+              RESOURCE_TARGETS="$(python3 - "$MERGED_APK" <<'PY'
           import struct
           import sys
           import zipfile
@@ -850,12 +862,11 @@ jobs:
               resources = apk.read("resources.arsc")
               apk_names = set(apk.namelist())
           global_strings = []
-          mappings = []
+          mappings = {"cfx": [], "splash_activity_banner": []}
           for package_pos, kind, header_size, size in chunks(resources, 12, len(resources)):
               if kind == 1:
                   global_strings = string_pool(resources, package_pos)
               elif kind == 0x0200:
-                  package_id = u32(resources, package_pos + 8)
                   type_strings = string_pool(resources, package_pos + u32(resources, package_pos + 268))
                   key_strings = string_pool(resources, package_pos + u32(resources, package_pos + 276))
                   type_id_offset = u32(resources, package_pos + 284) if header_size >= 288 else 0
@@ -863,7 +874,8 @@ jobs:
                       if type_kind != 0x0201:
                           continue
                       type_id = resources[type_pos + 8]
-                      type_name = type_strings[type_id - 1] if type_id - 1 < len(type_strings) else ""
+                      type_index = type_id - 1 + type_id_offset
+                      type_name = type_strings[type_index] if type_index < len(type_strings) else ""
                       if type_name != "drawable":
                           continue
                       entry_count = u32(resources, type_pos + 12)
@@ -876,30 +888,40 @@ jobs:
                           entry_size = u16(resources, entry_pos)
                           key_index = u32(resources, entry_pos + 4)
                           key_name = key_strings[key_index] if key_index < len(key_strings) else ""
-                          if key_name != "cfx" or (u16(resources, entry_pos + 2) & 1):
+                          if key_name not in mappings or (u16(resources, entry_pos + 2) & 1):
                               continue
                           value_pos = entry_pos + entry_size
                           if resources[value_pos + 3] != 3:
                               continue
                           string_index = u32(resources, value_pos + 4)
                           if string_index < len(global_strings):
-                              mappings.append(global_strings[string_index])
-          candidates = [path for path in mappings if path in apk_names]
-          if len(candidates) != 1:
-              raise SystemExit(f"Could not uniquely resolve drawable/cfx in APK. Resource-table mappings: {mappings}; matching APK entries: {candidates}")
-          print(candidates[0])
+                              mappings[key_name].append(global_strings[string_index])
+          for resource_name, paths in mappings.items():
+              candidates = [path for path in paths if path in apk_names]
+              if len(candidates) != 1:
+                  raise SystemExit(f"Could not uniquely resolve drawable/{resource_name}. Resource-table mappings: {paths}; matching APK entries: {candidates}")
+              print(f"{resource_name}\t{candidates[0]}")
           PY
               )"
-              echo "Resolved drawable/cfx splash resource to: $SPLASH_TARGET"
+              SPLASH_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "cfx" { print $2 }')"
+              SPLASH_BANNER_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "splash_activity_banner" { print $2 }')"
+              test -n "$SPLASH_TARGET" || { echo "::error::UltraMod splash resource drawable/cfx was not resolved."; exit 1; }
+              test -n "$SPLASH_BANNER_TARGET" || { echo "::error::TikTok splash wordmark drawable/splash_activity_banner was not resolved."; exit 1; }
+              echo "Resolved UltraMod splash background: $SPLASH_TARGET"
+              echo "Resolved TikTok splash wordmark overlay: $SPLASH_BANNER_TARGET"
               mkdir -p diagnostics
-              printf '%s\n' "$SPLASH_TARGET" > "diagnostics/splash-resource-${VARIANT}.txt"
-              sha256sum ultramod-splash-source.png > "diagnostics/splash-source-${VARIANT}.sha256"
+              printf '%s\n' "$SPLASH_TARGET" > "diagnostics/splash-resource-\${VARIANT}.txt"
+              printf '%s\n' "$SPLASH_BANNER_TARGET" > "diagnostics/splash-banner-resource-\${VARIANT}.txt"
+              sha256sum ultramod-splash-source.png > "diagnostics/splash-source-\${VARIANT}.sha256"
+              sha256sum ultramod-splash-banner-transparent.png > "diagnostics/splash-banner-\${VARIANT}.sha256"
               rm -rf splash-stage
-              mkdir -p "splash-stage/$(dirname "$SPLASH_TARGET")"
+              mkdir -p "splash-stage/$(dirname "$SPLASH_TARGET")" "splash-stage/$(dirname "$SPLASH_BANNER_TARGET")"
               cp ultramod-splash-source.png "splash-stage/$SPLASH_TARGET"
-              (cd splash-stage && zip -q -X "../$MERGED_APK" "$SPLASH_TARGET")
+              cp ultramod-splash-banner-transparent.png "splash-stage/$SPLASH_BANNER_TARGET"
+              (cd splash-stage && zip -q -X "../$MERGED_APK" "$SPLASH_TARGET" "$SPLASH_BANNER_TARGET")
               unzip -p "$MERGED_APK" "$SPLASH_TARGET" | cmp - ultramod-splash-source.png
-              echo "UltraMod splash injected into $MERGED_APK at $SPLASH_TARGET (drawable/cfx)"
+              unzip -p "$MERGED_APK" "$SPLASH_BANNER_TARGET" | cmp - ultramod-splash-banner-transparent.png
+              echo "UltraMod splash background injected and TikTok splash wordmark overlay removed."
             fi
           }
 
@@ -1085,6 +1107,17 @@ jobs:
           SOURCE_SPLASH_SHA="$(sha256sum ultramod-splash-source.png | cut -d' ' -f1)"
           test "$APK_SPLASH_SHA" = "$SOURCE_SPLASH_SHA" || { echo "::error::Final APK splash SHA-256 differs from UltraMod source."; exit 1; }
 
+          BANNER_TARGET_FILE="diagnostics/splash-banner-resource-original.txt"
+          test -s "$BANNER_TARGET_FILE" || { echo "::error::Splash banner resource target record is missing."; exit 1; }
+          SPLASH_BANNER_TARGET="$(cat "$BANNER_TARGET_FILE")"
+          test -n "$SPLASH_BANNER_TARGET" || { echo "::error::Splash banner resource target is empty."; exit 1; }
+          test -s ultramod-splash-banner-transparent.png || { echo "::error::Transparent splash banner is missing."; exit 1; }
+          echo "Verifying TikTok splash wordmark overlay is transparent in the FINAL SIGNED APK: $SPLASH_BANNER_TARGET"
+          unzip -p "$APK" "$SPLASH_BANNER_TARGET" | cmp - ultramod-splash-banner-transparent.png
+          APK_BANNER_SHA="$(unzip -p "$APK" "$SPLASH_BANNER_TARGET" | sha256sum | cut -d' ' -f1)"
+          SOURCE_BANNER_SHA="$(sha256sum ultramod-splash-banner-transparent.png | cut -d' ' -f1)"
+          test "$APK_BANNER_SHA" = "$SOURCE_BANNER_SHA" || { echo "::error::Final APK splash banner SHA-256 differs from transparent source."; exit 1; }
+
           {
             echo "ULTRAMOD FINAL APK VALIDATION"
             echo "APK: $APK"
@@ -1095,8 +1128,11 @@ jobs:
             echo "[PASS] Favorite-state visibility reapply hook is present in VideoFavoriteAssem."
             echo "[PASS] Quick Share gate override symbol is absent."
             echo "[PASS] drawable/cfx splash payload matches the UltraMod source image byte-for-byte."
-            echo "Splash entry: $SPLASH_TARGET"
-            echo "Splash SHA-256: $APK_SPLASH_SHA"
+            echo "[PASS] drawable/splash_activity_banner is transparent; the original TikTok splash wordmark overlay is removed."
+            echo "Splash background entry: $SPLASH_TARGET"
+            echo "Splash background SHA-256: $APK_SPLASH_SHA"
+            echo "Splash banner entry: $SPLASH_BANNER_TARGET"
+            echo "Splash banner SHA-256: $APK_BANNER_SHA"
           } | tee diagnostics/final-apk-validation.txt
 
       - name: Upload final APK validation report
@@ -1110,6 +1146,8 @@ jobs:
             diagnostics/final-dex-original/
             diagnostics/splash-resource-original.txt
             diagnostics/splash-source-original.sha256
+            diagnostics/splash-banner-resource-original.txt
+            diagnostics/splash-banner-original.sha256
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
