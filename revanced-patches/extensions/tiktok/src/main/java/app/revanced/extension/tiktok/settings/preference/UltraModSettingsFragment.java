@@ -293,7 +293,6 @@ public class UltraModSettingsFragment extends Fragment {
             addToggle("Скрывать «Поделиться»", "Убирать кнопку отправки и её счётчик.", Settings.HIDE_FEED_SHARE, FeedActionVisibility::refresh);
             addToggle("Скрывать аватар автора", "Убирать аватар из правой панели видео.", Settings.HIDE_FEED_AVATAR, FeedActionVisibility::refresh);
             addToggle("Скрывать музыкальный диск", "Убирать вращающийся диск звука.", Settings.HIDE_FEED_MUSIC, FeedActionVisibility::refresh);
-            addInfo(FeedActionVisibility.diagnosticSummary());
 
             addSectionLabel("ЧЁРНЫЙ СПИСОК");
             addToggle("Быстрое добавление в ЧС", "Удерживай кнопку «Поделиться» на видео, чтобы добавить автора, хештеги или оба варианта в локальный чёрный список.", Settings.LOCAL_BLACKLIST_SHARE_ACTION);
