@@ -178,10 +178,13 @@ val feedActionVisibilityPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onLikeViewCreated(Landroid/view/View;)V",
         )
 
-        val commentAfterSuper = commentComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
-        check(commentAfterSuper > 0) { "VideoCommentAssem.onViewCreated has no superclass call" }
+        // VideoCommentAssem finishes binding its action view after the superclass call.
+        // Install the visibility hook at the method's final return so TikTok cannot
+        // overwrite it during the remainder of onViewCreated.
+        val commentReturn = commentComponentOnViewCreated.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
+        check(commentReturn >= 0) { "VideoCommentAssem.onViewCreated has no return instruction" }
         commentComponentOnViewCreated.addInstruction(
-            commentAfterSuper,
+            commentReturn,
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onCommentViewCreated(Landroid/view/View;)V",
         )
 
