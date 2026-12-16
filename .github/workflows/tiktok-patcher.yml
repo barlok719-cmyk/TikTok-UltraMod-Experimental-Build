@@ -804,6 +804,36 @@ jobs:
             else
               echo "apktool resource decode failed; see theme-decode-${VARIANT}.log" > "diagnostics/theme-style-${VARIANT}.txt"
             fi
+            # Decode DEX only for resource-ID cross references to launch drawables (read-only).
+            DEX_DECODE_DIR="diagnostics/decoded-launch-dex-${VARIANT}"
+            if java -jar tools/apktool-cli.jar d -f -o "$DEX_DECODE_DIR" "$MERGED_APK" > "diagnostics/launch-dex-decode-${VARIANT}.log" 2>&1; then
+              python3 - "$DEX_DECODE_DIR" "diagnostics/launch-dex-resource-refs-${VARIANT}.txt" <<'PY'
+          import re, sys
+          from pathlib import Path
+          root, report = Path(sys.argv[1]), Path(sys.argv[2])
+          targets = {"drawable/splash": "0x7f04131c", "drawable/splash_activity_banner": "0x7f04131d", "drawable/dcy": "0x7f04132f", "drawable/splash_bg_normal": "0x7f041330"}
+          hits = {name: [] for name in targets}
+          for file in root.rglob("*.smali"):
+              try: data = file.read_text(errors="replace")
+              except OSError: continue
+              for name, rid in targets.items():
+                  for match in re.finditer(re.escape(rid), data, re.I):
+                      line = data.count(chr(10), 0, match.start()) + 1
+                      start = data.rfind(chr(10), 0, match.start()) + 1
+                      end = data.find(chr(10), match.start())
+                      excerpt = data[start:end if end >= 0 else len(data)].strip()
+                      hits[name].append(f"{file.relative_to(root)}:{line}: {excerpt}")
+          lines = ["DEX references to launcher splash resource IDs"]
+          for name, rid in targets.items():
+              lines.append(f"=== {name} ({rid}) count={len(hits[name])} ===")
+              lines.extend(hits[name][:250])
+          report.write_text(chr(10).join(lines) + chr(10))
+          print("Wrote", report, "counts:", {k: len(v) for k,v in hits.items()})
+          PY
+            else
+              echo "DEX decode failed; see launch-dex-decode-${VARIANT}.log" > "diagnostics/launch-dex-resource-refs-${VARIANT}.txt"
+            fi
+
             # Full, qualifier-aware extraction: retain complete style blocks and every
             # XML reference to splash resources, not only grep context snippets.
             python3 - "$THEME_DECODE_DIR" "diagnostics/theme-deep-${VARIANT}.txt" <<'PY'
