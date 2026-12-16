@@ -1147,3 +1147,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Commits: 180985018c52153b5cdd095840d8d07a1191c19e (builder), b4791f0b3ddcf5b5ef363066aa62d8fca26dedba (workflow).
 - CI run #170: 49753052111, на момент записи ожидает запуска; run #169 (49753023768) выполняет основной workflow на коммите скрипта без нового candidate-step.
 - Никакие рабочие патчи/функции, launcher icon/roundIcon, глобальные темы yl/yp и стабильная baseline не отключались и не менялись. Исправление splash ещё не подтверждено; APK для установки не выдавался.
+
+
+## 2026-12-16 — Isolated Android 12+ splash candidate: Nine-patch build failure and correction
+
+- Workflow run: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49753052111
+- Main UltraMod 1.4 APK build, final DEX diagnostics, package/version/signature validation, and normal APK artifact upload all completed successfully.
+- The isolated splash candidate did not build. Apktool decoded the existing TikTok resource `res/drawable-xxhdpi/cfx.9.png`, but AAPT2 rejected its decoded nine-patch source because the top-left marker pixel was neither opaque white nor transparent.
+- Confirmed this was isolated to the experimental candidate. The normal APK was already signed and uploaded; it was not overwritten or modified by the candidate script.
+- Corrected `tools/tiktok_accent/build_splash_candidate.py` in commit `4e67a16fb79215e4f4676da079b61fec2e28c3d6`: normalize only that one invalid top-left nine-patch marker to transparent, then compare the decoded candidate's full cfx.9 pixel buffer against the normalized input after rebuild. All other decoded resources remain subject to byte-for-byte comparison; DEX and native libraries remain subject to hash equality.
+- This correction is only for the isolated splash candidate path. No existing UltraMod features, patches, or main build steps were disabled or changed.
+- Status: awaiting the new workflow run. Do not distribute or install a splash candidate until the candidate build, re-decode checks, signing, and artifact upload all pass.
