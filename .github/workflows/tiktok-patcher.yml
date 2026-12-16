@@ -1115,6 +1115,8 @@ jobs:
             diagnostics/launch-manifest-*.txt
             diagnostics/launch-resources-*.txt
             diagnostics/launch-splash-summary-*.txt
+            diagnostics/launch-dex-resource-refs-*.txt
+            diagnostics/launch-dex-decode-*.log
             diagnostics/splash-drawable-*.txt
             diagnostics/theme-style-*.txt
             diagnostics/theme-deep-*.txt
