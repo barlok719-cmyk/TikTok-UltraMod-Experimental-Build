@@ -1158,3 +1158,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Corrected `tools/tiktok_accent/build_splash_candidate.py` in commit `4e67a16fb79215e4f4676da079b61fec2e28c3d6`: normalize only that one invalid top-left nine-patch marker to transparent, then compare the decoded candidate's full cfx.9 pixel buffer against the normalized input after rebuild. All other decoded resources remain subject to byte-for-byte comparison; DEX and native libraries remain subject to hash equality.
 - This correction is only for the isolated splash candidate path. No existing UltraMod features, patches, or main build steps were disabled or changed.
 - Status: awaiting the new workflow run. Do not distribute or install a splash candidate until the candidate build, re-decode checks, signing, and artifact upload all pass.
+
+
+## 2026-12-16 — Splash candidate attempt #2 (workflow run 171)
+
+- Run: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49758226894
+- Main UltraMod APK build and upload succeeded; final validation step succeeded.
+- The isolated splash candidate still failed at Apktool resource compilation. AAPT2 reports `drawable-xxhdpi/cfx.9.png: error: found an invalid color` and `file failed to compile`.
+- The candidate upload step had no file to upload; artifact `tiktok-ultramod-splash-candidate` does not exist. Do not install the normal APK expecting the splash logo fix.
+- The job UI marks the overall workflow successful because the candidate step is configured as continue-on-error. This does NOT mean the splash candidate succeeded.
+- The one-pixel normalization attempt in commit `4e67a16fb79215e4f4676da079b61fec2e28c3d6` was insufficient. Next investigation must inspect the exact decoded nine-patch border/chunk and the AAPT2 validation requirements before changing it again. Do not broadly rewrite or replace TikTok resources; preserve the isolated candidate and all main build features.
