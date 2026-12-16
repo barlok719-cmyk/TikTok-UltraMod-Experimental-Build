@@ -932,7 +932,8 @@ jobs:
               THEME_STAGE="splash-theme-stage-${VARIANT}"
               THEME_APK="splash-theme-patched-${VARIANT}.apk"
               rm -rf "$THEME_STAGE" "$THEME_APK"
-              java -jar APKEditor.jar d -t xml -dex -i "$MERGED_APK" -o "$THEME_STAGE" -f
+# Full resource decode is required so APKEditor can allocate the new style in resources.arsc.
+              java -jar APKEditor.jar d -i "$MERGED_APK" -o "$THEME_STAGE" -f
               python3 - "$THEME_STAGE/AndroidManifest.xml" "$THEME_STAGE/res/values/ultramod_splash_theme.xml" <<'PY'
           import sys
           import xml.etree.ElementTree as ET
@@ -964,12 +965,12 @@ jobs:
           if styles_path.exists():
               raise SystemExit(f"Refusing to overwrite existing style resource: {styles_path}")
           styles_path.write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\\n'
-              '<resources>\\n'
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<resources>\n'
               '    <style name="UltraModSplashTheme" parent="@style/yl">\\n'
               '        <item name="android:windowBackground">@drawable/cfx</item>\\n'
               '    </style>\\n'
-              '</resources>\\n',
+              '</resources>\n',
               encoding="utf-8",
           )
           if alias.get(android + "theme") != "@style/UltraModSplashTheme":
