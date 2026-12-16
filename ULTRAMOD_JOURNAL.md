@@ -1018,3 +1018,16 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Ресурсная замена `drawable/cfx` и `drawable/splash_activity_banner` уже присутствует в workflow, но не изменила наблюдаемый пользователем стартовый логотип; повторять замену этих файлов без доказательства их участия в системном splash бессмысленно.
 - Следующий диагностический коммит `84f5c103ebaaedee63353a0ea28f7936c9e17c9f`: расширен grep отчёта, чтобы включить родительский стиль `a0d` и увеличить контекст style blocks; сборка должна подтвердить полный родительский стиль и qualifier overrides.
 - Нельзя менять глобальную тему приложения или launcher icon. Если fallback Android 12+ подтвердится, корректное исправление — отдельная splash-тема только для launcher alias, с явными splash attributes и последующим возвратом к исходной теме; потребуется статическая проверка и тест на устройстве.
+
+
+## 2026-12-16 — результаты диагностической сборки #164
+
+- Workflow run #164: `49716707499`, статус `success`; [Actions](https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49716707499).
+- Коммит workflow: `84f5c103ebaaedee63353a0ea28f7936c9e17c9f`; коммит журнала: `986bdcc0a2833a7b415766348c469fc90596cabd`.
+- TikTok source version в отчёте: `48.2.3`; все этапы сборки, подписи и финальной статической проверки завершились успешно. Это диагностический APK, не проверенное исправление splash.
+- Артефакт отчёта `tiktok-patch-report`: ID `16962642949`; скачан и просмотрен.
+- Отчёт подтверждает `style/yl → style/yk → style/a08 → style/a0d` (у `a08` родитель `a0d`; у `a0d` родитель `a0c` виден в отчёте). В теме `yl` задаётся белый `windowBackground=@color/au`; `au=#ffffffff`.
+- Launcher alias `com.ss.android.ugc.aweme.splash.SplashActivity` по-прежнему не содержит собственного theme в manifest dump и указывает на `MainActivity`; application theme — `yl`.
+- В отчёте не обнаружены атрибуты Android 12 SplashScreen в показанном блоке `yl`. Однако отчёт содержит только grep-контекст, а не полные XML для каждого qualifier; отсутствие атрибутов во всём APK, включая `values-v31`, этим не доказано.
+- Вывод: гипотеза системного Android SplashScreen остаётся вероятной, но недостаточно подтверждена для правки manifest/theme. Не делать рискованный патч наугад. Следующий шаг — отдельная read-only диагностика: полный XML-блоки стилей из каждого qualifier (особенно `values-v31`), разрешение фактического theme resource ID у alias и поиск ресурсов/кода splash Activity. Только затем — минимальная правка alias-specific theme либо in-app logo.
+- APK не просить пользователя устанавливать как исправление логотипа: проблема пока не исправлена и runtime не проверен.
