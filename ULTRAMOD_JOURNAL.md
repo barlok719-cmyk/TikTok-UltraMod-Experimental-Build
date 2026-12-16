@@ -973,3 +973,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Темы не начинать до стабилизации TikTok 48.2.3.
 
 Статус: **#159 — комментарии PASS на устройстве; диагностический блок PASS; splash logo FAIL на устройстве. Splash остаётся единственным подтверждённым дефектом из этой проверки.**
+
+
+## 2026-12-16 — Диагностика реального Android splash path
+
+- Пользователь подтвердил: в #159 комментарии скрываются, диагностический блок удалён, но при запуске остаётся стандартный логотип TikTok.
+- Предыдущая проверка #159 подтвердила только замену файлов `drawable/cfx` и `drawable/splash_activity_banner`, но не их использование стартовой Activity.
+- Рабочая гипотеза: видимый логотип может быть системным Android 12+ SplashScreen, который берёт значок из launch theme (`windowSplashScreenAnimatedIcon`) или theme/window background, а не из двух проверенных drawable. Это пока гипотеза, не установленная причина.
+- Коммит `ee7176e131d2da6f3dfef773e5d88b6249f0c602` добавляет read-only диагностику в workflow: `aapt dump xmltree` для реального AndroidManifest.xml и `aapt dump resources` для таблицы ресурсов итогового merged APK; summary сохраняет launcher/splash Activity, назначенные темы и значения splash/windowBackground.
+- Диагностические файлы добавлены в artifact `tiktok-patch-report`. Приложение/ресурсы не меняются этим коммитом; рабочие хуки, launcher icon и стабильная ветка не затронуты.
+- Следующий шаг после CI: изучить manifest/theme bindings и ресурс, который реально выводит логотип. Если это Android system splash — точечно задать `windowSplashScreenAnimatedIcon`/background в правильной theme без замены launcher icon. Если это отдельная TikTok SplashActivity — исправить её фактический layout/resource. Не вносить правку до подтверждения пути.
+- Темы UltraMod по-прежнему отложены до стабилизации 48.2.3.
