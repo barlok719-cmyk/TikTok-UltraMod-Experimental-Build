@@ -1178,3 +1178,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Corrected the isolated candidate builder in commit `1e2f857dea1c2252270d9c08adb0fdfb9efed9d5`: it now renames only the decoded `cfx.9.png` to `cfx.png` before resource compilation, without changing pixels. After rebuilding and re-decoding, it requires the resource to exist as `cfx.png`, rejects any remaining `cfx.9.png`, and compares the complete image pixel buffer to the pre-build image.
 - The candidate remains isolated: original signed APK is not overwritten; DEX/native hashes, manifest constraints, launcher icon/roundIcon, app theme, alias target and all other decoded resources remain under strict validation. No working UltraMod features or main APK workflow steps were disabled.
 - CI run triggered by commit `1e2f857dea1c2252270d9c08adb0fdfb9efed9d5` must still prove that Apktool compiles, the candidate re-decodes, validation passes, signing succeeds, and the separate candidate artifact is uploaded. Do not install the normal APK as a splash fix.
+
+
+## 2026-12-16 — Splash candidate run #172
+
+- Run #172 completed the main UltraMod build successfully, including its existing validation and signed APK artifact.
+- The previous AAPT2 `cfx.9.png: found an invalid color` error is gone. The candidate builder now renames the decoded full-screen bitmap to `cfx.png` without modifying its pixels.
+- Candidate build then failed at manifest linking with: `AndroidManifest.xml:3117: error: resource com.zhiliaoapp.musically.df_pipo_bnpl:xml/splits0 not found`. This is a separate stale Play split-resource reference, not a splash-image/NinePatch issue.
+- The candidate upload step was configured to ignore a missing file; it reported no files found. Therefore artifact `tiktok-ultramod-splash-candidate` does not exist. Do not describe run #172 as a successful splash candidate build.
+- Next investigation: inspect the final patched APK's binary manifest and the exact metadata entry referencing `df_pipo_bnpl:xml/splits0`. The normal build already has a standalone-metadata cleanup step that removes the `com.android.vending.splits` meta-data entry before patching; determine why the final APK still exposes this reference to Apktool. If it is confirmed to be only obsolete Play split metadata, remove only that exact entry in the isolated candidate copy, and update manifest validation to allow only that explicitly documented cleanup plus the launcher alias theme. Do not broadly suppress unresolved-resource checks or modify the main APK workflow.
