@@ -1079,3 +1079,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Важное ограничение: в текстовом XML-обзоре пока нет доказанной ссылки от launcher theme/activity на `@drawable/dcy`. Поэтому это сильная зацепка, но не достаточное основание менять `drawable/splash` в APK. Следующий шаг — проследить compiled resource ID/ссылки и тему по qualifier, затем определить, является ли 120×36 изображение тем самым видимым логотипом при запуске.
 - APK не предлагается для пользовательского теста: этот run был диагностическим; runtime splash ещё не исправлен.
 - Artifact report ID `16966684326`; commit workflow `d7ff9df3b68d126894a00a4ae66d2656021dbfbd`.
+
+
+## 2026-12-16 — Переход от ресурсной диагностики к трассировке DEX
+
+- Повторная проверка отчёта #166 подтвердила resource IDs: `drawable/splash = 0x7f04131c`, `drawable/splash_activity_banner = 0x7f04131d`, `drawable/dcy = 0x7f04132f`, `drawable/splash_bg_normal = 0x7f041330`.
+- До этого этапа анализ ограничивался manifest, ресурсами и декодированными XML. Прямой поиск ссылок на эти drawable IDs в DEX не выполнялся, поэтому связь с кодом стартового экрана оставалась неизвестной.
+- В workflow добавлен read-only полный decode DEX через Apktool и поиск указанных resource IDs в smali. Отчёт должен показать конкретные классы/методы, которые обращаются к splash-ресурсам, либо подтвердить отсутствие прямых ссылок.
+- Новые артефакты: `launch-dex-resource-refs-original.txt` и `launch-dex-decode-original.log`; они включены в `tiktok-patch-report`.
+- Изменения workflow внесены двумя последовательными коммитами: `a3066f68680d33420484f9910b9eab283a116976` (DEX trace) и `71ec481e47817c5f03511ce13b304c120fad4ae3` (добавление отчёта в artifact).
+- APK, manifest, ресурсы, DEX приложения, feed hooks, избранное, логика фильтров и стабильная ветка не менялись. Это только диагностическая правка workflow.
+- Следующий шаг: дождаться CI, прочитать DEX reference report и на его основании выбрать одну точку исправления. Не заменять `drawable/splash` или `dcy` без подтверждения их использования стартовым кодом.
