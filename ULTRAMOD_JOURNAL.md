@@ -984,3 +984,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Диагностические файлы добавлены в artifact `tiktok-patch-report`. Приложение/ресурсы не меняются этим коммитом; рабочие хуки, launcher icon и стабильная ветка не затронуты.
 - Следующий шаг после CI: изучить manifest/theme bindings и ресурс, который реально выводит логотип. Если это Android system splash — точечно задать `windowSplashScreenAnimatedIcon`/background в правильной theme без замены launcher icon. Если это отдельная TikTok SplashActivity — исправить её фактический layout/resource. Не вносить правку до подтверждения пути.
 - Темы UltraMod по-прежнему отложены до стабилизации 48.2.3.
+
+
+## 2026-12-16 — Следующий диагностический шаг: декодирование launch theme
+
+- После изучения `launch-manifest-original.txt` установлено: `application` использует `@0x7f120366` (`style/yl`), а launcher entry — `activity-alias` `com.ss.android.ugc.aweme.splash.SplashActivity`, target `MainActivity`; alias не задаёт отдельную тему и наследует тему приложения.
+- Это делает theme-based Android SplashScreen правдоподобной гипотезой, но значения style bag в `aapt dump resources` не раскрылись: вывод показывает только `<bag>`, без родителя и атрибутов.
+- Добавлен следующий read-only этап диагностики в `.github/workflows/tiktok-patcher.yml`: Apktool 3.0.3 декодирует ресурсы merged APK в отдельную папку diagnostics; отчёт извлекает стиль `yl`, его parent и связанные атрибуты `windowBackground`, `windowSplashScreen*`, `postSplashScreenTheme`.
+- Новые файлы отчёта: `theme-style-original.txt` и `theme-decode-original.log`; включены в artifact `tiktok-patch-report`.
+- Это диагностическое изменение workflow, не исправление заставки. Оно не меняет APK, DEX, launcher icon, feed hooks или стабильную ветку.
+- Commit: `72eeb4e16ea32f58bd7704c46fbec2150b456285`.
+- Следующий шаг: дождаться CI, проверить декодированный style/parent и только после этого выбирать точечную правку. Не делать предположительную подмену ресурсов.
