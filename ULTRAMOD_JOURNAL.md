@@ -1105,3 +1105,15 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Launcher по-прежнему объявлен через alias `com.ss.android.ugc.aweme.splash.SplashActivity`, target `MainActivity`; application theme — `@style/yl`. В обычном `values/styles.xml` стиль `yl` задаёт белый `windowBackground` `@color/au`. В собранных qualifier XML нет атрибутов `windowSplashScreenAnimatedIcon` или `postSplashScreenTheme`.
 - Вывод: DEX-трассировка исключила рекламные splash ресурсы как надёжную точку для фикса обычного запуска. Следующая конкретная проверка — system splash Android 12+ и фактическое разрешение theme у launcher alias: при targetSdk 36 система может показывать app icon из manifest (`roundIcon=@mipmap/c`) до внутреннего экрана TikTok. Это пока гипотеза, не установленный факт.
 - Никаких APK-ресурсов или DEX-хуков в этом шаге не меняли; APK #168 не предназначен для пользовательского теста. Стабильная ветка и рабочие функции сохранены.
+
+
+## 2026-12-16 — Проверка Android system splash и фактической темы launcher
+
+- Повторно скачан и проверен artifact #168 (ID `16971204638`), исходный APK TikTok 48.2.3.
+- Manifest: `targetSdkVersion=0x24` (36); `android:icon` и `android:roundIcon` оба указывают на `@mipmap/c` (resource ID `0x7f0e0002`). Это подтверждает условия, при которых Android 12+ может показывать системную splash-иконку приложения до отображения окна Activity.
+- Launcher component — `activity-alias com.ss.android.ugc.aweme.splash.SplashActivity`, target — `com.ss.android.ugc.aweme.main.MainActivity`. У alias нет собственного `android:theme`.
+- Важное уточнение к предыдущей диагностике: у MainActivity задана тема `@style/yp` (ID `0x7f12036a`), а не application theme `yl`. Стиль `yp` наследует `yk` и задаёт `android:windowBackground=@drawable/cio`. Поэтому изменение `yl` или `yp` глобально не является безопасным способом исправления.
+- В декодированном наборе ресурсов есть `values/styles.xml`, `values-v26/styles.xml`, `values-v27/styles.xml`; отдельные `values-v31`, `v33` или `v35` каталоги в отчёте не обнаружены. Атрибуты `windowSplashScreenAnimatedIcon` и `postSplashScreenTheme` в ресурсах не найдены.
+- Вывод: гипотеза системной заставки Android стала обоснованной. Следующий минимальный вариант — добавить отдельный style только на launcher alias, не менять темы `yl`/`yp`, application icon/roundIcon, существующий cfx/banner или DEX.
+- Перед внесением патча требуется подготовить отдельный квадратный/адаптивный ресурс именно с логотипом UltraMod. Текущий файл полноэкранной заставки не подходит как system splash icon без отдельной подготовки. В дереве репозитория на ветке `ultramod/48.2-port` отдельный исходный файл логотипа для такого значка пока не обнаружен.
+- На этом этапе APK и рабочие функции не менялись; исправление ещё не собрано и не подтверждено на устройстве.
