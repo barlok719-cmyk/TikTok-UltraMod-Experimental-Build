@@ -1277,6 +1277,43 @@ jobs:
           retention-days: 30
           compression-level: 6
 
+      - name: Build isolated Android 12+ splash candidate
+        if: github.ref == 'refs/heads/ultramod/48.2-port'
+        continue-on-error: true
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="Tik-Tok Ultra Mod 1.4.apk"
+          if [ ! -s "$APK" ] || [ ! -s ultramod-splash-source.png ] || [ ! -s new.keystore ]; then
+            echo "::warning::Known-good APK, splash source, or signing keystore is missing; isolated candidate was not attempted."
+            exit 0
+          fi
+          APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner | sort -V | tail -1)
+          python3 -m py_compile tools/tiktok_accent/build_splash_candidate.py
+          python3 tools/tiktok_accent/build_splash_candidate.py \
+            --input "$APK" \
+            --output "Tik-Tok Ultra Mod 1.4 splash-test.apk" \
+            --source-image ultramod-splash-source.png \
+            --apktool tools/apktool-cli.jar \
+            --apksigner "$APKSIGNER" \
+            --keystore new.keystore \
+            --keystore-password "$KEYSTORE_PASSWORD" \
+            --key-alias "$KEY_ALIAS" \
+            --work splash-candidate-work
+
+      - name: Upload isolated splash candidate
+        if: always() && github.ref == 'refs/heads/ultramod/48.2-port'
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: tiktok-ultramod-splash-candidate
+          path: Tik-Tok Ultra Mod 1.4 splash-test.apk
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload prototype APK
         if: github.ref != 'refs/heads/main'
         continue-on-error: true
