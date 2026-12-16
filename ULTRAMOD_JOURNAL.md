@@ -1005,3 +1005,16 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Первичный диагностический фильтр оказался слишком узким и не показал parent chain. Commit `7095a586b2680e8e517df5a18ce4cf653f931979` расширяет извлечение отчёта: теперь он отдельно захватывает `yl`, `yk`, `a08`, `color/au` и значения splash/windowBackground по всем values qualifiers.
 - Следующий run нужен для получения полного наследования и значения фона. До подтверждения не меняем launcher icon, не заменяем ресурсы наугад и не трогаем рабочие feed hooks.
 - Стабильная ветка `ultramod/48.1.3-working-baseline` не затронута; темы остаются отложены.
+
+
+## 2026-12-16 — диагностика логотипа запуска, сборка #163
+
+- Workflow run #163: `49710166787`, завершился `success`; диагностический артефакт `tiktok-patch-report` ID `16960925503`.
+- Коммит диагностики: `7095a586b2680e8e517df5a18ce4cf653f931979`.
+- В отчёте подтверждено: application theme — `style/yl`; цепочка `yl → yk → a08`; `yl` задаёт `android:windowBackground=@color/au`, а `au=#ffffffff`.
+- В доступных определениях `yl` отсутствуют `windowSplashScreenAnimatedIcon`, `windowSplashScreenBackground` и `postSplashScreenTheme`.
+- Launcher entry — alias `com.ss.android.ugc.aweme.splash.SplashActivity`, target — `com.ss.android.ugc.aweme.main.MainActivity`; у alias нет собственного `android:theme`, поэтому наследуется тема приложения.
+- Это делает системный SplashScreen Android 12+ с fallback на значок приложения правдоподобной причиной появления исходного TikTok logo. Пока это гипотеза, не подтверждённая устройством.
+- Ресурсная замена `drawable/cfx` и `drawable/splash_activity_banner` уже присутствует в workflow, но не изменила наблюдаемый пользователем стартовый логотип; повторять замену этих файлов без доказательства их участия в системном splash бессмысленно.
+- Следующий диагностический коммит `84f5c103ebaaedee63353a0ea28f7936c9e17c9f`: расширен grep отчёта, чтобы включить родительский стиль `a0d` и увеличить контекст style blocks; сборка должна подтвердить полный родительский стиль и qualifier overrides.
+- Нельзя менять глобальную тему приложения или launcher icon. Если fallback Android 12+ подтвердится, корректное исправление — отдельная splash-тема только для launcher alias, с явными splash attributes и последующим возвратом к исходной теме; потребуется статическая проверка и тест на устройстве.
