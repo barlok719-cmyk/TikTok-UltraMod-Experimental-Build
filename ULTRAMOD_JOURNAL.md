@@ -1067,3 +1067,15 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Изменён только workflow на ветке `ultramod/48.2-port`; стабильная baseline, DEX hooks, избранное, лента и темы не затрагивались.
 - Commit: `d7ff9df3b68d126894a00a4ae66d2656021dbfbd`.
 - CI run #166: `49728561343`, статус на момент записи — `in_progress`. APK не собирался для установки/проверки пользователем; ждём диагностический отчёт.
+
+
+## 2026-12-16 — Результат диагностики #166
+
+- CI run #166 (`49728561343`) завершился SUCCESS; все шаги сборки, диагностики и валидации APK завершены успешно.
+- Отчёт `splash-drawable-original.txt` теперь корректно разрешил `drawable/splash`: APK entry `res/a/bjn.png`, PNG 120×36, indexed palette, 99 bytes, SHA-256 `ea0f5a1a0825110be1235ada292cb88f236f1f07e09ff79ae38425f872b21903`.
+- Это отдельный маленький графический ресурс, в отличие от полноэкранного UltraMod изображения, уже внедряемого в `drawable/cfx`. Значит, текущая замена `cfx` не затрагивает его.
+- Исправленный `theme-deep-original.txt` теперь содержит полные XML блоки и реальные переводы строк. Подтверждено: `drawable/dcy.xml` — layer-list с двумя bitmap слоями: `@drawable/splash` (gravity right|top) и `@drawable/splash_activity_banner` (center|bottom). Layout `eso.xml` использует `@drawable/cfx` как background.
+- Manifest подтверждает launcher alias `com.ss.android.ugc.aweme.splash.SplashActivity` → `com.ss.android.ugc.aweme.main.MainActivity`; приложение использует тему `@style/yl`. В извлечённом блоке `yl` обычный windowBackground — `@color/au`; qualifiers имеют отдельные варианты windowBackground.
+- Важное ограничение: в текстовом XML-обзоре пока нет доказанной ссылки от launcher theme/activity на `@drawable/dcy`. Поэтому это сильная зацепка, но не достаточное основание менять `drawable/splash` в APK. Следующий шаг — проследить compiled resource ID/ссылки и тему по qualifier, затем определить, является ли 120×36 изображение тем самым видимым логотипом при запуске.
+- APK не предлагается для пользовательского теста: этот run был диагностическим; runtime splash ещё не исправлен.
+- Artifact report ID `16966684326`; commit workflow `d7ff9df3b68d126894a00a4ae66d2656021dbfbd`.
