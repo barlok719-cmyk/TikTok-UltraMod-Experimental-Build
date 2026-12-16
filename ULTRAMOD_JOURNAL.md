@@ -995,3 +995,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Это диагностическое изменение workflow, не исправление заставки. Оно не меняет APK, DEX, launcher icon, feed hooks или стабильную ветку.
 - Commit: `72eeb4e16ea32f58bd7704c46fbec2150b456285`.
 - Следующий шаг: дождаться CI, проверить декодированный style/parent и только после этого выбирать точечную правку. Не делать предположительную подмену ресурсов.
+
+
+## 2026-12-16 — Результат диагностики темы #162 и уточнение отчёта
+
+- Run #162 (`49706148956`) завершился SUCCESS; все основные build, patch, signing и final validation шаги прошли. Это диагностическая сборка, не новая версия APK для пользовательского теста.
+- Apktool успешно декодировал ресурсы исходного merged APK. `style/yl` (ID `0x7f120366`) в `values/styles.xml` наследует `@style/yk`; `yk` наследует `@style/a08`. В `yl` заданы `android:colorBackground=@color/au`, `android:windowBackground=@color/au`, `windowNoTitle=true`, но в раскрытом стиле нет `windowSplashScreenAnimatedIcon` и других явных AndroidX/system splash overrides.
+- В `values-v26/styles.xml` есть альтернативное определение `yl`; оно также задаёт `windowBackground=@color/au`, с отличающимся набором navigation bar атрибутов. Пока не проверены `a08`, значение `color/au` и возможные `values-v31` варианты, поэтому окончательный вывод о системной заставке преждевременен.
+- Первичный диагностический фильтр оказался слишком узким и не показал parent chain. Commit `7095a586b2680e8e517df5a18ce4cf653f931979` расширяет извлечение отчёта: теперь он отдельно захватывает `yl`, `yk`, `a08`, `color/au` и значения splash/windowBackground по всем values qualifiers.
+- Следующий run нужен для получения полного наследования и значения фона. До подтверждения не меняем launcher icon, не заменяем ресурсы наугад и не трогаем рабочие feed hooks.
+- Стабильная ветка `ultramod/48.1.3-working-baseline` не затронута; темы остаются отложены.
