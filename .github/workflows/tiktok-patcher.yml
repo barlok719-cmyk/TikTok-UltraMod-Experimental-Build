@@ -804,6 +804,48 @@ jobs:
             else
               echo "apktool resource decode failed; see theme-decode-${VARIANT}.log" > "diagnostics/theme-style-${VARIANT}.txt"
             fi
+            # Full, qualifier-aware extraction: retain complete style blocks and every
+            # XML reference to splash resources, not only grep context snippets.
+            python3 - "$THEME_DECODE_DIR" "diagnostics/theme-deep-${VARIANT}.txt" <<'PY'
+          import re, sys
+          from pathlib import Path
+          root = Path(sys.argv[1]) / "res"
+          out = Path(sys.argv[2])
+          wanted = {"yl", "yk", "a08", "a0d", "a0c"}
+          tokens = ("splash", "windowSplashScreen", "postSplashTheme", "windowBackground",
+                    "starting_window", "cfx", "splash_activity_banner")
+          lines = []
+          manifest = Path(sys.argv[1]) / "AndroidManifest.xml"
+          if manifest.exists():
+              text = manifest.read_text(errors="replace")
+              lines.append("=== DECODED MANIFEST ===")
+              for m in re.finditer(r"<activity-alias\\b[^>]*>.*?</activity-alias>", text, re.S):
+                  if "SplashActivity" in m.group(0) or "LAUNCHER" in m.group(0) or "MAIN" in m.group(0):
+                      lines.append(m.group(0))
+              for m in re.finditer(r"<application\\b[^>]*>", text):
+                  lines.append(m.group(0))
+          lines.append("=== COMPLETE STYLE BLOCKS BY QUALIFIER ===")
+          for file in sorted(root.glob("values*/styles.xml")):
+              data = file.read_text(errors="replace")
+              blocks = []
+              for m in re.finditer(r"<style\\b([^>]*)>(.*?)</style>", data, re.S):
+                  n = re.search(r'name="([^"]+)"', m.group(1))
+                  if n and n.group(1) in wanted:
+                      blocks.append(m.group(0))
+              if blocks:
+                  lines.append(f"--- {file.relative_to(root)} ---")
+                  lines.extend(blocks)
+          lines.append("=== XML RESOURCE REFERENCES ===")
+          for file in sorted(root.rglob("*.xml")):
+              try: data = file.read_text(errors="replace")
+              except OSError: continue
+              hits = [x.strip() for x in data.splitlines() if any(t.lower() in x.lower() for t in tokens)]
+              if hits:
+                  lines.append(f"--- {file.relative_to(root)} ---")
+                  lines.extend(hits[:150])
+          out.write_text("\\n".join(lines) + "\\n")
+          print(f"Wrote {out} ({len(lines)} lines)")
+          PY
             {
               echo "=== Manifest launch components and themes ==="
               grep -n -i -E -B 5 -A 12 'MAIN|LAUNCHER|Splash|android:theme|windowSplash' "diagnostics/launch-manifest-${VARIANT}.txt" || true
@@ -1027,6 +1069,7 @@ jobs:
             diagnostics/launch-resources-*.txt
             diagnostics/launch-splash-summary-*.txt
             diagnostics/theme-style-*.txt
+            diagnostics/theme-deep-*.txt
             diagnostics/theme-decode-*.log
           if-no-files-found: warn
           retention-days: 30
