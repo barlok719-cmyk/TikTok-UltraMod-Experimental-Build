@@ -1090,3 +1090,18 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Изменения workflow внесены двумя последовательными коммитами: `a3066f68680d33420484f9910b9eab283a116976` (DEX trace) и `71ec481e47817c5f03511ce13b304c120fad4ae3` (добавление отчёта в artifact).
 - APK, manifest, ресурсы, DEX приложения, feed hooks, избранное, логика фильтров и стабильная ветка не менялись. Это только диагностическая правка workflow.
 - Следующий шаг: дождаться CI, прочитать DEX reference report и на его основании выбрать одну точку исправления. Не заменять `drawable/splash` или `dcy` без подтверждения их использования стартовым кодом.
+
+
+## 2026-12-16 — Результат трассировки DEX, CI #168
+
+- CI run #168 завершился SUCCESS: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/49738315557
+- Проверен artifact `tiktok-patch-report`, ID `16971204638`.
+- DEX reference report:
+  - `drawable/splash` (`0x7f04131c`): прямых ссылок в smali не найдено.
+  - `drawable/splash_activity_banner` (`0x7f04131d`): только объявление поля в `R$drawable`, прямого вызова не найдено.
+  - `drawable/dcy` (`0x7f04132f`): используется в `com/bytedance/ies/ugc/aweme/commercialize/splash/show/NormalSplashAdActivity.smali` — это ветка рекламной заставки, не доказательство обычного холодного запуска.
+  - `drawable/splash_bg_normal` (`0x7f041330`): используется в `SplashBgInflate` и `SplashAdServiceImpl`, то есть в рекламной/topview-заставке.
+- В XML подтверждено, что `drawable/dcy.xml` собирает `splash` (верхний логотип) и `splash_activity_banner` (нижний баннер). Но DEX-связь указывает на NormalSplashAdActivity; поэтому менять dcy/splash наугад нельзя.
+- Launcher по-прежнему объявлен через alias `com.ss.android.ugc.aweme.splash.SplashActivity`, target `MainActivity`; application theme — `@style/yl`. В обычном `values/styles.xml` стиль `yl` задаёт белый `windowBackground` `@color/au`. В собранных qualifier XML нет атрибутов `windowSplashScreenAnimatedIcon` или `postSplashScreenTheme`.
+- Вывод: DEX-трассировка исключила рекламные splash ресурсы как надёжную точку для фикса обычного запуска. Следующая конкретная проверка — system splash Android 12+ и фактическое разрешение theme у launcher alias: при targetSdk 36 система может показывать app icon из manifest (`roundIcon=@mipmap/c`) до внутреннего экрана TikTok. Это пока гипотеза, не установленный факт.
+- Никаких APK-ресурсов или DEX-хуков в этом шаге не меняли; APK #168 не предназначен для пользовательского теста. Стабильная ветка и рабочие функции сохранены.
