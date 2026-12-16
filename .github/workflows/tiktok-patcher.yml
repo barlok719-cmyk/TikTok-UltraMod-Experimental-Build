@@ -799,7 +799,7 @@ jobs:
               {
                 echo "Decoded theme resources for ${VARIANT}"
                 echo "Target resource: 0x7f120366 (style/yl)"
-                grep -R -n -E -B 8 -A 40 'name="yl"|@style/yl|windowSplashScreen|postSplashScreenTheme|windowBackground|windowActionMode' "$THEME_DECODE_DIR/res/values"* 2>/dev/null || true
+                grep -R -n -E -B 8 -A 40 'style name="(yl|yk|a08)"|color name="au"|windowSplashScreen|postSplashScreenTheme|windowBackground|windowActionMode' "$THEME_DECODE_DIR"/res/values* 2>/dev/null || true
               } > "diagnostics/theme-style-${VARIANT}.txt"
             else
               echo "apktool resource decode failed; see theme-decode-${VARIANT}.log" > "diagnostics/theme-style-${VARIANT}.txt"
