@@ -1044,3 +1044,16 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Новая диагностика не меняет APK, manifest, темы, DEX, launcher icon или рабочие feed hooks; стабильная ветка не затронута.
 - Commit: 02d8bc33830cadd7f3f6ba581030ec36ea6adcd6.
 - Следующий шаг: дождаться CI и по полному отчёту определить, рисует ли логотип Android system splash, layout SplashActivity или иной drawable. До этого не менять тему и не просить пользователя ставить диагностический APK.
+
+
+## 2026-12-16 — Результат диагностики #165: найден дополнительный splash drawable
+
+- Workflow run #165: 49721445741, завершился SUCCESS; commit 02d8bc33830cadd7f3f6ba581030ec36ea6adcd6.
+- Артефакт tiktok-patch-report ID 16964179477 скачан и изучен. Финальная сборка и подпись также прошли; APK #165 остаётся диагностическим и не является исправлением заставки.
+- В 48.2.3 обнаружен `res/drawable/dcy.xml`, содержащий два bitmap-слоя: `@drawable/splash` с gravity `right|top` и `@drawable/splash_activity_banner` с gravity `center|bottom`.
+- Текущий патч заменяет `drawable/cfx` на UltraMod splash и `drawable/splash_activity_banner` на прозрачное изображение, но не заменяет отдельный `drawable/splash`. Это новая конкретная зацепка: оригинальный логотип может находиться в `drawable/splash`, а не в `cfx` или banner.
+- Manifest подтверждает launcher activity-alias `com.ss.android.ugc.aweme.splash.SplashActivity` → `MainActivity`; у alias нет собственного theme в выводе.
+- Важное ограничение: наличие `drawable/dcy.xml` и ссылки на `drawable/splash` пока не доказывает, что именно `dcy` используется стартовым окном. Также размеры/содержимое `drawable/splash` ещё не проверены. Поэтому нельзя бездумно заменять его прозрачным файлом или полноэкранным изображением.
+- Обнаружен дефект новой диагностической выгрузки: `theme-deep-original.txt` содержит literal `\\n` и не выдаёт полные style blocks из-за ошибочного экранирования regex в workflow. XML resource reference строки всё же выгрузились. Следующий диагностический шаг — исправить escaping и добавить отдельную проверку resource table mapping + исходных размеров/хэша `drawable/splash` и ссылки на `drawable/dcy`.
+- Никакие рабочие feed hooks, темы, launcher icon и стабильная ветка не затронуты.
+- Статус: причина ещё не подтверждена; следующий шаг — проверить реальный `drawable/splash` и связь `dcy` со стартовой темой/экраном, затем внести минимальную замену только после подтверждения.
