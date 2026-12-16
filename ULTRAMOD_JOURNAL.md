@@ -1168,3 +1168,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The candidate upload step had no file to upload; artifact `tiktok-ultramod-splash-candidate` does not exist. Do not install the normal APK expecting the splash logo fix.
 - The job UI marks the overall workflow successful because the candidate step is configured as continue-on-error. This does NOT mean the splash candidate succeeded.
 - The one-pixel normalization attempt in commit `4e67a16fb79215e4f4676da079b61fec2e28c3d6` was insufficient. Next investigation must inspect the exact decoded nine-patch border/chunk and the AAPT2 validation requirements before changing it again. Do not broadly rewrite or replace TikTok resources; preserve the isolated candidate and all main build features.
+
+
+## 2026-12-16 — Splash candidate root cause: false NinePatch filename
+
+- Retrieved the actual #171 main APK artifact and inspected its PNG resources. The replacement for resource `drawable/cfx` is the 941×1672 full-screen UltraMod splash image, stored in the APK under an obfuscated ZIP path ending in `.9.png`.
+- Apktool decodes that resource as `res/drawable-xxhdpi/cfx.9.png`. The `.9.png` suffix makes AAPT2 parse the full-screen artwork as a NinePatch, although it is an ordinary full-screen bitmap. Its colored image edges are therefore rejected as invalid NinePatch marker colors.
+- This explains why changing only the top-left pixel did not help: the issue is not one bad marker pixel. The whole image is being interpreted in the wrong format.
+- Corrected the isolated candidate builder in commit `1e2f857dea1c2252270d9c08adb0fdfb9efed9d5`: it now renames only the decoded `cfx.9.png` to `cfx.png` before resource compilation, without changing pixels. After rebuilding and re-decoding, it requires the resource to exist as `cfx.png`, rejects any remaining `cfx.9.png`, and compares the complete image pixel buffer to the pre-build image.
+- The candidate remains isolated: original signed APK is not overwritten; DEX/native hashes, manifest constraints, launcher icon/roundIcon, app theme, alias target and all other decoded resources remain under strict validation. No working UltraMod features or main APK workflow steps were disabled.
+- CI run triggered by commit `1e2f857dea1c2252270d9c08adb0fdfb9efed9d5` must still prove that Apktool compiles, the candidate re-decodes, validation passes, signing succeeds, and the separate candidate artifact is uploaded. Do not install the normal APK as a splash fix.
