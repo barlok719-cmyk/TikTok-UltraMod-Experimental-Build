@@ -1187,3 +1187,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Candidate build then failed at manifest linking with: `AndroidManifest.xml:3117: error: resource com.zhiliaoapp.musically.df_pipo_bnpl:xml/splits0 not found`. This is a separate stale Play split-resource reference, not a splash-image/NinePatch issue.
 - The candidate upload step was configured to ignore a missing file; it reported no files found. Therefore artifact `tiktok-ultramod-splash-candidate` does not exist. Do not describe run #172 as a successful splash candidate build.
 - Next investigation: inspect the final patched APK's binary manifest and the exact metadata entry referencing `df_pipo_bnpl:xml/splits0`. The normal build already has a standalone-metadata cleanup step that removes the `com.android.vending.splits` meta-data entry before patching; determine why the final APK still exposes this reference to Apktool. If it is confirmed to be only obsolete Play split metadata, remove only that exact entry in the isolated candidate copy, and update manifest validation to allow only that explicitly documented cleanup plus the launcher alias theme. Do not broadly suppress unresolved-resource checks or modify the main APK workflow.
+
+
+## 2026-12-16 — Stabilization after failed system-splash experiment
+
+- Confirmed run #172: the primary signed UltraMod 1.4 APK build and its existing final-APK validations succeeded; only the separate Android 12+ system-splash candidate failed during Apktool manifest linking because of the unresolved `com.zhiliaoapp.musically.df_pipo_bnpl:xml/splits0` reference.
+- The failed candidate was never the primary APK and no candidate artifact was produced. The known-good primary APK from run #172 remains the recovery baseline; do not replace it with any candidate build.
+- Removed only the two candidate-specific workflow steps (build and upload) from `.github/workflows/tiktok-patcher.yml` and deleted only `tools/tiktok_accent/build_splash_candidate.py`. Kept the normal APK build, its existing splash-resource injection/validation, all patch steps, DEX diagnostics, and the normal APK artifact upload unchanged.
+- This is a forward-only cleanup commit; no history rewrite, branch reset, broad revert, or change to `ultramod/48.1.3-port` / `main`.
+- System startup logo remains unresolved and is explicitly deferred. The next logo investigation must start from the run #172 primary APK baseline and be isolated without changing the normal build path.
