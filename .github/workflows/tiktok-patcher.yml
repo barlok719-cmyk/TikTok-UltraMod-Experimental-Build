@@ -819,16 +819,16 @@ jobs:
           if manifest.exists():
               text = manifest.read_text(errors="replace")
               lines.append("=== DECODED MANIFEST ===")
-              for m in re.finditer(r"<activity-alias\\b[^>]*>.*?</activity-alias>", text, re.S):
+              for m in re.finditer(r"<activity-alias\b[^>]*>.*?</activity-alias>", text, re.S):
                   if "SplashActivity" in m.group(0) or "LAUNCHER" in m.group(0) or "MAIN" in m.group(0):
                       lines.append(m.group(0))
-              for m in re.finditer(r"<application\\b[^>]*>", text):
+              for m in re.finditer(r"<application\b[^>]*>", text):
                   lines.append(m.group(0))
           lines.append("=== COMPLETE STYLE BLOCKS BY QUALIFIER ===")
           for file in sorted(root.glob("values*/styles.xml")):
               data = file.read_text(errors="replace")
               blocks = []
-              for m in re.finditer(r"<style\\b([^>]*)>(.*?)</style>", data, re.S):
+              for m in re.finditer(r"<style\b([^>]*)>(.*?)</style>", data, re.S):
                   n = re.search(r'name="([^"]+)"', m.group(1))
                   if n and n.group(1) in wanted:
                       blocks.append(m.group(0))
@@ -843,7 +843,7 @@ jobs:
               if hits:
                   lines.append(f"--- {file.relative_to(root)} ---")
                   lines.extend(hits[:150])
-          out.write_text("\\n".join(lines) + "\\n")
+          out.write_text("\n".join(lines) + "\n")
           print(f"Wrote {out} ({len(lines)} lines)")
           PY
             {
@@ -931,7 +931,7 @@ jobs:
               resources = apk.read("resources.arsc")
               apk_names = set(apk.namelist())
           global_strings = []
-          mappings = {"cfx": [], "splash_activity_banner": []}
+          mappings = {"cfx": [], "splash_activity_banner": [], "splash": []}
           for package_pos, kind, header_size, size in chunks(resources, 12, len(resources)):
               if kind == 1:
                   global_strings = string_pool(resources, package_pos)
@@ -974,6 +974,23 @@ jobs:
               )"
               SPLASH_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "cfx" { print $2 }')"
               SPLASH_BANNER_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "splash_activity_banner" { print $2 }')"
+              SPLASH_DRAWABLE_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "splash" { print $2 }')"
+              test -n "$SPLASH_DRAWABLE_TARGET" || { echo "::error::TikTok drawable/splash was not resolved for diagnostics."; exit 1; }
+              python3 - "$MERGED_APK" "$SPLASH_DRAWABLE_TARGET" "diagnostics/splash-drawable-${VARIANT}.txt" <<'PY'
+          import hashlib, io, sys, zipfile
+          from PIL import Image
+          apk, entry, report = sys.argv[1:]
+          with zipfile.ZipFile(apk) as z:
+              data = z.read(entry)
+          try:
+              im = Image.open(io.BytesIO(data))
+              details = f"format={im.format} dimensions={im.width}x{im.height} mode={im.mode}"
+          except Exception as exc:
+              details = f"not-decodable-as-image: {exc}"
+          with open(report, "w") as f:
+              f.write(f"resource=drawable/splash\nentry={entry}\nsize={len(data)}\nsha256={hashlib.sha256(data).hexdigest()}\n{details}\n")
+          print(open(report).read(), end="")
+          PY
               test -n "$SPLASH_TARGET" || { echo "::error::UltraMod splash resource drawable/cfx was not resolved."; exit 1; }
               test -n "$SPLASH_BANNER_TARGET" || { echo "::error::TikTok splash wordmark drawable/splash_activity_banner was not resolved."; exit 1; }
               echo "Resolved UltraMod splash background: $SPLASH_TARGET"
@@ -1068,6 +1085,7 @@ jobs:
             diagnostics/launch-manifest-*.txt
             diagnostics/launch-resources-*.txt
             diagnostics/launch-splash-summary-*.txt
+            diagnostics/splash-drawable-*.txt
             diagnostics/theme-style-*.txt
             diagnostics/theme-deep-*.txt
             diagnostics/theme-decode-*.log
