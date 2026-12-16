@@ -785,7 +785,21 @@ jobs:
             # overlaid splash wordmark. TikTok 48.2.3 keeps these as separate drawables.
             if [ "$VARIANT" = "original" ]; then
               SPLASH_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
-              SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
+              # Diagnose the actual Android launch path before changing splash assets.
+            # Read-only: capture manifest activity/theme bindings and splash-related resources.
+            mkdir -p diagnostics
+            AAPT_DIAG=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt | sort -V | tail -1)
+            "$AAPT_DIAG" dump xmltree "$MERGED_APK" AndroidManifest.xml > "diagnostics/launch-manifest-${VARIANT}.txt"
+            "$AAPT_DIAG" dump resources "$MERGED_APK" > "diagnostics/launch-resources-${VARIANT}.txt"
+            {
+              echo "=== Manifest launch components and themes ==="
+              grep -n -i -E -B 5 -A 12 'MAIN|LAUNCHER|Splash|android:theme|windowSplash' "diagnostics/launch-manifest-${VARIANT}.txt" || true
+              echo
+              echo "=== Splash/theme resource names and values ==="
+              grep -n -i -E -B 3 -A 5 'splash|windowBackground|windowSplashScreen|launch.?screen|starting.?window|brand' "diagnostics/launch-resources-${VARIANT}.txt" || true
+            } > "diagnostics/launch-splash-summary-${VARIANT}.txt"
+            echo "Captured actual launch manifest and theme/resource bindings for ${VARIANT}."
+            SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
               if [ -s "$SPLASH_SOURCE" ]; then
                 cp "$SPLASH_SOURCE" ultramod-splash-source.png
               else
@@ -996,6 +1010,9 @@ jobs:
             diagnostics/failed-patches-original.txt
             diagnostics/source-apk-inventory.txt
             diagnostics/decoded-png-diagnostics-*.txt
+            diagnostics/launch-manifest-*.txt
+            diagnostics/launch-resources-*.txt
+            diagnostics/launch-splash-summary-*.txt
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
