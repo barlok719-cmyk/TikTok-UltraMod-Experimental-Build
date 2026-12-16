@@ -791,6 +791,19 @@ jobs:
             AAPT_DIAG=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt | sort -V | tail -1)
             "$AAPT_DIAG" dump xmltree "$MERGED_APK" AndroidManifest.xml > "diagnostics/launch-manifest-${VARIANT}.txt"
             "$AAPT_DIAG" dump resources "$MERGED_APK" > "diagnostics/launch-resources-${VARIANT}.txt"
+
+            # Decode only resources to inspect the actual style bag and parent chain
+            # inherited by the SplashActivity launcher alias. No APK files are modified.
+            THEME_DECODE_DIR="diagnostics/decoded-theme-${VARIANT}"
+            if java -jar tools/apktool-cli.jar d -f -s -o "$THEME_DECODE_DIR" "$MERGED_APK" > "diagnostics/theme-decode-${VARIANT}.log" 2>&1; then
+              {
+                echo "Decoded theme resources for ${VARIANT}"
+                echo "Target resource: 0x7f120366 (style/yl)"
+                grep -R -n -E -B 8 -A 40 'name="yl"|@style/yl|windowSplashScreen|postSplashScreenTheme|windowBackground|windowActionMode' "$THEME_DECODE_DIR/res/values"* 2>/dev/null || true
+              } > "diagnostics/theme-style-${VARIANT}.txt"
+            else
+              echo "apktool resource decode failed; see theme-decode-${VARIANT}.log" > "diagnostics/theme-style-${VARIANT}.txt"
+            fi
             {
               echo "=== Manifest launch components and themes ==="
               grep -n -i -E -B 5 -A 12 'MAIN|LAUNCHER|Splash|android:theme|windowSplash' "diagnostics/launch-manifest-${VARIANT}.txt" || true
@@ -1013,6 +1026,8 @@ jobs:
             diagnostics/launch-manifest-*.txt
             diagnostics/launch-resources-*.txt
             diagnostics/launch-splash-summary-*.txt
+            diagnostics/theme-style-*.txt
+            diagnostics/theme-decode-*.log
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
