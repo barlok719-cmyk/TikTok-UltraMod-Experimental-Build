@@ -1242,6 +1242,6 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 ### Builds and verification status
 
 - Commit ca03606082aa39229cfb4412c45e96860913a0d6 contains the LIVE method correction. Its push run is 49991603162; it was triggered before the subsequent splash-helper/workflow commits, so it is not the complete combined verification run.
-- Commit 4df725fbb5161a02b18eb7d00de044c8334d96eb contains the workflow target correction and triggers run 49991703471. At the time of this journal entry it is pending; inspect this run's logs and artifacts before treating the code as build-verified.
+- Commit 4df725fbb5161a02b18eb7d00de044c8334d96eb contains the workflow target correction and triggers run 49991703471 (build #186). The run is in progress: helper syntax validation and TikTok APK download passed; ReVanced patch build is still running. Inspect later steps/logs and artifacts before treating the code as build-verified.
 - No stable branch was changed. No other feed filters or UltraMod patch implementations were intentionally modified.
 - Device verification is still required. CI success and static resource validation do not prove the startup icon is visible on the user's device or that LIVE cards disappear at runtime.
