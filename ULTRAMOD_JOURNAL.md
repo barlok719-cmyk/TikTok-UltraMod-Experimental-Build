@@ -1266,3 +1266,15 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The initial helper syntax validation and TikTok APK download passed in #186; the failure was Java compilation, not the splash helper.
 - A new build is expected from the two corrective commits on `ultramod/48.2-splash-fix`. Confirm the new Actions run, verify that `compileReleaseJavaWithJavac` passes, then inspect the splash helper output and final APK validation. Device testing remains required for both launcher splash visibility and LIVE filtering.
 - Stable branches and unrelated feed filters were not changed.
+
+
+## 2026-12-17 — Build #188 success and final APK inspection
+
+- Workflow run: `49994337897`; branch: `ultramod/48.2-splash-fix`; commit: `60f8b87c177e8c7dfb7fa71a89d5cef1331d98f5`; requested TikTok version: `48.2.3`.
+- Result: GitHub Actions job completed with SUCCESS. All build steps passed, including Java compilation, ReVanced patch build, APK merge/patch, DEX diagnostics, signing, package/version/certificate verification, final APK validation, and artifact upload.
+- The #186 compile blocker is resolved: the compile-only `AwemeSaaSExtKt` stub allowed `:extensions:tiktok:compileReleaseJavaWithJavac` to pass. The final APK contains the `LiveFilter` class, and its `getFiltered(Aweme)` implementation calls TikTok's static `AwemeSaaSExtKt.isLive(Aweme)` and `Aweme.isLiveReplay()`. The patch report records `Feed filter` as succeeded. This proves the implementation is compiled and present; it does not prove every LIVE card path is covered at runtime.
+- The final signed APK was independently downloaded and inspected. Its SHA-256 is `60239f608a0e3380ba894f27d62a197d35461299a60db515a38d0dcf3d4d9525`. Final validation reports the UltraMod extension/About version 1.4, feed action hooks, favorite-state visibility reapply hook, blacklist long-press callback, and absence of the quick-share gate override.
+- Splash verification passed: the adaptive icon resource `@mipmap/c` resolves to `res/ar/a.xml`, whose foreground is patched to `@drawable/splash` (resource `0x7f04131c`), stored at `res/a/bjn.png`. The final APK entry is a 1024x1024 PNG and its SHA-256 `018f61e234ac03e40be6fc58457c4173dbcfc42e132e393e0d860c49da728ec7` matches the splash source byte-for-byte. The TikTok splash banner overlay at `res/c/a8a.png` is replaced with the transparent asset; final SHA-256 `1260c22d9db54b8516e1144f428e090c0d388ee86edd8d35feb4e8e3d7afd518`. The helper also verified 646 DEX/native payloads unchanged during the splash resource patch.
+- Artifact `tiktok-ultramod-apk` (ID `17088498708`) contains `Tik-Tok Ultra Mod 1.4.apk`; final validation artifact ID `17088733096`.
+- Remaining verification: install and test on device. Specifically confirm the UltraMod startup logo appears in the actual startup sequence and test Hide LIVE against both LIVE streams and LIVE replay cards in the recommendation feed. CI/resource/DEX validation cannot substitute for device runtime testing.
+- No stable branch or unrelated feed-filter implementation was changed in this run.
