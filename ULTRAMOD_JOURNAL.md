@@ -1221,3 +1221,27 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 ### Current status
 - #184: CI PASS, user runtime FAIL for visible startup logo and LIVE hide.
 - No production code changed as part of this investigation; stable baseline remains untouched.
+
+
+## 2026-12-17 — Corrective changes after build #184: LIVE method and Android adaptive splash icon
+
+### Confirmed root causes from the #184 APK (TikTok 48.2.3)
+
+- The original Aweme.smali class in the source APK has no instance method Aweme.isLive()Z. TikTok 48.2.3 calls the Kotlin extension AwemeSaaSExtKt.isLive(Aweme) from its own feed and UI code. The previous Java LiveFilter invoked a nonexistent instance method and therefore could not reliably evaluate LIVE items when the setting was enabled.
+- The launcher alias is com.ss.android.ugc.aweme.splash.SplashActivity and the application manifest sets both android:icon and android:roundIcon to @mipmap/c. The resource table resolves mipmap/c to five raster fallbacks plus adaptive-icon XML res/ar/a.xml.
+- The adaptive icon XML foreground references drawable resource 0x7f040c39 (drawable/c2r), not the previously modified drawable/cfx. drawable/cfx is also referenced by layout/eso.xml as a layout background and is not the launcher icon source.
+- drawable/splash resolves to res/a/bjn.png (originally 120x36). The prior splash step modified cfx and splash_activity_banner, but did not change the adaptive launch icon foreground. This explains why the visible startup icon stayed TikTok-branded even though resource byte checks passed.
+
+### Code changes made on ultramod/48.2-splash-fix
+
+1. LiveFilter.java now calls AwemeSaaSExtKt.isLive(item) and retains item.isLiveReplay(). The setting gate and filter chain are unchanged.
+2. tools/apply_splash_activity_theme.py now resolves the actual @mipmap/c and @drawable/splash resources from resources.arsc, patches the adaptive icon XML foreground reference to @drawable/splash, updates the raster mipmap fallbacks, and verifies DEX/native payload hashes. Missing or ambiguous targets now fail the build instead of silently copying an unchanged APK.
+3. .github/workflows/tiktok-patcher.yml now uses the square ultramod-splash-icon.png as the drawable/splash foreground, validates square dimensions, validates/compiles the splash helper, and triggers on changes to that helper. The TikTok splash banner remains transparent to remove the original wordmark. The unrelated drawable/cfx resource is no longer the selected foreground target.
+4. The helper uses the system zip update operation to replace existing ZIP entries without creating duplicate-name entries. The script explicitly checks that all original DEX and native-library payloads are unchanged.
+
+### Builds and verification status
+
+- Commit ca03606082aa39229cfb4412c45e96860913a0d6 contains the LIVE method correction. Its push run is 49991603162; it was triggered before the subsequent splash-helper/workflow commits, so it is not the complete combined verification run.
+- Commit 4df725fbb5161a02b18eb7d00de044c8334d96eb contains the workflow target correction and triggers run 49991703471. At the time of this journal entry it is pending; inspect this run's logs and artifacts before treating the code as build-verified.
+- No stable branch was changed. No other feed filters or UltraMod patch implementations were intentionally modified.
+- Device verification is still required. CI success and static resource validation do not prove the startup icon is visible on the user's device or that LIVE cards disappear at runtime.
