@@ -1278,3 +1278,24 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Artifact `tiktok-ultramod-apk` (ID `17088498708`) contains `Tik-Tok Ultra Mod 1.4.apk`; final validation artifact ID `17088733096`.
 - Remaining verification: install and test on device. Specifically confirm the UltraMod startup logo appears in the actual startup sequence and test Hide LIVE against both LIVE streams and LIVE replay cards in the recommendation feed. CI/resource/DEX validation cannot substitute for device runtime testing.
 - No stable branch or unrelated feed-filter implementation was changed in this run.
+
+
+
+## 2026-12-17 — Device test after build #188: both target fixes still fail
+
+- User installed and tested #188 on device. Runtime result: UltraMod startup logo is still absent; Hide LIVE still does not remove LIVE streams from the recommendation feed. Treat both as unresolved. The #188 CI success and APK hash do not establish runtime success.
+- Corrected the interpretation of the splash diagnostics:
+  - The helper patches the adaptive launcher icon (@mipmap/c) and the resource named @drawable/splash.
+  - In the decoded XML, drawable/dcy references @drawable/splash as a top-right bitmap and @drawable/splash_activity_banner as a bottom-center bitmap. This is the splash-ad drawable composition, not proof that the app's ordinary cold-start screen uses that resource.
+  - DEX resource-reference diagnostics show zero direct references to drawable/splash; splash_bg_normal is separately referenced by SplashBgInflate and SplashAdServiceImpl.
+  - The launcher SplashActivity alias has no explicit android:theme attribute in the decoded manifest; the application theme resolves to style/yl. The style sets android:windowBackground to @color/au, not to the UltraMod image.
+  - Therefore the #188 validation proved only that the image bytes and adaptive icon XML were embedded. It did not prove the cold-start UI renders that image. The prior description of this as a verified startup-logo fix was incorrect.
+- LIVE implementation status:
+  - Final DEX contains LiveFilter and the corrected call to TikTok's static AwemeSaaSExtKt.isLive(Aweme), plus isLiveReplay().
+  - Current FeedFilterPatch.kt injects FeedItemsFilter.filter into the first RETURN_OBJECT instruction found in FeedApiService.fetchFeedList and FollowFeed's method. It does not instrument every return path. This is a concrete coverage risk, but it is not yet proven to be the exact runtime cause.
+  - FeedItemsFilter currently filters FeedItemList.items and FollowFeedList.mItems only. Need inspect the exact TikTok 48.2.3 FeedApiService.fetchFeedList implementation, enumerate all return paths and confirm the injected hook executes on the For You recommendation response. Also verify the actual LIVE card's Aweme flags/model.
+- Next investigation, without changing unrelated patches:
+  1. Identify the actual cold-start window/theme path used by SplashActivity and Android system splash on the tested Android version. Trace the launch theme and actual drawable/layout references; patch only the resource or theme that the cold-start screen demonstrably renders. Do not use drawable/dcy or splash-ad resources as a proxy for the app startup logo.
+  2. Inspect the 48.2.3 FeedApiService.fetchFeedList method in the source/final DEX, verify every object-return path, and add static validation for the actual hook location(s). If multiple response paths exist, instrument all safe return points or a proven common post-processing point. Preserve all existing filter classes and unrelated patches.
+  3. Build an isolated test branch from the current #188 base; do not replace the known baseline or claim success until a focused device test passes.
+- #188 remains a successful CI build but a failed device test for both requested behaviors.
