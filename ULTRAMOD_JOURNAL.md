@@ -1196,3 +1196,28 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Removed only the two candidate-specific workflow steps (build and upload) from `.github/workflows/tiktok-patcher.yml` and deleted only `tools/tiktok_accent/build_splash_candidate.py`. Kept the normal APK build, its existing splash-resource injection/validation, all patch steps, DEX diagnostics, and the normal APK artifact upload unchanged.
 - This is a forward-only cleanup commit; no history rewrite, branch reset, broad revert, or change to `ultramod/48.1.3-port` / `main`.
 - System startup logo remains unresolved and is explicitly deferred. The next logo investigation must start from the run #172 primary APK baseline and be isolated without changing the normal build path.
+
+
+## 2026-12-17 — Runtime report after build #184: splash logo absent, LIVE feed filter not working
+
+- User tested workflow run `49978381853` (build #184), branch `ultramod/48.2-splash-fix`, commit `f0c9ec96a2f388973e5018c02bd9f5d16aa910f2`, TikTok 48.2.3; CI status SUCCESS.
+- User reports: UltraMod startup logo still does not appear; additionally, the option to hide LIVE streams in the feed does not work. User cannot identify a prior build where LIVE hiding definitely worked.
+
+### Splash/logo findings
+- Job log explicitly reports: `mipmap sample: []`; `Splash icon inject skipped: no launcher/mipmap png|webp icon entries found`; `Copied unchanged APK to splash-theme-patched-original.apk`.
+- The latest commit made launcher-icon injection soft-fail: this condition no longer fails the workflow, so SUCCESS does not mean launcher-icon replacement succeeded.
+- Separate steps did inject `drawable/cfx` and transparent `drawable/splash_activity_banner`; final validator verifies those entries byte-for-byte. This does not establish that the runtime-visible startup logo is sourced from either resource. Earlier investigation for #159 already found that replacing cfx and banner did not change the visible TikTok logo; #165 identified an additional `drawable/splash` referenced by `drawable/dcy.xml`, but its runtime role was not proven.
+- Do not treat #184 as a logo fix. Next: inspect the actual startup rendering path and all relevant resource/style/manifest references; do not guess another PNG path or alter unrelated patches.
+
+### LIVE feed filter findings
+- ReVanced CLI log says `INFO: "Feed filter" succeeded` in #184.
+- Final DEX inventory contains `app/revanced/extension/tiktok/feedfilter/LiveFilter`, `FeedItemsFilter`, and `FeedFilterPreferenceCategory`. This confirms class presence, not runtime effectiveness of the injection points.
+- Current `LiveFilter.java` returns true only for `Aweme.isLive()` or `Aweme.isLiveReplay()`, gated by `Settings.HIDE_LIVE`.
+- Current `FeedFilterPatch.kt` injects filtering into `FeedApiService.fetchFeedList` and the FollowFeed method. It does not currently establish coverage of every possible LIVE/recommendation card path.
+- Comparison of stable baseline commit `7daba32a51bdbd8e47647051a51d60aa471c4330` with #184 commit shows no changes to the feedfilter source/patch files; the relevant changed files are the workflow and splash helper. Thus the splash experiment did not remove or rewrite the LIVE filter implementation. TikTok 48.2.3 may expose a different feed path or LIVE-card representation, or the existing hook may be incomplete; exact cause remains unproven.
+- Do not claim LIVE hiding ever worked: project history confirms general feed filtering worked in build #150, but does not specifically record a successful LIVE-hide runtime test.
+- Next: inspect the 48.2.3 feed DEX around the existing `fetchFeedList`/FollowFeed hook and identify the concrete LIVE card model/path; add version-specific coverage and a static validation that checks the actual hook insertion, then request a focused device test. Preserve all other filters and working patches.
+
+### Current status
+- #184: CI PASS, user runtime FAIL for visible startup logo and LIVE hide.
+- No production code changed as part of this investigation; stable baseline remains untouched.
