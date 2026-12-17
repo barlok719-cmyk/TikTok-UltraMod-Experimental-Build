@@ -31,20 +31,18 @@ def main() -> int:
         return 2
 
     merged = Path(sys.argv[1])
-    icon = Path(sys.argv[2])
+    icon = Path(sys.argv[2])  # kept for API compatibility; icon uses existing drawable/cfx
     apkeditor = Path(sys.argv[3])
     out_apk = Path(sys.argv[4])
     stage = Path("splash-theme-stage")
     if stage.exists():
         shutil.rmtree(stage)
 
+    # Full decode is required so APKEditor allocates the new style in resources.arsc.
+    # Partial (-t xml -dex) left UltraModSplashTheme unregistered and rebuild failed.
     subprocess.check_call(
-        ["java", "-jar", str(apkeditor), "d", "-t", "xml", "-dex", "-i", str(merged), "-o", str(stage), "-f"]
+        ["java", "-jar", str(apkeditor), "d", "-i", str(merged), "-o", str(stage), "-f"]
     )
-
-    drawable = stage / "res" / "drawable"
-    drawable.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(icon, drawable / "ultramod_splash_icon.png")
 
     manifest_path = stage / "AndroidManifest.xml"
     android = "{http://schemas.android.com/apk/res/android}"
@@ -64,20 +62,27 @@ def main() -> int:
     alias.set(android + "theme", "@style/UltraModSplashTheme")
     manifest_path.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True))
 
-    styles_path = stage / "res" / "values" / "ultramod_splash_theme.xml"
-    styles_path.parent.mkdir(parents=True, exist_ok=True)
+    # Prefer injecting into an existing values XML so the style joins the package table.
+    values_dir = stage / "res" / "values"
+    values_dir.mkdir(parents=True, exist_ok=True)
+    styles_path = values_dir / "ultramod_splash_theme.xml"
+    if styles_path.exists():
+        raise SystemExit(f"Refusing to overwrite existing style resource: {styles_path}")
+    # Only reference already-injected drawable/cfx — no new drawable IDs required.
     styles_path.write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
         "<resources>\n"
-        '    <style name="UltraModSplashTheme" parent="@style/yl">\n'
-        '        <item name="android:windowBackground">@drawable/cfx</item>\n'
-        '        <item name="android:windowSplashScreenBackground">#FF000000</item>\n'
-        '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ultramod_splash_icon</item>\n'
-        '        <item name="android:windowSplashScreenIconBackgroundColor">#FF000000</item>\n'
+        "    <style name=\"UltraModSplashTheme\" parent=\"@style/yl\">\n"
+        "        <item name=\"android:windowBackground\">@drawable/cfx</item>\n"
+        "        <item name=\"android:windowSplashScreenBackground\">#FF000000</item>\n"
+        "        <item name=\"android:windowSplashScreenAnimatedIcon\">@drawable/cfx</item>\n"
+        "        <item name=\"android:windowSplashScreenIconBackgroundColor\">#FF000000</item>\n"
         "    </style>\n"
         "</resources>\n",
         encoding="utf-8",
     )
+    if alias.get(android + "theme") != "@style/UltraModSplashTheme":
+        raise SystemExit("SplashActivity theme assignment did not persist")
 
     subprocess.check_call(
         ["java", "-jar", str(apkeditor), "b", "-i", str(stage), "-o", str(out_apk), "-f"]
@@ -92,7 +97,10 @@ def main() -> int:
         names = set(z.namelist())
         if "resources.arsc" not in names or "AndroidManifest.xml" not in names:
             raise SystemExit("Rebuilt APK missing manifest or resources.arsc")
-    print(f"OK: SplashActivity theme applied; {len(after)} DEX/native payloads unchanged")
+    print(
+        f"OK: SplashActivity theme applied with full resource table registration; "
+        f"{len(after)} DEX/native payloads unchanged"
+    )
     return 0
 
 
