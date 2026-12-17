@@ -1245,3 +1245,24 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Commit 4df725fbb5161a02b18eb7d00de044c8334d96eb contains the workflow target correction and triggers run 49991703471 (build #186). The run is in progress: helper syntax validation and TikTok APK download passed; ReVanced patch build is still running. Inspect later steps/logs and artifacts before treating the code as build-verified.
 - No stable branch was changed. No other feed filters or UltraMod patch implementations were intentionally modified.
 - Device verification is still required. CI success and static resource validation do not prove the startup icon is visible on the user's device or that LIVE cards disappear at runtime.
+
+
+## 2026-12-17 — Build #186 failure analysis and compile-time LIVE stub correction
+
+### Exact #186 failure
+
+- Run 49991703471 (build #186, commit 4df725fbb5161a02b18eb7d00de044c8334d96eb) failed in `:extensions:tiktok:compileReleaseJavaWithJavac`.
+- Compiler output: `LiveFilter.java:5: cannot find symbol class AwemeSaaSExtKt`; the method reference on line 15 failed for the same reason.
+- Root cause: the target TikTok APK does contain calls to `Lcom/ss/android/ugc/aweme/feed/model/AwemeSaaSExtKt;->isLive(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z` (verified in the #184 source DEX smali at multiple call sites), but the extension module compiles against the repository's compileOnly TikTok stub module. That stub module did not define the Kotlin facade class, so javac could not resolve the import. The earlier code correction was aimed at the correct runtime API but omitted its compile-time stub.
+- The source DEX artifact also confirms the `Aweme` class exposes `isLiveReplay()Z`; the extension facade is the actual TikTok API used for LIVE classification.
+
+### Corrective commits
+
+1. Commit `6e5866ec4f247ba0b150b5f44997aed0833543a2` adds `AwemeSaaSExtKt.java` under `extensions/tiktok/stub` with the exact static signature `isLive(Aweme): boolean`. This is a compile-only stub: `extensions/tiktok/build.gradle.kts` declares `compileOnly(project(":extensions:tiktok:stub"))`, so the stub must not be packaged; the real class is supplied by the TikTok APK.
+2. Commit `60f8b87c177e8c7dfb7fa71a89d5cef1331d98f5` changes `Validate final signed UltraMod APK` from `if: always()` to `if: success()`. In #186, the real compiler failure skipped signing, but the always-running final-APK validator then emitted a secondary and misleading `Final signed original TikTok APK is missing` error. The validator now runs only after successful earlier build/sign steps; diagnostics upload steps remain `always()`.
+
+### Verification status
+
+- The initial helper syntax validation and TikTok APK download passed in #186; the failure was Java compilation, not the splash helper.
+- A new build is expected from the two corrective commits on `ultramod/48.2-splash-fix`. Confirm the new Actions run, verify that `compileReleaseJavaWithJavac` passes, then inspect the splash helper output and final APK validation. Device testing remains required for both launcher splash visibility and LIVE filtering.
+- Stable branches and unrelated feed filters were not changed.
