@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Apply SplashActivity-only UltraMod splash theme. Does not touch DEX/native payloads."""
+"""Replace the launcher/system-splash icon with UltraMod art via zip inject.
+
+Avoids APKEditor rebuild/style registration, which failed on 48.2.3 builds.
+DEX/native payloads are untouched. Same technique as drawable/cfx injection.
+"""
 from __future__ import annotations
 
 import hashlib
@@ -7,9 +11,11 @@ import re
 import shutil
 import subprocess
 import sys
-import xml.etree.ElementTree as ET
+import tempfile
 import zipfile
 from pathlib import Path
+
+from PIL import Image
 
 
 def payloads(path: Path) -> dict[str, str]:
@@ -22,6 +28,76 @@ def payloads(path: Path) -> dict[str, str]:
         }
 
 
+def find_aapt() -> str | None:
+    sdk = Path("/usr/lib/android-sdk")
+    # GitHub runners use ANDROID_SDK_ROOT
+    import os
+
+    root = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
+    candidates: list[Path] = []
+    if root:
+        candidates.extend(Path(root).glob("build-tools/*/aapt"))
+    candidates.extend(sdk.glob("build-tools/*/aapt"))
+    if not candidates:
+        return None
+    return str(sorted(candidates, key=lambda p: p.as_posix())[-1])
+
+
+def icon_entries_from_badging(apk: Path, aapt: str | None) -> list[str]:
+    """Return likely icon zip paths from aapt badging + zip listing."""
+    names: set[str] = set()
+    with zipfile.ZipFile(apk) as z:
+        all_names = z.namelist()
+
+    if aapt:
+        try:
+            out = subprocess.check_output([aapt, "dump", "badging", str(apk)], text=True, stderr=subprocess.DEVNULL)
+        except subprocess.CalledProcessError:
+            out = ""
+        for m in re.finditer(r"(?:icon|round-icon)='([^']+)'", out):
+            # values like res/mipmap-anydpi-v26/ic_launcher.xml or res/mipmap-xxxhdpi/c.webp
+            ref = m.group(1).lstrip("/")
+            names.add(ref)
+            # also match density variants for same basename
+            base = Path(ref).name
+            for n in all_names:
+                if n.endswith("/" + base) and ("mipmap" in n or "drawable" in n):
+                    names.add(n)
+
+    # Fallbacks: common launcher icon payload paths in TikTok
+    for n in all_names:
+        low = n.lower()
+        if not (low.endswith(".png") or low.endswith(".webp")):
+            continue
+        if "mipmap" in low and any(k in low for k in ("launcher", "ic_launcher", "/c.png", "/c.webp", "/icon")):
+            names.add(n)
+
+    # Prefer binary images over adaptive XML
+    ranked = sorted(
+        names,
+        key=lambda n: (
+            0 if n.endswith((".png", ".webp")) else 1,
+            0 if "xxxhdpi" in n or "xxhdpi" in n else 1,
+            n,
+        ),
+    )
+    return ranked
+
+
+def resize_icon(src: Path, size: int) -> bytes:
+    im = Image.open(src).convert("RGBA")
+    im = im.resize((size, size), Image.Resampling.LANCZOS)
+    # Write PNG bytes
+    import io
+
+    buf = io.BytesIO()
+    # Prefer RGB black bg for splash reliability on older decode paths
+    bg = Image.new("RGB", (size, size), (0, 0, 0))
+    bg.paste(im, mask=im.split()[-1] if im.mode == "RGBA" else None)
+    bg.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
 def main() -> int:
     if len(sys.argv) != 5:
         print(
@@ -31,76 +107,93 @@ def main() -> int:
         return 2
 
     merged = Path(sys.argv[1])
-    icon = Path(sys.argv[2])  # kept for API compatibility; icon uses existing drawable/cfx
-    apkeditor = Path(sys.argv[3])
+    icon = Path(sys.argv[2])
+    _apkeditor = Path(sys.argv[3])  # unused; kept for workflow call compatibility
     out_apk = Path(sys.argv[4])
-    stage = Path("splash-theme-stage")
-    if stage.exists():
-        shutil.rmtree(stage)
 
-    # Full decode is required so APKEditor allocates the new style in resources.arsc.
-    # Partial (-t xml -dex) left UltraModSplashTheme unregistered and rebuild failed.
-    subprocess.check_call(
-        ["java", "-jar", str(apkeditor), "d", "-i", str(merged), "-o", str(stage), "-f"]
-    )
+    if not merged.is_file() or merged.stat().st_size == 0:
+        raise SystemExit(f"merged apk missing: {merged}")
+    if not icon.is_file() or icon.stat().st_size == 0:
+        raise SystemExit(f"icon missing: {icon}")
 
-    manifest_path = stage / "AndroidManifest.xml"
-    android = "{http://schemas.android.com/apk/res/android}"
-    ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
-    ET.register_namespace("tools", "http://schemas.android.com/tools")
-    tree = ET.parse(manifest_path)
-    root = tree.getroot()
-    aliases = [
-        node
-        for node in root.iter("activity-alias")
-        if node.get(android + "name", "").endswith(".SplashActivity")
-        or node.get(android + "name", "") == "SplashActivity"
-    ]
-    if len(aliases) != 1:
-        raise SystemExit(f"Expected exactly one SplashActivity alias; found {len(aliases)}")
-    alias = aliases[0]
-    alias.set(android + "theme", "@style/UltraModSplashTheme")
-    manifest_path.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True))
+    before = payloads(merged)
+    aapt = find_aapt()
+    candidates = icon_entries_from_badging(merged, aapt)
+    if not candidates:
+        raise SystemExit("No launcher/mipmap icon entries found to replace for system splash")
 
-    # Prefer injecting into an existing values XML so the style joins the package table.
-    values_dir = stage / "res" / "values"
-    values_dir.mkdir(parents=True, exist_ok=True)
-    styles_path = values_dir / "ultramod_splash_theme.xml"
-    if styles_path.exists():
-        raise SystemExit(f"Refusing to overwrite existing style resource: {styles_path}")
-    # Only reference already-injected drawable/cfx — no new drawable IDs required.
-    styles_path.write_text(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
-        "<resources>\n"
-        "    <style name=\"UltraModSplashTheme\" parent=\"@style/yl\">\n"
-        "        <item name=\"android:windowBackground\">@drawable/cfx</item>\n"
-        "        <item name=\"android:windowSplashScreenBackground\">#FF000000</item>\n"
-        "        <item name=\"android:windowSplashScreenAnimatedIcon\">@drawable/cfx</item>\n"
-        "        <item name=\"android:windowSplashScreenIconBackgroundColor\">#FF000000</item>\n"
-        "    </style>\n"
-        "</resources>\n",
-        encoding="utf-8",
-    )
-    if alias.get(android + "theme") != "@style/UltraModSplashTheme":
-        raise SystemExit("SplashActivity theme assignment did not persist")
+    # Build replacement PNGs at common densities
+    sizes = {
+        "xxxhdpi": 192,
+        "xxhdpi": 144,
+        "xhdpi": 96,
+        "hdpi": 72,
+        "mdpi": 48,
+        "any": 192,
+    }
 
-    subprocess.check_call(
-        ["java", "-jar", str(apkeditor), "b", "-i", str(stage), "-o", str(out_apk), "-f"]
-    )
-    if not out_apk.is_file() or out_apk.stat().st_size == 0:
-        raise SystemExit("Splash theme rebuild produced no APK")
+    replacements: dict[str, bytes] = {}
+    with zipfile.ZipFile(merged) as z:
+        for entry in candidates:
+            if entry.endswith(".xml"):
+                # skip adaptive XML — replacing PNG/webp layers is enough for many splash paths
+                continue
+            if entry not in z.namelist():
+                continue
+            size = 192
+            for dens, s in sizes.items():
+                if dens in entry:
+                    size = s
+                    break
+            data = resize_icon(icon, size)
+            # If original was webp, still inject PNG bytes under same name only if png;
+            # for webp names, write PNG anyway may break — convert only png targets
+            if entry.endswith(".webp"):
+                # keep trying: some loaders accept; safer skip webp
+                continue
+            if entry.endswith(".png"):
+                replacements[entry] = data
 
-    before, after = payloads(merged), payloads(out_apk)
+    if not replacements:
+        # Last resort: replace any mipmap-*/ic_launcher.png style paths
+        with zipfile.ZipFile(merged) as z:
+            for n in z.namelist():
+                if "mipmap" in n and n.endswith(".png") and "launcher" in n.lower():
+                    replacements[n] = resize_icon(icon, 192)
+
+    if not replacements:
+        raise SystemExit(
+            "Found icon candidates but none were replaceable PNG entries: "
+            + ", ".join(candidates[:12])
+        )
+
+    # Zip inject: copy APK then overwrite entries
+    shutil.copyfile(merged, out_apk)
+    # zipfile does not support delete; use temp rebuild for replaced names only
+    tmp = Path(tempfile.mkstemp(suffix=".apk")[1])
+    try:
+        with zipfile.ZipFile(merged, "r") as zin, zipfile.ZipFile(tmp, "w") as zout:
+            for info in zin.infolist():
+                data = zin.read(info.filename)
+                if info.filename in replacements:
+                    data = replacements[info.filename]
+                    # store uncompressed-ish; use deflated default
+                    info.filename = info.filename
+                # preserve compression type where possible
+                zout.writestr(info, data)
+        shutil.move(str(tmp), str(out_apk))
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+
+    after = payloads(out_apk)
     if before != after:
-        raise SystemExit("DEX/native payload changed during splash theme rebuild")
-    with zipfile.ZipFile(out_apk) as z:
-        names = set(z.namelist())
-        if "resources.arsc" not in names or "AndroidManifest.xml" not in names:
-            raise SystemExit("Rebuilt APK missing manifest or resources.arsc")
-    print(
-        f"OK: SplashActivity theme applied with full resource table registration; "
-        f"{len(after)} DEX/native payloads unchanged"
-    )
+        raise SystemExit("DEX/native payload changed during splash icon inject")
+
+    print("OK: system-splash/launcher PNG icon entries replaced:")
+    for name in sorted(replacements):
+        print(f"  - {name} ({len(replacements[name])} bytes)")
+    print(f"Verified {len(after)} DEX/native payloads unchanged")
     return 0
 
 
