@@ -12,6 +12,7 @@ import hashlib
 import io
 import shutil
 import struct
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -84,6 +85,8 @@ def resolve_resources(apk: zipfile.ZipFile):
             continue
 
         package_id = u32(resources, package_pos + 8)
+        if package_id != 0x7F:
+            continue
         type_strings = string_pool(resources, package_pos + u32(resources, package_pos + 268))
         key_strings = string_pool(resources, package_pos + u32(resources, package_pos + 276))
         type_id_offset = u32(resources, package_pos + 284) if header_size >= 288 else 0
@@ -230,10 +233,20 @@ def main() -> int:
         for _, path in raster:
             replacements[path] = resized_icon(icon, source.read(path), path)
 
+    stage = Path("splash-icon-stage")
+    if stage.exists():
+        shutil.rmtree(stage)
+    stage.mkdir(parents=True)
+    for path, data in replacements.items():
+        destination = stage / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+
     shutil.copyfile(merged, out_apk)
-    with zipfile.ZipFile(out_apk, "a", compression=zipfile.ZIP_DEFLATED) as target:
-        for path, data in replacements.items():
-            target.writestr(path, data)
+    subprocess.check_call(
+        ["zip", "-q", "-X", str(out_apk.resolve()), *replacements.keys()],
+        cwd=str(stage.resolve()),
+    )
 
     with zipfile.ZipFile(out_apk, "r") as result:
         after = payloads(result)
