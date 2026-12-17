@@ -22,6 +22,7 @@ on:
       - .github/workflows/tiktok-patcher.yml
       - "revanced-patches/**"
       - "tools/tiktok_accent/**"
+      - tools/apply_splash_activity_theme.py
   schedule:
     - cron: "0 0 */14 * *" # Run every 14 days
   workflow_dispatch: # Allow manual trigger
@@ -91,8 +92,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile DEX diagnostics helper
-        run: python3 -m py_compile tools/tiktok_accent/dex_diagnostics.py
+      - name: Compile DEX diagnostics and splash helpers
+        run: python3 -m py_compile tools/tiktok_accent/dex_diagnostics.py tools/apply_splash_activity_theme.py
 
       - name: Install Pillow for APK resource normalization
         run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
@@ -785,7 +786,7 @@ jobs:
             # Replace the actual UltraMod splash background and remove TikTok's
             # overlaid splash wordmark. TikTok 48.2.3 keeps these as separate drawables.
             if [ "$VARIANT" = "original" ]; then
-              SPLASH_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
+              SPLASH_SOURCE="ultramod-splash-icon.png"
               # Diagnose the actual Android launch path before changing splash assets.
             # Read-only: capture manifest activity/theme bindings and splash-related resources.
             mkdir -p diagnostics
@@ -885,7 +886,7 @@ jobs:
               grep -n -i -E -B 3 -A 5 'splash|windowBackground|windowSplashScreen|launch.?screen|starting.?window|brand' "diagnostics/launch-resources-${VARIANT}.txt" || true
             } > "diagnostics/launch-splash-summary-${VARIANT}.txt"
             echo "Captured actual launch manifest and theme/resource bindings for ${VARIANT}."
-            SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
+            SPLASH_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/ultramod-splash-icon.png"
               if [ -s "$SPLASH_SOURCE" ]; then
                 cp "$SPLASH_SOURCE" ultramod-splash-source.png
               else
@@ -900,9 +901,9 @@ jobs:
           if len(source) < 24 or source[:8] != b"\x89PNG\r\n\x1a\n" or source[12:16] != b"IHDR":
               raise SystemExit("UltraMod splash source is not a valid PNG")
           width, height = struct.unpack(">II", source[16:24])
-          if width < 180 or height < 320 or height <= width:
-              raise SystemExit(f"Unexpected splash dimensions: {width}x{height}")
-          print(f"Validated UltraMod splash: {width}x{height}, {len(source)} bytes")
+          if width < 180 or height < 180 or width != height:
+              raise SystemExit(f"UltraMod launcher icon must be square and at least 180px: {width}x{height}")
+          print(f"Validated UltraMod launcher icon: {width}x{height}, {len(source)} bytes")
 
           # Keep the original TikTok banner's intrinsic 476x138 dimensions, but
           # make the image fully transparent so the UltraMod full-screen splash
@@ -1003,7 +1004,7 @@ jobs:
               print(f"{resource_name}\t{candidates[0]}")
           PY
               )"
-              SPLASH_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "cfx" { print $2 }')"
+              SPLASH_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "splash" { print $2 }')"
               SPLASH_BANNER_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "splash_activity_banner" { print $2 }')"
               SPLASH_DRAWABLE_TARGET="$(printf '%s\n' "$RESOURCE_TARGETS" | awk -F '\t' '$1 == "splash" { print $2 }')"
               test -n "$SPLASH_DRAWABLE_TARGET" || { echo "::error::TikTok drawable/splash was not resolved for diagnostics."; exit 1; }
@@ -1022,9 +1023,9 @@ jobs:
               f.write(f"resource=drawable/splash\nentry={entry}\nsize={len(data)}\nsha256={hashlib.sha256(data).hexdigest()}\n{details}\n")
           print(open(report).read(), end="")
           PY
-              test -n "$SPLASH_TARGET" || { echo "::error::UltraMod splash resource drawable/cfx was not resolved."; exit 1; }
+              test -n "$SPLASH_TARGET" || { echo "::error::UltraMod launcher foreground drawable/splash was not resolved."; exit 1; }
               test -n "$SPLASH_BANNER_TARGET" || { echo "::error::TikTok splash wordmark drawable/splash_activity_banner was not resolved."; exit 1; }
-              echo "Resolved UltraMod splash background: $SPLASH_TARGET"
+              echo "Resolved UltraMod launcher icon foreground: $SPLASH_TARGET"
               echo "Resolved TikTok splash wordmark overlay: $SPLASH_BANNER_TARGET"
               mkdir -p diagnostics
               printf '%s\n' "$SPLASH_TARGET" > "diagnostics/splash-resource-${VARIANT}.txt"
@@ -1038,7 +1039,7 @@ jobs:
               (cd splash-stage && zip -q -X "../$MERGED_APK" "$SPLASH_TARGET" "$SPLASH_BANNER_TARGET")
               unzip -p "$MERGED_APK" "$SPLASH_TARGET" | cmp - ultramod-splash-source.png
               unzip -p "$MERGED_APK" "$SPLASH_BANNER_TARGET" | cmp - ultramod-splash-banner-transparent.png
-              echo "UltraMod splash background injected and TikTok splash wordmark overlay removed."
+              echo "UltraMod launcher icon foreground injected; TikTok splash wordmark overlay removed."
 
               # SplashActivity-only theme (logo fix). Does not touch other patches.
               ICON_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/ultramod-splash-icon.png"
@@ -1264,9 +1265,9 @@ jobs:
             echo "[PASS] Six feed action component hooks and root visibility handlers are present in final DEX."
             echo "[PASS] Favorite-state visibility reapply hook is present in VideoFavoriteAssem."
             echo "[PASS] Quick Share gate override symbol is absent."
-            echo "[PASS] drawable/cfx splash payload matches the UltraMod source image byte-for-byte."
+            echo "[PASS] drawable/splash foreground payload matches the UltraMod icon source byte-for-byte; adaptive icon XML is patched."
             echo "[PASS] drawable/splash_activity_banner is transparent; the original TikTok splash wordmark overlay is removed."
-            echo "Splash background entry: $SPLASH_TARGET"
+            echo "Launcher icon foreground entry: $SPLASH_TARGET"
             echo "Splash background SHA-256: $APK_SPLASH_SHA"
             echo "Splash banner entry: $SPLASH_BANNER_TARGET"
             echo "Splash banner SHA-256: $APK_BANNER_SHA"
