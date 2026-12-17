@@ -1211,7 +1211,7 @@ jobs:
           done
 
       - name: Validate final signed UltraMod APK
-        if: always()
+        if: success()
         shell: bash
         run: |
           set -euo pipefail
