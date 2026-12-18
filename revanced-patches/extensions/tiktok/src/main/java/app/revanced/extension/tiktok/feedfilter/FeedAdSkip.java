@@ -60,14 +60,14 @@ public final class FeedAdSkip {
             // Recheck the item that actually reached the player, just like the local blacklist.
             if (aweme != lastLiveHandled) {
                 if (LIVE_FILTER.getEnabled() && LIVE_FILTER.getFiltered(aweme)) {
-                    lastLiveHandled = aweme;
-                    lastHandled = aweme;
                     Activity activity = getResumedActivity();
                     if (activity != null) {
+                        lastLiveHandled = aweme;
+                        lastHandled = aweme;
                         View decor = activity.getWindow().getDecorView();
                         Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
+                        return;
                     }
-                    return;
                 }
                 lastLiveHandled = null;
             }
