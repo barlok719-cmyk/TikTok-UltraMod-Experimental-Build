@@ -1245,3 +1245,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Commit 4df725fbb5161a02b18eb7d00de044c8334d96eb contains the workflow target correction and triggers run 49991703471 (build #186). The run is in progress: helper syntax validation and TikTok APK download passed; ReVanced patch build is still running. Inspect later steps/logs and artifacts before treating the code as build-verified.
 - No stable branch was changed. No other feed filters or UltraMod patch implementations were intentionally modified.
 - Device verification is still required. CI success and static resource validation do not prove the startup icon is visible on the user's device or that LIVE cards disappear at runtime.
+
+
+## 2026-12-18 — Focused LIVE filter fix for TikTok 48.2.3
+
+- Created isolated branch `ultramod/48.2-live-filter-fix` from the verified source commit used by workflow run #188 (`60f8b87c177e8c7dfb7fa71a89d5cef1331d98f5`). No stable branch was changed.
+- Source DEX inspection confirms TikTok 48.2.3's `Aweme` model exposes public `getRoomFeedCellStruct()` returning `RoomFeedCellStruct`; the LIVE payload is parsed into this dedicated room-cell structure and stored on the Aweme model.
+- The previous `LiveFilter` checked only `AwemeSaaSExtKt.isLive(item)` and `item.isLiveReplay()`. The focused change adds a third LIVE-card signal: non-null `item.getRoomFeedCellStruct()`.
+- Added compile-time stubs for the exact 48.2.3 getter return type. The existing setting gate, filter list order, API hooks, ads/shop/story/image/blacklist filters, splash work, region/SIM logic, and other UltraMod patches are untouched.
+- This is a targeted source-level correction, not yet a verified runtime fix. Build success and final DEX inspection are required; then the user must test the Hide LIVE toggle in the For You feed.
