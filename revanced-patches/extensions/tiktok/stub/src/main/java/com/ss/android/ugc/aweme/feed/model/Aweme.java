@@ -1,6 +1,6 @@
 package com.ss.android.ugc.aweme.feed.model;
 
-//Dummy class
+// Compile-time stub; the real class is supplied by the target TikTok APK.
 public class Aweme {
     public boolean isAd() {
         throw new UnsupportedOperationException("Stub");
@@ -14,6 +14,12 @@ public class Aweme {
         throw new UnsupportedOperationException("Stub");
     }
 
+    // Real TikTok 48.2.3 signature:
+    // ()Lcom/ss/android/ugc/aweme/feed/model/live/RoomFeedCellStruct;
+    public RoomFeedCellStruct getRoomFeedCellStruct() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
     public boolean isWithPromotionalMusic() {
         throw new UnsupportedOperationException("Stub");
     }
@@ -22,15 +28,10 @@ public class Aweme {
         throw new UnsupportedOperationException("Stub");
     }
 
-    // Real field: public int adAwemeSource — non-zero marks an ad slot at fetchFeedList
-    // time (before awemeRawAd is attached). Key signal for For-You brand-takeover ads.
     public int getAdAwemeSource() {
         throw new UnsupportedOperationException("Stub");
     }
 
-    // Real signature: ()Lcom/ss/android/ugc/aweme/feed/model/AwemeRawAd; — return type must match
-    // exactly so the injected invoke-virtual resolves at runtime. Non-null for ad Awemes
-    // (including brand-takeover / soft ads where isAd() returns false).
     public AwemeRawAd getAwemeRawAd() {
         throw new UnsupportedOperationException("Stub");
     }
