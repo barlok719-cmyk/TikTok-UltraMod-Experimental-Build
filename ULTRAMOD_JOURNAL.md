@@ -1254,3 +1254,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The previous `LiveFilter` checked only `AwemeSaaSExtKt.isLive(item)` and `item.isLiveReplay()`. The focused change adds a third LIVE-card signal: non-null `item.getRoomFeedCellStruct()`.
 - Added compile-time stubs for the exact 48.2.3 getter return type. The existing setting gate, filter list order, API hooks, ads/shop/story/image/blacklist filters, splash work, region/SIM logic, and other UltraMod patches are untouched.
 - This is a targeted source-level correction, not yet a verified runtime fix. Build success and final DEX inspection are required; then the user must test the Hide LIVE toggle in the For You feed.
+
+
+## 2026-12-18 — LIVE filter runtime test failed; render-time coverage added
+
+- User tested build #193 (run `50261622502`, commit `ff1f77a015871df43556209d00b0c5795c8b8ff0`) and confirmed that LIVE streams remain visible in the feed.
+- User clarified that they had not previously used this option, so there is no user-confirmed earlier build where Hide LIVE worked. Do not describe this as a regression from a known-good version.
+- Source review identified a concrete coverage gap: `FeedFilterPatch.kt` applies `FeedItemsFilter` to the response-level `FeedItemList` and `FollowFeedList`; meanwhile the existing `BaseListFragmentPanel.onRenderFirstFrame` hook calls `FeedAdSkip.onAwemeRendered` to handle feed items that arrive/enrich after the response-level filtering. That render-time handler previously rechecked local blacklist and ads, but not LIVE.
+- Added render-time LIVE recheck in `FeedAdSkip.onAwemeRendered`, using the existing `LiveFilter` and its `HIDE_LIVE` setting. If a rendered item matches the LIVE filter and a resumed Activity is available, the existing delayed swipe-to-next mechanism advances past it. A per-item guard prevents repeated swipe attempts for duplicate callbacks; if no resumed Activity is available, the item is not marked handled so a later callback can retry.
+- Code commit: `fd9cf4b1829adb6997dff23420cda90e21e1d0c7` on isolated branch `ultramod/48.2-live-filter-fix`. No stable branch changed; no other filter implementation intentionally changed.
+- Build and device verification are pending. Do not claim this fixes LIVE until the workflow succeeds and the user confirms the new APK skips LIVE cards in the feed.
