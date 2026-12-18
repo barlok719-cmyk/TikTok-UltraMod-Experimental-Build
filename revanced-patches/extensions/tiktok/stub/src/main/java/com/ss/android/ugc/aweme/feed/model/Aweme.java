@@ -1,5 +1,7 @@
 package com.ss.android.ugc.aweme.feed.model;
 
+import com.ss.android.ugc.aweme.feed.model.live.RoomFeedCellStruct;
+
 // Compile-time stub; the real class is supplied by the target TikTok APK.
 public class Aweme {
     public boolean isAd() {
