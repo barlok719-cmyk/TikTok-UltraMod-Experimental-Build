@@ -1264,3 +1264,15 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Added render-time LIVE recheck in `FeedAdSkip.onAwemeRendered`, using the existing `LiveFilter` and its `HIDE_LIVE` setting. If a rendered item matches the LIVE filter and a resumed Activity is available, the existing delayed swipe-to-next mechanism advances past it. A per-item guard prevents repeated swipe attempts for duplicate callbacks; if no resumed Activity is available, the item is not marked handled so a later callback can retry.
 - Code commit: `fd9cf4b1829adb6997dff23420cda90e21e1d0c7` on isolated branch `ultramod/48.2-live-filter-fix`. No stable branch changed; no other filter implementation intentionally changed.
 - Build and device verification are pending. Do not claim this fixes LIVE until the workflow succeeds and the user confirms the new APK skips LIVE cards in the feed.
+
+
+### Build #195 verification — 2026-12-18
+
+- Workflow run #195: `50282227966`, commit `fd9cf4b1829adb6997dff23420cda90e21e1d0c7`, completed SUCCESS. Run #194 was cancelled; #195 is the relevant final build.
+- All build job steps completed successfully, including ReVanced patching, APK signing, package/version/certificate verification, and final signed APK validation.
+- Final APK: `Tik-Tok Ultra Mod 1.4.apk`; SHA-256 `4e8ab7ba98842de6231fd7b048f10c667c9e7d01630d57707244087f789a8f5e`.
+- Download artifact: `tiktok-ultramod-apk`, artifact ID `17221891973`.
+- Validation artifact ID `17222551869`; patch report artifact ID `17220164630`.
+- Manual inspection of final signed DEX confirms `FeedAdSkip.onAwemeRendered(Aweme)` contains the LIVE render-time branch, calls `LiveFilter.getEnabled()` and `LiveFilter.getFiltered(Aweme)`, and schedules the existing swipe-to-next callback. Final DEX also contains the three LIVE classification checks: `AwemeSaaSExtKt.isLive`, `isLiveReplay`, and non-null `getRoomFeedCellStruct`.
+- Patch log confirms `Feed filter`, `Feed action visibility`, `Hide feed top panel`, and `SIM spoof` succeeded. The final validation also passes the existing feed-action hooks, favorite-state reapply hook, Share long-press callback, and splash resource payload checks.
+- CI/static validation does not prove runtime behavior. User must test whether the enabled Hide LIVE setting now skips LIVE cards in the For You feed. The render-time path uses a synthetic swipe, so if it still fails, next investigation must establish whether `onRenderFirstFrame` is actually reached for the visible LIVE card and whether the card's Aweme has any of the three checked markers; do not simply add more guesses to the classifier.
