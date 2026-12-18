@@ -26,6 +26,8 @@ import java.util.Map;
 public final class FeedAdSkip {
     private static Aweme lastHandled;
     private static Aweme lastBlacklistHandled;
+    private static Aweme lastLiveHandled;
+    private static final LiveFilter LIVE_FILTER = new LiveFilter();
     private static final LocalBlacklistFilter LOCAL_BLACKLIST = new LocalBlacklistFilter();
 
     /** Injected at BaseListFragmentPanel.onRenderFirstFrame with the current Aweme. */
@@ -52,6 +54,22 @@ public final class FeedAdSkip {
                 // item reaches the player, a later revisit of the same blocked item is checked
                 // again rather than being permanently exempted.
                 lastBlacklistHandled = null;
+            }
+
+            // LIVE cards can also be inserted or enriched after the response-level list filter.
+            // Recheck the item that actually reached the player, just like the local blacklist.
+            if (aweme != lastLiveHandled) {
+                if (LIVE_FILTER.getEnabled() && LIVE_FILTER.getFiltered(aweme)) {
+                    lastLiveHandled = aweme;
+                    lastHandled = aweme;
+                    Activity activity = getResumedActivity();
+                    if (activity != null) {
+                        View decor = activity.getWindow().getDecorView();
+                        Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
+                    }
+                    return;
+                }
+                lastLiveHandled = null;
             }
 
             if (aweme == lastHandled || !Settings.SKIP_ADS_AT_RENDER.get()) return;
