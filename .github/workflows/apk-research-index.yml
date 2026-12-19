@@ -141,7 +141,7 @@ jobs:
             --apk "input/tiktok-${TIKTOK_VERSION}.apk" \
             --out "research-output/TikTok-${TIKTOK_VERSION}" \
             --expected-sha256 "cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d"
-          sqlite3 "research-output/TikTok-${{ inputs.version || '48.2.3' }}/search.sqlite3" \
+          sqlite3 "research-output/TikTok-${TIKTOK_VERSION}/search.sqlite3" \
             "PRAGMA integrity_check;" | tee research-output/sqlite-integrity.txt
           grep -q '^ok$' research-output/sqlite-integrity.txt
           python3 - <<'PY'
@@ -160,7 +160,7 @@ jobs:
         with:
           name: tiktok-48.2.3-full-research-index
           path: |
-            research-output/TikTok-${{ inputs.version }}/
+            research-output/TikTok-${{ inputs.version || '48.2.3' }}/
             research-output/sqlite-integrity.txt
             input/source.sha256
           if-no-files-found: error
