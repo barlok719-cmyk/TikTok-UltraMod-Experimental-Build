@@ -155,6 +155,17 @@ jobs:
           print(json.dumps(d,ensure_ascii=False,indent=2))
           PY
 
+      - name: Upload diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-analysis-diagnostics
+          path: |
+            research-output/TikTok-${{ inputs.version || '48.2.3' }}/logs_jadx.txt
+            research-output/TikTok-${{ inputs.version || '48.2.3' }}/logs_apktool.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload full research index (APK excluded)
         uses: actions/upload-artifact@v4
         with:
