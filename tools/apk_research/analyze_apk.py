@@ -70,6 +70,44 @@ def resource_inventory(decoded, out):
         w=csv.writer(f); w.writerow(["source_file","resource_type","name","value"]); w.writerows(values)
     return len(rows),len(values)
 
+def manifest_inventory(decoded, out):
+    path=decoded/"AndroidManifest.xml"
+    rows=[]
+    permissions=[]
+    package=""
+    app_meta={}
+    if path.exists():
+        root=ET.parse(path).getroot()
+        package=root.attrib.get("package","")
+        ns="{http://schemas.android.com/apk/res/android}"
+        for node in root:
+            if node.tag.endswith("uses-permission") or node.tag.endswith("uses-permission-sdk-23"):
+                permissions.append((node.attrib.get(ns+"name",""),node.attrib.get(ns+"maxSdkVersion","")))
+        app=root.find("application")
+        if app is not None:
+            for key in ("label","icon","roundIcon","theme","allowBackup","debuggable","usesCleartextTraffic","networkSecurityConfig"):
+                if ns+key in app.attrib: app_meta[key]=app.attrib[ns+key]
+            kinds={"activity","activity-alias","service","receiver","provider"}
+            for node in app:
+                tag=node.tag.split("}")[-1]
+                if tag not in kinds: continue
+                name=node.attrib.get(ns+"name","")
+                exported=node.attrib.get(ns+"exported","")
+                enabled=node.attrib.get(ns+"enabled","")
+                permission=node.attrib.get(ns+"permission","")
+                filters=[]
+                for filt in node.findall("intent-filter"):
+                    actions=[x.attrib.get(ns+"name","") for x in filt.findall("action")]
+                    cats=[x.attrib.get(ns+"name","") for x in filt.findall("category")]
+                    filters.append("actions="+",".join(actions)+";categories="+",".join(cats))
+                rows.append((tag,name,exported,enabled,permission," | ".join(filters)))
+    with (out/"manifest_components.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.writer(f); w.writerow(["component_type","name","exported","enabled","permission","intent_filters"]); w.writerows(rows)
+    with (out/"manifest_permissions.csv").open("w",newline="",encoding="utf-8") as f:
+        w=csv.writer(f); w.writerow(["permission","max_sdk"]); w.writerows(permissions)
+    (out/"manifest_summary.json").write_text(json.dumps({"package":package,"application":app_meta,"components":len(rows),"permissions":len(permissions)},ensure_ascii=False,indent=2),encoding="utf-8")
+    return len(rows),len(permissions),package
+
 def build_index(source_roots, db_path, inventory_path):
     db_path.parent.mkdir(parents=True,exist_ok=True)
     if db_path.exists(): db_path.unlink()
@@ -124,6 +162,7 @@ def build(args):
     run(["apktool","d","-f",str(apk),"-o",str(decoded)],out/"logs_apktool.txt")
     run(["jadx","--deobf","--show-bad-code","-d",str(jadx),str(apk)],out/"logs_jadx.txt")
     rc,vc=resource_inventory(decoded,out)
+    components,permissions,package=manifest_inventory(decoded,out)
     roots=[jadx,decoded]
     files=build_index(roots,out/"search.sqlite3",out/"file_inventory.csv")
     manifest=decoded/"AndroidManifest.xml"
@@ -131,7 +170,7 @@ def build(args):
       "apk":apk.name,"sha256":actual,"size_bytes":apk.stat().st_size,
       "expected_sha256_verified":bool(args.expected_sha256),
       "apk_archive_entries":entries,"dex_files":dex,"native_libraries":libs,
-      "decoded_resource_files":rc,"values_xml_entries":vc,"indexed_files":files,
+      "decoded_resource_files":rc,"values_xml_entries":vc,"manifest_components":components,"manifest_permissions":permissions,"package":package,"indexed_files":files,
       "search_database":"search.sqlite3","file_inventory":"file_inventory.csv",
       "resource_inventory":"resource_inventory.csv","values_catalog":"values_catalog.csv",
       "manifest_path":str(manifest) if manifest.exists() else None,
