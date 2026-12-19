@@ -1,0 +1,165 @@
+name: Build TikTok 48.2.3 research index
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact original TikTok version to analyze"
+        required: true
+        default: "48.2.3"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-research-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+        with:
+          ref: research/apk-index-48.2.3
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install analysis tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-pip unzip curl jq sqlite3
+          mkdir -p "$HOME/tools/jadx"
+          JADX_URL="$(python3 - <<'PY'
+          import json, urllib.request
+          req=urllib.request.Request(
+              "https://api.github.com/repos/skylot/jadx/releases/latest",
+              headers={"Accept":"application/vnd.github+json","User-Agent":"UltraMod-APK-Research"}
+          )
+          with urllib.request.urlopen(req, timeout=30) as r:
+              release=json.load(r)
+          assets=release.get("assets", [])
+          candidates=[a["browser_download_url"] for a in assets
+                      if a["name"].lower().endswith(".zip")
+                      and "with-jre" not in a["name"].lower()]
+          if not candidates:
+              raise SystemExit("No JADX release ZIP found")
+          print(candidates[0])
+          PY
+          )"
+          echo "Downloading JADX: $JADX_URL"
+          curl -fL --retry 3 "$JADX_URL" -o /tmp/jadx.zip
+          unzip -q /tmp/jadx.zip -d "$HOME/tools/jadx"
+          JADX_BIN="$(find "$HOME/tools/jadx" -type f -path '*/bin/jadx' | head -n 1)"
+          test -n "$JADX_BIN"
+          echo "$(dirname "$JADX_BIN")" >> "$GITHUB_PATH"
+          curl -fL --retry 3 https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool -o /tmp/apktool
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o /tmp/apktool.jar
+          sudo install -m 755 /tmp/apktool /usr/local/bin/apktool
+          sudo install -m 644 /tmp/apktool.jar /usr/local/bin/apktool.jar
+          jadx --version
+          apktool --version
+          sqlite3 --version
+
+      - name: Download exact original TikTok APK from APKPure
+        env:
+          TIKTOK_VERSION: ${{ inputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, urllib.request
+          package="com.zhiliaoapp.musically"
+          version="${{ inputs.version }}"
+          if not re.fullmatch(r"\d+(?:\.\d+){1,3}", version):
+              raise SystemExit(f"Invalid version string: {version}")
+          api_url=f"https://api.pureapk.com/m/v3/cms/app_version?hl=en-US&package_name={package}"
+          headers={
+              "x-cv":"3172501", "x-sv":"29", "x-abis":"arm64-v8a",
+              "x-gp":"1", "User-Agent":"apkeep/1.0.0"
+          }
+          req=urllib.request.Request(api_url, headers=headers)
+          with urllib.request.urlopen(req, timeout=45) as response:
+              raw=response.read()
+          def direct_urls(value):
+              urls=re.findall(r"https?://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+", value)
+              return [u for u in urls if "/b/APK/" in u and "/b/TORRENT/" not in u]
+          candidates=[]
+          current=""
+          for item in re.findall(rb"[ -~]{4,}", raw):
+              value=item.decode("latin1")
+              match=re.search(r"\b\d+(?:\.\d+){1,3}\b", value)
+              if match and not value.startswith("http"):
+                  current=match.group(0)
+              for url in direct_urls(value):
+                  if current:
+                      candidates.append((current,url))
+          matches=[item for item in candidates if item[0]==version]
+          if not matches:
+              seen=sorted({v for v,_ in candidates})
+              raise SystemExit(f"Exact standalone APK {version} not found. Versions seen: {seen[-20:]}")
+          print(matches[0][1])
+          with open("apk_download_url.txt","w",encoding="utf-8") as f:
+              f.write(matches[0][1])
+          PY
+          URL="$(cat apk_download_url.txt)"
+          mkdir -p input
+          curl -fL --retry 3 \
+            -H "x-cv: 3172501" -H "x-sv: 29" -H "x-abis: arm64-v8a" \
+            -H "x-gp: 1" -H "User-Agent: apkeep/1.0.0" \
+            "$URL" -o "input/tiktok-${TIKTOK_VERSION}.apk"
+          unzip -tq "input/tiktok-${TIKTOK_VERSION}.apk"
+          sha256sum "input/tiktok-${TIKTOK_VERSION}.apk" | tee input/source.sha256
+          EXPECTED="cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d"
+          ACTUAL="$(cut -d' ' -f1 input/source.sha256)"
+          if [ "$TIKTOK_VERSION" = "48.2.3" ] && [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::TikTok 48.2.3 SHA-256 mismatch. Expected $EXPECTED, got $ACTUAL"
+            exit 1
+          fi
+          echo "Source APK download and integrity checks passed."
+
+      - name: Build full JADX, Apktool and SQLite index
+        shell: bash
+        env:
+          JAVA_TOOL_OPTIONS: "-Xmx8g -XX:+UseG1GC"
+        run: |
+          set -euo pipefail
+          mkdir -p research-output
+          df -h .
+          python3 tools/apk_research/analyze_apk.py build \
+            --apk "input/tiktok-${{ inputs.version }}.apk" \
+            --out "research-output/TikTok-${{ inputs.version }}" \
+            --expected-sha256 "cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d"
+          sqlite3 "research-output/TikTok-${{ inputs.version }}/search.sqlite3" \
+            "PRAGMA integrity_check;" | tee research-output/sqlite-integrity.txt
+          grep -q '^ok$' research-output/sqlite-integrity.txt
+          python3 - <<'PY'
+          import json
+          p="research-output/TikTok-${{ inputs.version }}/analysis_summary.json"
+          d=json.load(open(p,encoding="utf-8"))
+          assert d["sha256"]=="cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d", d
+          assert d["dex_files"], "No DEX files inventoried"
+          assert d["decoded_resource_files"] > 0, "No decoded resources found"
+          print(json.dumps(d,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Upload full research index (APK excluded)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-full-research-index
+          path: |
+            research-output/TikTok-${{ inputs.version }}/
+            research-output/sqlite-integrity.txt
+            input/source.sha256
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 30
