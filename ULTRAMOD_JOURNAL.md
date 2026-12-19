@@ -131,3 +131,13 @@ GitHub принимает ручной `workflow_dispatch` только для w
 - Updated failure diagnostics to print all per-DEX JADX logs instead of the obsolete single-file log name.
 - These are research-only workflow/script changes. No UltraMod patch or stable/build branch changed.
 - Validation required: new Actions run must pass install, download and APK SHA check; then inspect all per-DEX results and confirm the SQLite integrity gate before considering the index complete.
+
+
+## 2026-12-19 — Run #14: analysis passed, monolithic artifact upload failed
+
+- Run #14 (50491154287) completed tool installation, exact APK download and SHA-256 verification, per-DEX JADX/Apktool analysis, and SQLite integrity checks successfully.
+- Failure was isolated to the final full research index upload step. The analysis itself was not the failing stage.
+- Replaced the one large artifact with upload-safe parts: four size-balanced JADX archives, one Apktool decoded tree archive, and one search-index/reports archive. Each is uploaded as a separate Actions artifact with compression disabled for already packaged TAR files.
+- The four JADX groups are balanced by actual folder size, rather than assuming each DEX has equal output size.
+- The change is limited to the research branch workflow and this journal. UltraMod build branches and patch sources remain untouched.
+- Next validation: verify all six research artifacts upload, then inspect jadx_dex_results.json, analysis_summary.json, and SQLite integrity before declaring the research index ready.
