@@ -156,14 +156,93 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload full research index (APK excluded)
+      - name: Package research index into upload-safe parts
+        shell: bash
+        env:
+          TIKTOK_VERSION: ${{ inputs.version || '48.2.3' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, tarfile
+          from pathlib import Path
+          root=Path('research-output')/('TikTok-'+os.environ['TIKTOK_VERSION'])
+          parts=root.parent/'upload-parts'
+          parts.mkdir(parents=True,exist_ok=True)
+          jadx=root/'jadx'
+          dirs=[p for p in jadx.iterdir() if p.is_dir()] if jadx.exists() else []
+          def size(path):
+              if path.is_file(): return path.stat().st_size
+              return sum(p.stat().st_size for p in path.rglob('*') if p.is_file())
+          bins=[[] for _ in range(4)]
+          totals=[0]*4
+          for p in sorted(dirs,key=size,reverse=True):
+              i=min(range(4),key=lambda n:totals[n])
+              bins[i].append(p); totals[i]+=size(p)
+          for i,items in enumerate(bins,1):
+              archive=parts/('jadx-part-%02d.tar'%i)
+              with tarfile.open(archive,'w') as tf:
+                  for p in items: tf.add(p,arcname=p.relative_to(root))
+              print('%s: %d DEX folders, %d bytes'%(archive,len(items),archive.stat().st_size))
+          with tarfile.open(parts/'apktool-decoded.tar','w') as tf:
+              if (root/'apktool').exists(): tf.add(root/'apktool',arcname='apktool')
+          with tarfile.open(parts/'index-and-reports.tar','w') as tf:
+              for p in root.iterdir():
+                  if p.name not in {'jadx','apktool'} and p.is_file(): tf.add(p,arcname=p.name)
+              for p in [Path('research-output/sqlite-integrity.txt'),Path('input/source.sha256')]:
+                  if p.exists(): tf.add(p,arcname=p.name)
+          for p in sorted(parts.glob('*.tar')): print('%s: %d bytes'%(p.name,p.stat().st_size))
+          PY
+
+      - name: Upload JADX part 1
         uses: actions/upload-artifact@v4
         with:
-          name: tiktok-48.2.3-full-research-index
-          path: |
-            research-output/TikTok-${{ inputs.version || '48.2.3' }}/
-            research-output/sqlite-integrity.txt
-            input/source.sha256
+          name: tiktok-48.2.3-jadx-part-01
+          path: research-output/upload-parts/jadx-part-01.tar
           if-no-files-found: error
-          compression-level: 1
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload JADX part 2
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-jadx-part-02
+          path: research-output/upload-parts/jadx-part-02.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload JADX part 3
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-jadx-part-03
+          path: research-output/upload-parts/jadx-part-03.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload JADX part 4
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-jadx-part-04
+          path: research-output/upload-parts/jadx-part-04.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload decoded resources and Smali
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-apktool-decoded
+          path: research-output/upload-parts/apktool-decoded.tar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload search database and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-search-index-and-reports
+          path: research-output/upload-parts/index-and-reports.tar
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 30
