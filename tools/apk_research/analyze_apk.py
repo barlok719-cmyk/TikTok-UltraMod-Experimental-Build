@@ -141,10 +141,10 @@ def build(args):
     }
     (out/"analysis_summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
     (out/"README_INDEX.txt").write_text(
-      "APK research index\\n\\n"
-      "Search: python analyze_apk.py search --db search.sqlite3 --query 'LiveAweme OR isLive'\\n"
-      "Inspect JADX output under jadx/ and decoded resources/Smali under apktool/.\\n"
-      "See analysis_summary.json, apk_entries.csv, resource_inventory.csv and values_catalog.csv.\\n",
+      "APK research index\n\n"
+      "Search: python analyze_apk.py search --db search.sqlite3 --query 'LiveAweme OR isLive'\n"
+      "Inspect JADX output under jadx/ and decoded resources/Smali under apktool/.\n"
+      "See analysis_summary.json, apk_entries.csv, resource_inventory.csv and values_catalog.csv.\n",
       encoding="utf-8")
     print(json.dumps(summary,ensure_ascii=False,indent=2))
 
