@@ -100,3 +100,15 @@ GitHub принимает ручной `workflow_dispatch` только для w
 - Updated `tools/apk_research/analyze_apk.py`: JADX's non-zero exit code is now recorded rather than immediately aborting, because JADX can produce useful partial Java output while reporting decompilation errors. The pipeline still fails if no Java/Kotlin source files were produced. The summary records `jadx_exit_code`, `jadx_source_files`, and `jadx_partial_decompilation`.
 - This is not treated as a successful complete decompilation automatically; the final summary and logs must be inspected. Apktool decoding, SQLite integrity, manifest/resource inventory, and SHA-256 checks remain mandatory.
 - Fix commit: `1a2532250de10cb6275764d70842ea0341860f65`.
+
+
+## 2026-12-19 — Full APK research index run #9 completed
+
+- GitHub Actions run: `50433799278` — **SUCCESS**.
+- Job `analyze` completed successfully. All steps passed: tool installation, exact APK download, JADX/Apktool/index generation, diagnostics upload, full index upload.
+- Run duration from GitHub timestamps: 02:48:15–03:49:50 UTC (about 1 hour 2 minutes).
+- Full index artifact: `tiktok-48.2.3-full-research-index`, artifact ID `17290490062`, size 3,384,099,755 bytes; retained until 2027-01-18.
+- Diagnostics artifact: `tiktok-48.2.3-analysis-diagnostics`, artifact ID `17288567132`.
+- The workflow only uploads the full index after the SQLite `PRAGMA integrity_check` returns `ok` and after summary assertions confirm the expected SHA-256, DEX inventory, and decoded resources. The successful final upload step therefore confirms those workflow gates passed.
+- JADX may have reported a non-zero code while producing partial source output; its exact code and source-file count are recorded in `analysis_summary.json` and should be checked before treating Java decompilation as complete.
+- No APK file was uploaded into the artifact; the artifact contains the research index and reports.
