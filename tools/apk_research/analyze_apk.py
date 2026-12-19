@@ -13,12 +13,13 @@ TEXT_EXT = {".java",".kt",".smali",".xml",".json",".txt",".properties",".html","
 SKIP_DIRS = {".git","build",".gradle","node_modules"}
 MAX_TEXT_BYTES = 20 * 1024 * 1024
 
-def run(cmd, log):
+def run(cmd, log, allow_nonzero=False):
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("w", encoding="utf-8") as f:
         p = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, text=True)
-    if p.returncode:
+    if p.returncode and not allow_nonzero:
         raise RuntimeError(f"Command failed ({p.returncode}): {' '.join(map(str,cmd))}; see {log}")
+    return p.returncode
 
 def sha256(path):
     h=hashlib.sha256()
@@ -160,7 +161,10 @@ def build(args):
     raw.mkdir(exist_ok=True)
     entries,dex,libs=zip_inventory(apk,out)
     run(["apktool","d","-f",str(apk),"-o",str(decoded)],out/"logs_apktool.txt")
-    run(["jadx","--deobf","--show-bad-code","-d",str(jadx),str(apk)],out/"logs_jadx.txt")
+    jadx_exit_code=run(["jadx","--deobf","--show-bad-code","-d",str(jadx),str(apk)],out/"logs_jadx.txt",allow_nonzero=True)
+    jadx_sources=sum(1 for p in walk_files(jadx) if p.suffix.lower() in {".java",".kt"})
+    if jadx_sources == 0:
+        raise RuntimeError(f"JADX returned {jadx_exit_code} and produced no Java/Kotlin source files; see {out/'logs_jadx.txt'}")
     rc,vc=resource_inventory(decoded,out)
     components,permissions,package=manifest_inventory(decoded,out)
     roots=[jadx,decoded]
@@ -170,6 +174,8 @@ def build(args):
       "apk":apk.name,"sha256":actual,"size_bytes":apk.stat().st_size,
       "expected_sha256_verified":bool(args.expected_sha256),
       "apk_archive_entries":entries,"dex_files":dex,"native_libraries":libs,
+      "jadx_exit_code":jadx_exit_code,"jadx_source_files":jadx_sources,
+      "jadx_partial_decompilation":jadx_exit_code != 0,
       "decoded_resource_files":rc,"values_xml_entries":vc,"manifest_components":components,"manifest_permissions":permissions,"package":package,"indexed_files":files,
       "search_database":"search.sqlite3","file_inventory":"file_inventory.csv",
       "resource_inventory":"resource_inventory.csv","values_catalog":"values_catalog.csv",
