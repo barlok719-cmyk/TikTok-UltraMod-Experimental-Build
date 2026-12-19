@@ -1,234 +1,139 @@
-# tiktok-rv [RU]
+# Tik-Tok Ultra Mod
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/thelok1s/tiktok-rv/tiktok-patcher.yml?branch=main&label=Build)](https://github.com/thelok1s/tiktok-rv/actions/workflows/tiktok-patcher.yml) [![Latest Release](https://img.shields.io/github/v/release/thelok1s/tiktok-rv)](https://github.com/thelok1s/tiktok-rv/releases/latest) [![Downloads](https://img.shields.io/github/downloads/thelok1s/tiktok-rv/total)](https://github.com/thelok1s/tiktok-rv/releases) [![VirusTotal Scan](https://img.shields.io/badge/VirusTotal-Scan_Result-blue?logo=virustotal)](https://github.com/thelok1s/tiktok-rv/releases/latest)
+**Tik-Tok Ultra Mod** — независимый проект модификации TikTok на базе ReVanced Patcher. Проект развивает собственный набор патчей и адаптаций для новых версий TikTok: не просто собирает готовый набор изменений, а исследует внутренние изменения приложения, переносит рабочие функции между версиями и поддерживает собственную логику совместимости.
 
-Этот репозиторий содержит автоматизированный GitHub Actions пайплайн для загрузки последней версии tiktok, патчинга, подписи и публикации мода каждые две недели.
+> **Важно:** наличие переключателя или патча в меню не гарантирует его работу на каждой версии TikTok. Совместимость проверяется отдельно для конкретной сборки; известные ограничения и незавершённые эксперименты не должны выдаваться за исправленные функции.
 
-## Что не так с другими модами?
+## О проекте
 
-Очень многое. Моддеры пиарят свои каналы и суют кучу рекламы, блокируя приложение баннерами и "обновлениями", делая загрузку новой версии длительным процессом с множеством лишних шагов, где по пути нужно подписаться на 1337 каналов и перейти по 999 скам сслыкам. Добавляют слишком много фич в достаточно хрупкое (из-за встроенных защит и обфускации) приложение, раздувая размер приложения.  
+Проект начинался с изучения TikTok-RV и экосистемы ReVanced. Со временем исходная база была существенно переработана: появились собственные изменения, адаптация под новые структуры и обфускацию TikTok, дополнительные диагностические инструменты и отдельные эксперименты. Поэтому Ultra Mod — не готовая сборка TikTok-RV и не простой ребрендинг его релизов.
 
-С другой стороны у нас есть мод от ReVanced (а точнее - сборная солянка из плагинов), где вы модифиуруете свое, официальное приложение, патчами с открытым кодом. Однако патчи давно не обновлялись, а последняя версия которая их поддерживала (36.1, типо того) безнадежно устарела. Этот репозиторий содержит базовый минимум из обновленных патчей и пайплайн для сборки мода.
+Основные принципы разработки:
 
-<div style="display: flex; flex-wrap: wrap;">
-  <img style="width: 33%;" width="710" height="357" alt="image" src="https://github.com/user-attachments/assets/effaaeac-7b47-48c3-9b45-2c9a5154ee5d" />
-  <img style="width: 33%;" width="799" height="418" alt="image" src="https://github.com/user-attachments/assets/424c0a28-0e70-4417-9b7c-9811dcc8c9e5" />
-  <img style="width: 30%;" width="801" height="459" alt="image" src="https://github.com/user-attachments/assets/80b21929-a4d8-45a8-aceb-3c6fc4af67de" />
-   <p style="width: 100%;">
-    2 популярных мода и плагин. PUP — это не вирус, а просто мусорный софт / bloatware (Potentially Unwanted Program)
-  </p>
-  <img style="width: 50%;" width="682" height="182" alt="image" src="https://github.com/user-attachments/assets/92a0610f-7f07-490a-a234-709da46d3505" />
-  <p style="width: 100%;">
-   Оригинальное приложение. И откуда только в модах взялась эта сигнатура? 
-  </p>
-</div>
+- **Адаптация под версии TikTok.** Поиск актуальных точек внедрения, сигнатур и методов вместо слепой подстановки старых обфусцированных имён.
+- **Собственные патчи и доработки.** Развитие меню Ultra Mod, фильтрации ленты, управления элементами интерфейса и региональных функций.
+- **Проверяемость.** Сборки выполняются через GitHub Actions; изменения анализируются отдельно от проверки поведения приложения на устройстве.
+- **Изоляция экспериментов.** Новые решения проверяются в отдельных ветках, чтобы не ломать известную рабочую основу.
+- **Честные статусы.** Успешная компиляция подтверждает сборку APK, но сама по себе не доказывает, что функция корректно работает внутри TikTok.
 
+## Возможности
 
-## Обзор
+Набор функций зависит от версии TikTok и конкретной сборки Ultra Mod. В проекте разрабатываются и адаптируются следующие направления:
 
-### Применяемые патчи
+- **Ultra Mod Settings** — собственное меню настроек внутри TikTok.
+- **Фильтрация ленты** — управление отображением рекламного и нежелательного контента; отдельные фильтры для разных типов публикаций.
+- **Чёрный список** — инструменты фильтрации авторов и тегов, включая развитие быстрого добавления из интерфейса.
+- **Управление интерфейсом** — настройки отображения отдельных элементов ленты и панели управления.
+- **Региональные настройки** — выбор региона SIM и оператора, база сетевых параметров для поддерживаемых стран.
+- **Дополнительные патчи** — адаптация функций воспроизведения, загрузок и других возможностей, если соответствующие точки внедрения доступны в целевой версии.
 
-Модифицированное TikTok-приложение включает следующие функции:
+Некоторые функции находятся в разработке или требуют повторной адаптации после обновления TikTok. Актуальный статус конкретной возможности следует смотреть в описании соответствующего релиза и тестовой сборки.
 
-* **Меню настроек:** Добавляет пункт «ReVanced settings» в настройки TikTok (вверху экрана «Условия и политики»), где можно переключать функции мода — включая автопролистывание рекламы, параметры загрузок и фильтрацию контента.
-* **Отключение требования входа:** Обходит обязательный экран входа/регистрации, позволяя сразу просматривать контент без аккаунта.
-* **Фильтр ленты:** Удаляет рекламу из видеоленты. Реклама распознаётся по нескольким признакам объекта `Aweme` (`adAwemeSource`, `getAwemeRawAd`, `isAd`, а также собственный классификатор TikTok `isPseudoAd` для брендовых и фото-объявлений). Объявления, которые рекламный движок вставляет в ленту уже *после* её загрузки (рекламные «поды», обходящие фильтр списка), автоматически проматываются в момент появления.
-* **Загрузки:** Принудительно включает скачивание всех видео (вероятно, функция сломана со стороны сервера), удаляет watermark TikTok из скачанных видео и изменяет директорию загрузки по умолчанию на /sdcard/Pictures/TikTok.
-* **Скорость воспроизведения:** Добавляет управление скоростью воспроизведения. Метод `getCurrentAweme` определяется по сигнатуре (fingerprint), а не по жёстко заданному обфусцированному имени, поэтому патч переносится между версиями и ветками (global/asia) без правок.
-* **Отображение seekbar:** Принудительно показывает seekbar видео, позволяя перематывать любые ролики.
-* **Запоминание Clear Display:** Сохраняет выбранный режим «Clear Display» между видео.
-* **Подмена SIM-региона:** Подменяет регион SIM-карты (по умолчанию — Латвия) для обхода региональных ограничений контента. Загрузка контента работает.
+## Совместимость
 
-### Pipeline выполняет следующие шаги:
+Основная задача проекта — поддерживать собственные патчи при изменениях TikTok. Совместимость нельзя переносить автоматически с одной версии приложения на другую: обновление TikTok может менять классы, методы, ресурсы, структуру split APK и точки вызова.
 
-1. Автоматически получает последние split APK-файлы TikTok напрямую из Google Play Store с помощью [gplaydl](https://github.com/rehmatworks/gplaydl). По умолчанию собираются обе ветки: `original` (`com.zhiliaoapp.musically`) и `asia` (`com.ss.android.ugc.trill`).
-2. Компилирует модифицированное дерево исходников revanced-patches, включённое в этот репозиторий.
-3. Объединяет base APK со всеми split APK (config и dynamic feature) через [APKEditor](https://github.com/REAndroid/APKEditor) в Universal APK. Объединение выполняется *до* патчинга: часть версий TikTok хранит код в split-файлах `df_*`, и без этого шага патчи на них не применялись.
-4. Использует [revanced-cli](https://github.com/revanced/revanced-cli) для внедрения патчей в байткод объединённого APK. Если не применился патч меню настроек, сборка останавливается; остальные непримененные патчи перечисляются в описании релиза.
-5. Подписывает итоговые Universal APK с помощью PKCS12 keystore и загружает их в GitHub Releases. При ручном запуске Actions доступен выбор `both`, `original` или `asia`.
+Ветка или сборка может быть привязана к конкретной версии TikTok. Перед установкой проверяйте:
 
-## Установка (Installation)
+1. Версию TikTok, указанную в названии или описании сборки.
+2. Статус GitHub Actions — сборка должна завершиться успешно.
+3. Список применённых и пропущенных патчей в логах или описании релиза.
+4. Известные ограничения конкретной версии.
 
-Так как приложение теперь собирается в единый Universal APK, установка стала максимально простой:
+## Сборка
 
-1. Скачайте файл `tiktok-rv-original.apk` или `tiktok-rv-asia.apk` из [Releases](../../releases).
-2. Запустите скачанный файл и подтвердите установку. (Возможно, потребуется разрешить установку из неизвестных источников в настройках вашего устройства).
+Сборочный процесс автоматизирован через **GitHub Actions**. Workflow поддерживает ручной запуск и параметры сборки, включая вариант приложения, выбор автоматической или фиксированной версии TikTok и параметры акцентного цвета.
 
-Вам больше не нужны SAI (Split APKs Installer) или ADB для установки нашего мода!
+В общих чертах pipeline:
 
-## Вход в аккаунт
+1. Получает исходные APK TikTok выбранной версии.
+2. Подготавливает APK и необходимые split-компоненты.
+3. Собирает используемый в проекте набор ReVanced-патчей.
+4. Применяет патчи к целевому приложению.
+5. Формирует и подписывает результат.
+6. Публикует доступные артефакты сборки.
 
-> [!IMPORTANT]
-> Из-за патча **«Отключение требования входа»** обычные кнопки входа могут не работать или приводить к ошибке. Чтобы войти в существующий аккаунт, используйте поток **восстановления аккаунта**.
+Успешный статус workflow означает, что этапы автоматической сборки завершились. Фактическое поведение функций дополнительно проверяется на устройстве.
 
-Если при входе вы видите ошибку — войдите через кнопку **«Recover Your Account»** («Восстановить аккаунт»):
+- [GitHub Actions](../../actions)
+- [Releases](../../releases)
+- [Исходники патчей](./revanced-patches)
 
-1. Нажмите **«Need help logging in?»** («Нужна помощь со входом?»).
-2. Введите свою **почту**, **имя пользователя** или **номер телефона**.
-3. Введите **код**, который придёт вам на почту или по **SMS**.
-4. Когда приложение покажет сообщение об успешном входе — **перезапустите приложение**.
+## Где найти настройки в приложении
 
-> [!TIP]
-> После перезапуска вы будете авторизованы. Если вход всё ещё не подхватился, повторите шаги ещё раз и убедитесь, что код введён до истечения его срока действия.
+В поддерживаемых сборках пункт Ultra Mod находится в разделе TikTok:
 
-## Меню настроек ReVanced
+**Профиль → ☰ → Настройки и конфиденциальность → Условия и политики → Настройки Ultra**
 
-Пункт настроек мода встроен в интерфейс TikTok, но скрыт глубоко в подменю:
+Название или расположение пункта может отличаться в зависимости от версии TikTok и состояния соответствующего патча.
 
-1. Перейдите во вкладку **«Профиль»** (Profile) в правом нижнем углу.
-2. Нажмите на значок меню **☰** (три полоски) в правом верхнем углу.
-3. Выберите **«Настройки и конфиденциальность»** (Settings and privacy).
-4. Прокрутите список в самый низ до раздела **«Информация»** и нажмите **«Условия и политики»** (Terms and Policies).
-5. На открывшейся странице в самом верху (первым пунктом) нажмите на **«ReVanced settings»**.
+## Происхождение и лицензия
 
-Внутри меню доступны параметры:
-* **Feed filter:** выключение рекламы, пропуск рекламы при показе (`Skip ads at render`), скрытие прямых эфиров, историй и фото-постов.
-* **Downloads:** выбор папки для загрузок и отключение водяных знаков TikTok.
-* **SIM spoof:** подмена региона SIM-карты (по умолчанию — `LV`, Латвия) для обхода ограничений ленты.
-* **About / Extension:** версии мода и ссылка на репозиторий.
+Проект использует экосистему и инструменты ReVanced, а также сохраняет историческую связь с TikTok-RV. Это не означает, что текущие доработки принадлежат upstream-проекту: изменения Ultra Mod развиваются и сопровождаются отдельно.
 
-> [!NOTE]
-> Если пункта «ReVanced settings» нет — проверьте описание релиза: в нём перечислены патчи, которые не удалось применить к данной версии TikTok.
-
-## Частые вопросы
-
-### Антивирус определяет APK как Riskware / Repack
-
-Детекты вида `Android.Riskware.Repack.*` (Bitdefender и др.) — ожидаемы. Это эвристика «приложение было пересобрано и переподписано не оригинальным разработчиком», а мод именно так и устроен: это официальный APK TikTok с изменённым байткодом, подписанный ключом этого репозитория. Такие срабатывания не означают наличия вредоносного кода.
-
-Как проверить сборку самостоятельно:
-* В каждом релизе есть ссылка на отчёт VirusTotal.
-* Все релизы собираются публично в [GitHub Actions](../../actions/workflows/tiktok-patcher.yml) из исходников этого репозитория — можно сверить лог сборки или собрать APK самому (fork + запуск workflow).
-
-### Видео не грузятся без VPN / загрузки сохраняются пустыми файлами
-
-Если первое видео играет, а следующие не загружаются или скачиваются пустыми файлами, — скорее всего, ваш провайдер блокирует или замедляет CDN-серверы TikTok (`*.tiktokcdn.com`). Это происходит на уровне сети, патч APK обойти это не может. Используйте VPN или средства обхода DPI.
-
-## Лицензия
-
-Исходный код патчей в директории revanced-patches распространяется по лицензии GNU General Public License v3.0 (GPLv3), унаследованной от оригинального проекта  ReVanced Patches. Подробнее см. в файле LICENSE.
-
-## Благодарности
-* [gplaydl](https://github.com/rehmatworks/gplaydl)
-* [revanced-cli](https://github.com/revanced/revanced-cli) 
-* [revanced-patcher](https://github.com/ReVanced/revanced-patcher)
-* [revanced-patches](https://gitlab.com/ReVanced/revanced-patches)
-
+При использовании и распространении исходного кода соблюдаются условия применимых лицензий. Для файлов и компонентов, происходящих из ReVanced Patches, действует соответствующая лицензия GPLv3; см. [LICENSE](./LICENSE) и лицензии отдельных компонентов.
 
 ---
 
-# tiktok-rv [EN]
+# Tik-Tok Ultra Mod [EN]
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/thelok1s/tiktok-rv/tiktok-patcher.yml?branch=main&label=Build)](https://github.com/thelok1s/tiktok-rv/actions/workflows/tiktok-patcher.yml) [![Latest Release](https://img.shields.io/github/v/release/thelok1s/tiktok-rv)](https://github.com/thelok1s/tiktok-rv/releases/latest) [![Downloads](https://img.shields.io/github/downloads/thelok1s/tiktok-rv/total)](https://github.com/thelok1s/tiktok-rv/releases) [![VirusTotal Scan](https://img.shields.io/badge/VirusTotal-Scan_Result-blue?logo=virustotal)](https://github.com/thelok1s/tiktok-rv/releases/latest)
+**Tik-Tok Ultra Mod** is an independent TikTok modification project built on the ReVanced Patcher ecosystem. It maintains its own patch development and compatibility work for newer TikTok releases. The project goes beyond applying an existing patch collection: it investigates app changes, adapts injection points across versions, and develops additional functionality.
 
-This repository contains an automated GitHub Actions pipeline for downloading the latest version of TikTok, patching it, signing it, and publishing the mod every two weeks.
+> **Important:** a setting or patch being present does not guarantee that it works on every TikTok version. Compatibility is assessed per build. Experimental or unresolved features are not presented as fixed.
 
-## What's wrong with other mods?
+## About
 
-A lot. Modders often promote their channels and inject a ton of ads, blocking the app with banners and "updates". They make downloading the new version a lengthy process with many unnecessary steps where you have to subscribe to multiple channels and click through scam links. They also add too many features to a fragile app (due to built-in protections and obfuscation), bloating the app size.
+The project began by studying TikTok-RV and the ReVanced ecosystem. Since then, the code and workflow have evolved through independent modifications, compatibility work for newer TikTok internals and obfuscation changes, diagnostics, and isolated experiments. Ultra Mod is therefore not a repackaged TikTok-RV release.
 
-On the other hand, we have the ReVanced mod (or rather, a mix of plugins), where you modify your own official app with open-source patches. However, these patches haven't been updated in a long time, and the last version that supported them (around 36.1) is hopelessly outdated. This repository contains a basic minimum of updated patches and a pipeline to build the mod.
+Development principles:
 
-<div style="display: flex; flex-wrap: wrap;">
-  <img style="width: 33%;" width="710" height="357" alt="image" src="https://github.com/user-attachments/assets/effaaeac-7b47-48c3-9b45-2c9a5154ee5d" />
-  <img style="width: 33%;" width="799" height="418" alt="image" src="https://github.com/user-attachments/assets/424c0a28-0e70-4417-9b7c-9811dcc8c9e5" />
-  <img style="width: 30%;" width="801" height="459" alt="image" src="https://github.com/user-attachments/assets/80b21929-a4d8-45a8-aceb-3c6fc4af67de" />
-   <p style="width: 100%;">
-    2 popular mods and plugin. PUP (Potentially Unwanted Program) — not necessarily a virus, just a bloatware
-  </p>
-  <img style="width: 50%;" width="682" height="182" alt="image" src="https://github.com/user-attachments/assets/92a0610f-7f07-490a-a234-709da46d3505" />
-  <p style="width: 100%;">
-   And original app. Where did these signatures came from?
-  </p>
-</div>
+- **Version adaptation:** locating current fingerprints, methods, and injection points instead of relying blindly on old obfuscated names.
+- **Independent modifications:** developing the Ultra Mod settings menu, feed filtering, interface controls, and regional features.
+- **Verifiability:** builds run through GitHub Actions; successful compilation is kept distinct from on-device functional testing.
+- **Isolated experiments:** new approaches are tested on separate branches to protect known working baselines.
+- **Accurate status reporting:** a successful APK build does not by itself prove runtime functionality.
 
-## Overview
+## Features
 
-### Applied Patches
+The available feature set depends on the TikTok version and the specific Ultra Mod build. Development areas include:
 
-The modified TikTok application provides the following features:
+- **Ultra Mod Settings** — an integrated settings menu.
+- **Feed filtering** — controls for ads and unwanted content, with filters for different post types.
+- **Blacklist** — author and tag filtering, including work on quick-add actions from the app interface.
+- **Interface controls** — options for showing or hiding selected feed and playback elements.
+- **Regional settings** — SIM region and operator selection, backed by network data for supported countries.
+- **Additional patches** — playback, download, and other features where compatible injection points are available.
 
-* **Settings menu:** Adds a "ReVanced settings" entry into TikTok's settings (at the very top of the "Terms and Policies" page), where mod features can be toggled — including ad auto-swiping, download settings, and content filters.
-* **Disable login requirement:** Bypasses the mandatory login/sign-up screen, allowing you to view content immediately without an account.
-* **Feed filter:** Removes advertisements from the video feed. Ads are detected via several `Aweme` signals (`adAwemeSource`, `getAwemeRawAd`, `isAd`, and TikTok's own `isPseudoAd` classifier for brand-takeover and photo ads). Ads that the ad engine injects into the feed *after* it loads (ad-pods that bypass the list filter) are automatically skipped the moment they appear.
-* **Downloads:** Force-enables downloading for all videos, removes the TikTok watermark from downloaded videos, and changes the default download directory to `/sdcard/Pictures/TikTok`.
-* **Playback speed:** Adds playback speed controls. The `getCurrentAweme` method is resolved by fingerprint rather than a hardcoded obfuscated name, so the patch carries across versions and branches (global/asia) without edits.
-* **Show seekbar:** Forces the video seekbar to be visible, allowing you to scrub through any video.
-* **Remember Clear Display:** Saves your chosen "Clear Display" mode across videos.
-* **SIM spoof:** Spoofs the SIM card region (defaults to Latvia) to bypass regional content restrictions. Content loading works.
+Some features may still be under development or require adaptation after a TikTok update. Check the notes for the exact release or test build for current status.
 
-### The Pipeline executes the following steps:
+## Compatibility
 
-1. Automatically fetches the latest split APKs for TikTok directly from the Google Play Store using [gplaydl](https://github.com/rehmatworks/gplaydl). By default, both branches are built: `original` (`com.zhiliaoapp.musically`) and `asia` (`com.ss.android.ugc.trill`).
-2. Compiles the modified `revanced-patches` source tree included in this repository.
-3. Merges the base APK with all split APKs (config and dynamic feature) through [APKEditor](https://github.com/REAndroid/APKEditor) into a Universal APK. Merging happens *before* patching: some TikTok versions keep code in `df_*` split files, and patches used to silently miss it.
-4. Uses [revanced-cli](https://github.com/revanced/revanced-cli) to inject patches into the bytecode of the merged APK. The build stops if the settings-menu patch fails; any other patch that could not be applied is listed in the release notes.
-5. Signs the final Universal APKs using a PKCS12 keystore and uploads them to GitHub Releases. When running the Action manually, you can choose `both`, `original`, or `asia`.
+The project's main goal is to keep its own patches compatible as TikTok changes. Compatibility does not automatically carry over between app versions: updates can change classes, methods, resources, split APK structure, and runtime call sites.
 
-## Installation
+Before installing a build, check its target TikTok version, GitHub Actions status, applied/skipped patch report, and known limitations.
 
-Because the app is now built as a single Universal APK, the installation is very simple:
+## Build pipeline
 
-1. Download `tiktok-rv-original.apk` or `tiktok-rv-asia.apk` from [Releases](../../releases).
-2. Open the downloaded file and confirm the installation. (You may need to allow installation from unknown sources in your device settings).
+The build process is automated with **GitHub Actions**. Manual workflow runs support build variant selection, automatic or pinned TikTok versions, and accent-color options.
 
-You no longer need SAI (Split APKs Installer) or ADB to install this mod!
+At a high level, the pipeline downloads the selected TikTok APKs, prepares split components, builds the project's ReVanced patch set, applies patches, signs the result, and publishes available artifacts.
 
-## Logging in
+A successful workflow confirms that the automated build completed; runtime behavior still requires device testing.
 
-> [!IMPORTANT]
-> Because of the **Disable login requirement** patch, the normal login buttons may not work or may throw an error. To sign in to an existing account, use the **account recovery** flow instead.
+- [GitHub Actions](../../actions)
+- [Releases](../../releases)
+- [Patch sources](./revanced-patches)
 
-If you hit an error while logging in, sign in through the **"Recover Your Account"** button:
+## In-app settings
 
-1. Tap **"Need help logging in?"**.
-2. Enter your **email**, **username**, or **phone number**.
-3. Enter the **code** sent to your email or via **SMS**.
-4. Once the app shows a **success message**, **restart the app**.
+In supported builds, open:
 
-> [!TIP]
-> After restarting, you'll be signed in. If the session still isn't picked up, repeat the steps and make sure you enter the code before it expires.
+**Profile → ☰ → Settings and privacy → Terms and Policies → Ultra Settings**
 
-## ReVanced Settings Menu
+The label or location may vary with the TikTok version and the status of the relevant patch.
 
-The mod's settings menu is integrated directly into TikTok, but is tucked away inside the sub-menus:
+## Origins and license
 
-1. Tap the **Profile** tab in the bottom right corner.
-2. Tap the hamburger menu button **☰** in the top right corner.
-3. Select **Settings and privacy**.
-4. Scroll all the way down to the **About** section and tap **Terms and Policies** (or **Terms & policies**).
-5. At the very top of that page, tap the first item: **"ReVanced settings"**.
+The project uses the ReVanced ecosystem and tools and retains a historical connection to TikTok-RV. This does not mean that current Ultra Mod changes belong to the upstream project: Ultra Mod modifications are developed and maintained separately.
 
-Inside the menu you can configure:
-* **Feed filter:** Ad removal toggles, render-time ad auto-skip (`Skip ads at render`), hiding live streams, stories, and photo posts.
-* **Downloads:** Custom download directory and watermark removal.
-* **SIM spoof:** SIM country code spoofing (default is `LV` - Latvia).
-* **About / Extension:** Version information and repository links.
-
-> [!NOTE]
-> If "ReVanced settings" is missing, check the release notes: they list any patches that could not be applied to that TikTok version.
-
-## FAQ
-
-### My antivirus flags the APK as Riskware / Repack
-
-Detections such as `Android.Riskware.Repack.*` (Bitdefender and others) are expected. The heuristic means "this app was rebuilt and re-signed by someone other than the original developer". That is exactly what this mod is: the official TikTok APK with modified bytecode, signed with this repository's key. The detection does not indicate malicious code.
-
-To verify a build yourself:
-* Every release links to its VirusTotal report.
-* All releases are built publicly in [GitHub Actions](../../actions/workflows/tiktok-patcher.yml) from the sources in this repository. You can check the build log or build the APK yourself (fork + run the workflow).
-
-### Videos don't load without a VPN / downloads are saved as empty files
-
-If the first video plays but the next ones don't load, or downloads come out as empty files, your ISP is most likely blocking or throttling TikTok's CDN servers (`*.tiktokcdn.com`). This happens at the network level and an APK patch cannot work around it. Use a VPN or a DPI-bypass tool.
-
-## License
-
-The patch source code in the `revanced-patches` directory is licensed under the GNU General Public License v3.0 (GPLv3), inherited from the original ReVanced Patches project. See the `LICENSE` file for more details.
-
-## Credits
-* [apkeep](https://github.com/efforg/apkeep)
-* [gplaydl](https://github.com/rehmatworks/gplaydl)
-* [revanced-cli](https://github.com/revanced/revanced-cli) 
-* [revanced-patcher](https://github.com/ReVanced/revanced-patcher)
-* [revanced-patches](https://gitlab.com/ReVanced/revanced-patches)
+Applicable licenses are respected. Files and components derived from ReVanced Patches are covered by the relevant GPLv3 terms; see [LICENSE](./LICENSE) and the licenses of individual components.
