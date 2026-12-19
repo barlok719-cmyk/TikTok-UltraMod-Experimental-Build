@@ -1245,3 +1245,24 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Commit 4df725fbb5161a02b18eb7d00de044c8334d96eb contains the workflow target correction and triggers run 49991703471 (build #186). The run is in progress: helper syntax validation and TikTok APK download passed; ReVanced patch build is still running. Inspect later steps/logs and artifacts before treating the code as build-verified.
 - No stable branch was changed. No other feed filters or UltraMod patch implementations were intentionally modified.
 - Device verification is still required. CI success and static resource validation do not prove the startup icon is visible on the user's device or that LIVE cards disappear at runtime.
+
+## 2026-12-20 — Corrected LIVE diagnosis and launch-logo resource trace
+
+### LIVE: exact source-level difference
+- Rechecked the source branch used by run #49994337897 (ultramod/48.2-splash-fix, commit 60f8b87c177e8c7dfb7fa71a89d5cef1331d98f5). Its LiveFilter.java checks only AwemeSaaSExtKt.isLive(item) and item.isLiveReplay(); the final APK DEX matches that source. This is not a stale compiler output.
+- The separate branch ultramod/48.2-live-filter-fix already contains an additional 48.2.3 check for item.getRoomFeedCellStruct() != null, with a compile-time RoomFeedCellStruct stub. The 48.2.3 source Aweme model exposes the cell_room field and getter.
+- Created isolated branch ultramod/48.2-live-filter-test from the #499943 commit. Ported the null-safe room-cell check into LiveFilter.java.
+- Added --validate-live-filter to tools/tiktok_accent/dex_diagnostics.py; the final signed APK validation now requires all three checks in the compiled LiveFilter.getFiltered(Aweme) method and confirms FeedItemsFilter registers LiveFilter.
+- Added the test branch to the workflow push triggers. The isolated validation build is run #196: 50555683234. It must pass the new final DEX validation before the APK is considered a candidate. Runtime device testing is still required.
+- No production/stable branch was modified.
+
+### Startup logo: corrected resource classification
+- Run #49994337897 artifacts confirm the launcher alias com.ss.android.ugc.aweme.splash.SplashActivity has no explicit android:theme or android:icon; it targets MainActivity and inherits the application theme @style/yl. The application declares both android:icon and android:roundIcon as @mipmap/c.
+- @style/yl sets android:windowBackground to @color/au; its inspected parent chain is yl -> yk -> a08 -> a0d. The decoded styles do not contain windowSplashScreenAnimatedIcon, windowSplashScreenBackground, or postSplashScreenTheme.
+- drawable/dcy.xml references @drawable/splash_activity_banner and @drawable/splash. DEX references show dcy is used by commercial splash-ad code (NormalSplashAdActivity / SplashAdServiceImpl), not by the launcher alias. Thus replacing splash and making splash_activity_banner transparent only changes the commercial splash-ad artwork; it is not proof of the app startup logo.
+- The current helper also patches the adaptive launcher icon foreground and raster fallbacks via @mipmap/c. Static validation proves those resource bytes were changed, but the user still reported the original launch logo. The actual visible startup path is therefore not yet resolved; do not claim the logo is fixed.
+- Next investigation: inspect Android system splash behavior for this manifest/theme and verify whether the packaged @mipmap/c is the image shown on a clean install, versus any app-rendered startup artwork. If an explicit activity theme is required, add and validate it as a separate experiment; do not alter the working baseline or claim success from resource hashes alone.
+
+### Current status
+- LIVE: concrete room-cell classification gap identified and ported to an isolated branch; run #196 pending.
+- Startup logo: current splash-resource validation was testing commercial splash-ad assets plus the launcher icon, not proving the runtime launch image. Root cause remains open.
