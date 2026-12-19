@@ -1,6 +1,9 @@
 name: Build TikTok 48.2.3 research index
 
 on:
+  push:
+    branches:
+      - research/apk-index-48.2.3
   workflow_dispatch:
     inputs:
       version:
