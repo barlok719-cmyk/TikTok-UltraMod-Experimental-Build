@@ -207,7 +207,7 @@ def main() -> int:
 
                 for smali_file in candidates_dir.rglob("*.smali"):
                     source = smali_file.read_text(encoding="utf-8", errors="replace")
-                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
                     descriptor = descriptor_match.group(1) if descriptor_match else ""
                     if descriptor == live_filter_descriptor:
                         live_filter_source = source
@@ -217,7 +217,7 @@ def main() -> int:
                 if live_filter_source is None:
                     raise RuntimeError("LiveFilter class is missing from final APK DEX")
                 filtered_method = re.search(
-                    r"(?ms)^\\.method [^\\n]*\\bgetFiltered\\(Lcom/ss/android/ugc/aweme/feed/model/Aweme;\\)Z\\s*\\n(.*?)^\\.end method\\s*$",
+                    r"(?ms)^\.method [^\n]*\bgetFiltered\(Lcom/ss/android/ugc/aweme/feed/model/Aweme;\)Z\s*\n(.*?)^\.end method\s*$",
                     live_filter_source,
                 )
                 if filtered_method is None:
