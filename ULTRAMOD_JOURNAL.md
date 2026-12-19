@@ -121,3 +121,13 @@ GitHub принимает ручной `workflow_dispatch` только для w
 - Added per-DEX logs and jadx_dex_results.json with exit code and source-file count for every DEX. The overall summary reports total Java/Kotlin files, failed DEX count, and partial status.
 - Only the isolated research branch is changed. No UltraMod patch source, build workflow, stable branch, or APK was changed.
 - New run must complete and per-DEX results must be inspected; do not call decompilation complete unless all DEX entries have successful results.
+
+
+## 2026-12-19 — Repair failed retry attempts #12 and #13
+
+- Reviewed complete GitHub Actions job logs for runs #12 (50486446186) and #13 (50486522236).
+- #12 failed after the DEX-by-DEX JADX stage because the summary still referenced removed variable `jadx_exit_code`. Removed the stale field and now reports `jadx_failed_dex_count` plus the per-DEX result list.
+- #13 failed before analysis: the installer queried GitHub's unauthenticated releases API and received HTTP 403 rate-limit exceeded. Replaced API discovery with a pinned official JADX release ZIP URL (v1.5.7), avoiding the API call.
+- Updated failure diagnostics to print all per-DEX JADX logs instead of the obsolete single-file log name.
+- These are research-only workflow/script changes. No UltraMod patch or stable/build branch changed.
+- Validation required: new Actions run must pass install, download and APK SHA check; then inspect all per-DEX results and confirm the SQLite integrity gate before considering the index complete.

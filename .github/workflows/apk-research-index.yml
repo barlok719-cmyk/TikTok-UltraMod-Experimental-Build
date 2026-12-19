@@ -42,23 +42,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y python3 python3-pip unzip curl jq sqlite3
           mkdir -p "$HOME/tools/jadx"
-          JADX_URL="$(python3 - <<'PY'
-          import json, urllib.request
-          req=urllib.request.Request(
-              "https://api.github.com/repos/skylot/jadx/releases/latest",
-              headers={"Accept":"application/vnd.github+json","User-Agent":"UltraMod-APK-Research"}
-          )
-          with urllib.request.urlopen(req, timeout=30) as r:
-              release=json.load(r)
-          assets=release.get("assets", [])
-          candidates=[a["browser_download_url"] for a in assets
-                      if a["name"].lower().endswith(".zip")
-                      and "with-jre" not in a["name"].lower()]
-          if not candidates:
-              raise SystemExit("No JADX release ZIP found")
-          print(candidates[0])
-          PY
-          )"
+          # Pin an official release URL; avoid GitHub API rate limits on hosted runners.
+          JADX_VERSION="1.5.7"
+          JADX_URL="https://github.com/skylot/jadx/releases/download/v${JADX_VERSION}/jadx-${JADX_VERSION}.zip"
           echo "Downloading JADX: $JADX_URL"
           curl -fL --retry 3 "$JADX_URL" -o /tmp/jadx.zip
           unzip -q /tmp/jadx.zip -d "$HOME/tools/jadx"
