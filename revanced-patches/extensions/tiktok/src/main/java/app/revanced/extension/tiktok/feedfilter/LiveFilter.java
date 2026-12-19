@@ -12,6 +12,12 @@ public class LiveFilter implements IFilter {
 
     @Override
     public boolean getFiltered(Aweme item) {
-        return AwemeSaaSExtKt.isLive(item) || item.isLiveReplay();
+        if (item == null) return false;
+
+        // TikTok 48.2.3 can mark a LIVE recommendation card with a dedicated
+        // room-cell payload even when the generic LIVE classifier returns false.
+        return AwemeSaaSExtKt.isLive(item)
+                || item.isLiveReplay()
+                || item.getRoomFeedCellStruct() != null;
     }
 }
