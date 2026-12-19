@@ -5,7 +5,7 @@ Requires: Python 3.10+, JADX, apktool. Optional: aapt2.
 No APK or decompiled output is committed to Git.
 """
 from __future__ import annotations
-import argparse, csv, hashlib, json, os, re, shutil, sqlite3, subprocess, sys, time, zipfile
+import argparse, csv, hashlib, json, os, re, shutil, sqlite3, subprocess, sys, time, zipfile, tempfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -144,6 +144,33 @@ def build_index(source_roots, db_path, inventory_path):
     con.close()
     return count
 
+def run_jadx_per_dex(apk, jadx_dir, out):
+    """Decompile each DEX independently to cap peak heap use on hosted runners."""
+    results=[]
+    jadx_dir.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(apk) as z, tempfile.TemporaryDirectory(prefix="ultramod-dex-") as tmp:
+        dex_names=[n for n in z.namelist() if re.fullmatch(r"classes(\d*)\.dex",Path(n).name)]
+        dex_names.sort(key=lambda n: 1 if Path(n).name=="classes.dex" else int(re.search(r"(\d+)",Path(n).name).group(1)))
+        for index,name in enumerate(dex_names,1):
+            dex_path=Path(tmp)/Path(name).name
+            with z.open(name) as src, dex_path.open("wb") as dst:
+                shutil.copyfileobj(src,dst)
+            dex_out=jadx_dir/Path(name).stem
+            log=out/f"logs_jadx_{Path(name).stem}.txt"
+            env=os.environ.copy()
+            env["JAVA_TOOL_OPTIONS"]="-Xmx5g -XX:+UseG1GC"
+            cmd=["jadx","--deobf","--show-bad-code","--no-res","--threads-count","2","-d",str(dex_out),str(dex_path)]
+            with log.open("w",encoding="utf-8") as f:
+                proc=subprocess.run(cmd,stdout=f,stderr=subprocess.STDOUT,text=True,env=env)
+            source_count=sum(1 for p in walk_files(dex_out) if p.suffix.lower() in {".java",".kt"}) if dex_out.exists() else 0
+            results.append({"dex":Path(name).name,"exit_code":proc.returncode,"source_files":source_count,"log":log.name})
+            print(f"JADX {index}/{len(dex_names)}: {name} exit={proc.returncode}, sources={source_count}",flush=True)
+    (out/"jadx_dex_results.json").write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding="utf-8")
+    total_sources=sum(x["source_files"] for x in results)
+    failed=[x for x in results if x["exit_code"]!=0 or x["source_files"]==0]
+    return total_sources,failed,results
+
+
 def build(args):
     apk=Path(args.apk).resolve()
     if not apk.is_file(): raise SystemExit(f"APK not found: {apk}")
@@ -161,10 +188,9 @@ def build(args):
     raw.mkdir(exist_ok=True)
     entries,dex,libs=zip_inventory(apk,out)
     run(["apktool","d","-f",str(apk),"-o",str(decoded)],out/"logs_apktool.txt")
-    jadx_exit_code=run(["jadx","--deobf","--show-bad-code","-d",str(jadx),str(apk)],out/"logs_jadx.txt",allow_nonzero=True)
-    jadx_sources=sum(1 for p in walk_files(jadx) if p.suffix.lower() in {".java",".kt"})
+    jadx_sources,jadx_failed_dex,jadx_results=run_jadx_per_dex(apk,jadx,out)
     if jadx_sources == 0:
-        raise RuntimeError(f"JADX returned {jadx_exit_code} and produced no Java/Kotlin source files; see {out/'logs_jadx.txt'}")
+        raise RuntimeError("JADX produced no Java/Kotlin source files across all DEX files; inspect per-DEX logs")
     rc,vc=resource_inventory(decoded,out)
     components,permissions,package=manifest_inventory(decoded,out)
     roots=[jadx,decoded]

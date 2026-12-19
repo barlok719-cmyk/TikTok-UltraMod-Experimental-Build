@@ -112,3 +112,12 @@ GitHub принимает ручной `workflow_dispatch` только для w
 - The workflow only uploads the full index after the SQLite `PRAGMA integrity_check` returns `ok` and after summary assertions confirm the expected SHA-256, DEX inventory, and decoded resources. The successful final upload step therefore confirms those workflow gates passed.
 - JADX may have reported a non-zero code while producing partial source output; its exact code and source-file count are recorded in `analysis_summary.json` and should be checked before treating Java decompilation as complete.
 - No APK file was uploaded into the artifact; the artifact contains the research index and reports.
+
+
+## 2026-12-19 — JADX memory fix: per-DEX decompilation
+
+- Inspected diagnostic artifact from run #9 (17288567132). Confirmed exact failure: java.lang.OutOfMemoryError: Java heap space at 82,206 / 285,680 processed items (about 28%). Apktool completed its decode and baksmaling pass across the DEX set.
+- Reworked JADX stage to extract and decompile each DEX independently instead of loading the entire 60-DEX APK into one JADX process. Each invocation uses two worker threads, disables JADX resource processing (resources are already handled by Apktool), and caps Java heap at 5 GiB.
+- Added per-DEX logs and jadx_dex_results.json with exit code and source-file count for every DEX. The overall summary reports total Java/Kotlin files, failed DEX count, and partial status.
+- Only the isolated research branch is changed. No UltraMod patch source, build workflow, stable branch, or APK was changed.
+- New run must complete and per-DEX results must be inspected; do not call decompilation complete unless all DEX entries have successful results.
