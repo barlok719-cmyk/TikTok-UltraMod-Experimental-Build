@@ -92,3 +92,11 @@ GitHub принимает ручной `workflow_dispatch` только для w
 - В workflow добавлены диагностический artifact с логами JADX/Apktool (если файлы созданы) и вывод последних 250 строк логов непосредственно в job log при ошибке.
 - Исправления внесены только в workflow исследовательской ветки и его launcher на main. Код патчей и стабильные ветки не менялись.
 - Следующий шаг: получить полный JADX log на повторном запуске, определить причину exit code 3 и только затем решать, продолжать ли с частичной декомпиляцией или менять параметры JADX. Не маскировать exit code 3 без проверки полноты результата.
+
+
+## 2026-12-19 — JADX partial-decompilation handling
+
+- Run #7 (`50423085776`) was cancelled before job creation: GitHub reports `conclusion=cancelled` and the jobs endpoint returns `total_count=0`. No APK analysis step ran in that attempt.
+- Updated `tools/apk_research/analyze_apk.py`: JADX's non-zero exit code is now recorded rather than immediately aborting, because JADX can produce useful partial Java output while reporting decompilation errors. The pipeline still fails if no Java/Kotlin source files were produced. The summary records `jadx_exit_code`, `jadx_source_files`, and `jadx_partial_decompilation`.
+- This is not treated as a successful complete decompilation automatically; the final summary and logs must be inspected. Apktool decoding, SQLite integrity, manifest/resource inventory, and SHA-256 checks remain mandatory.
+- Fix commit: `1a2532250de10cb6275764d70842ea0341860f65`.
