@@ -67,6 +67,11 @@ def main() -> int:
         action="store_true",
         help="Fail unless all six feed component hooks and their UltraMod root-visibility handlers are present in final DEX.",
     )
+    parser.add_argument(
+        "--validate-live-filter",
+        action="store_true",
+        help="Fail unless the final APK LiveFilter checks the generic LIVE classifier, replay flag, and 48.2.3 room-cell payload.",
+    )
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -131,6 +136,10 @@ def main() -> int:
                         or "long_press_more_button" in lower
                         or "video_share_button_long_click" in lower
                         or (args.validate_core_extensions and descriptor.startswith("Lapp/revanced/extension/tiktok/"))
+                        or (args.validate_live_filter and descriptor in {
+                            "Lapp/revanced/extension/tiktok/feedfilter/LiveFilter;",
+                            "Lapp/revanced/extension/tiktok/feedfilter/FeedItemsFilter;",
+                        })
                         or (args.validate_feed_action_hooks and (
                             descriptor in FEED_COMPONENT_HOOKS
                             or descriptor == FEED_VISIBILITY_CLASS
@@ -188,6 +197,51 @@ def main() -> int:
                     "CORE EXTENSION VALIDATION: PASS",
                     f"Present core extension classes: {len(found_classes)}/{len(required_classes)}",
                     "UltraMod About preference version: 1.4",
+                ])
+
+            if args.validate_live_filter:
+                live_filter_descriptor = "Lapp/revanced/extension/tiktok/feedfilter/LiveFilter;"
+                feed_items_descriptor = "Lapp/revanced/extension/tiktok/feedfilter/FeedItemsFilter;"
+                live_filter_source = None
+                feed_items_source = None
+
+                for smali_file in candidates_dir.rglob("*.smali"):
+                    source = smali_file.read_text(encoding="utf-8", errors="replace")
+                    descriptor_match = re.search(r"^\\.class\\s+[^\\n]*?\\s(L[^;]+;)", source, re.MULTILINE)
+                    descriptor = descriptor_match.group(1) if descriptor_match else ""
+                    if descriptor == live_filter_descriptor:
+                        live_filter_source = source
+                    elif descriptor == feed_items_descriptor:
+                        feed_items_source = source
+
+                if live_filter_source is None:
+                    raise RuntimeError("LiveFilter class is missing from final APK DEX")
+                filtered_method = re.search(
+                    r"(?ms)^\\.method [^\\n]*\\bgetFiltered\\(Lcom/ss/android/ugc/aweme/feed/model/Aweme;\\)Z\\s*\\n(.*?)^\\.end method\\s*$",
+                    live_filter_source,
+                )
+                if filtered_method is None:
+                    raise RuntimeError("LiveFilter.getFiltered(Aweme)Z is missing from final APK DEX")
+                body = filtered_method.group(1)
+                required_checks = {
+                    "generic LIVE classifier": "AwemeSaaSExtKt;->isLive(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z",
+                    "LIVE replay flag": "->isLiveReplay()Z",
+                    "48.2.3 room-cell payload": "->getRoomFeedCellStruct()Lcom/ss/android/ugc/aweme/feed/model/live/RoomFeedCellStruct;",
+                }
+                missing_checks = [label for label, marker in required_checks.items() if marker not in body]
+                if missing_checks:
+                    raise RuntimeError(
+                        "Final APK LiveFilter.getFiltered is missing required checks: "
+                        + ", ".join(missing_checks)
+                    )
+                if feed_items_source is None or "LiveFilter;" not in feed_items_source:
+                    raise RuntimeError("FeedItemsFilter does not register LiveFilter in its active filter list")
+
+                report.extend([
+                    "",
+                    "LIVE FEED FILTER VALIDATION: PASS",
+                    "LiveFilter.getFiltered(Aweme) checks generic LIVE classifier, replay flag, and RoomFeedCellStruct payload.",
+                    "FeedItemsFilter includes LiveFilter in its active filter list.",
                 ])
 
             if args.validate_feed_action_hooks:
