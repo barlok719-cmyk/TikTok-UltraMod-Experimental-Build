@@ -55,6 +55,9 @@ FTS5 поддерживает AND/OR/NOT и кавычки. Имена обфу�
 - native_libraries.txt — список .so.
 - resource_inventory.csv — все декодированные ресурсы.
 - values_catalog.csv — именованные значения Android resources.
+- manifest_summary.json — package, application attributes, число компонентов и разрешений.
+- manifest_components.csv — Activity, Activity-alias, Service, Receiver, Provider и intent filters.
+- manifest_permissions.csv — запрошенные разрешения.
 - file_inventory.csv — индекс файлов и SHA-256.
 - search.sqlite3 — полнотекстовая база.
 - jadx/ — декомпилированные классы.
