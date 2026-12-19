@@ -19,6 +19,7 @@
   - декомпиляция через JADX;
   - декодирование через Apktool (Smali, Manifest, resources);
   - каталоги ресурсов и values XML;
+  - карта AndroidManifest: компоненты, intent filters, permissions и атрибуты application;
   - SQLite FTS5 полнотекстовый индекс исходников, Smali, XML и других текстовых файлов;
   - CSV/JSON-отчёты и логи;
   - отдельный режим поиска по готовой базе.
