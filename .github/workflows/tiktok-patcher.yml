@@ -24,6 +24,7 @@ on:
       - "revanced-patches/**"
       - "tools/tiktok_accent/**"
       - tools/apply_splash_activity_theme.py
+      - tools/patch_splash_bg_normal.py
   schedule:
     - cron: "0 0 */14 * *" # Run every 14 days
   workflow_dispatch: # Allow manual trigger
@@ -94,7 +95,7 @@ jobs:
           python-version: "3.12"
 
       - name: Compile DEX diagnostics and splash helpers
-        run: python3 -m py_compile tools/tiktok_accent/dex_diagnostics.py tools/apply_splash_activity_theme.py
+        run: python3 -m py_compile tools/tiktok_accent/dex_diagnostics.py tools/apply_splash_activity_theme.py tools/patch_splash_bg_normal.py
 
       - name: Install Pillow for APK resource normalization
         run: python3 -m pip install --disable-pip-version-check Pillow==11.3.0
@@ -784,8 +785,8 @@ jobs:
             fi
             echo "All explicitly selected UltraMod patches applied successfully for TikTok ${TIKTOK_VERSION}."
 
-            # Replace the actual UltraMod splash background and remove TikTok's
-            # overlaid splash wordmark. TikTok 48.2.3 keeps these as separate drawables.
+            # Patch the adaptive launcher icon and the separate commercial splash-ad assets.
+            # The portrait bitmap used by splash_bg_normal is patched in a dedicated step below.
             if [ "$VARIANT" = "original" ]; then
               SPLASH_SOURCE="ultramod-splash-icon.png"
               # Diagnose the actual Android launch path before changing splash assets.
@@ -1040,9 +1041,9 @@ jobs:
               (cd splash-stage && zip -q -X "../$MERGED_APK" "$SPLASH_TARGET" "$SPLASH_BANNER_TARGET")
               unzip -p "$MERGED_APK" "$SPLASH_TARGET" | cmp - ultramod-splash-source.png
               unzip -p "$MERGED_APK" "$SPLASH_BANNER_TARGET" | cmp - ultramod-splash-banner-transparent.png
-              echo "UltraMod launcher icon foreground injected; TikTok splash wordmark overlay removed."
+              echo "Adaptive launcher icon foreground injected; commercial splash-ad banner made transparent."
 
-              # SplashActivity-only theme (logo fix). Does not touch other patches.
+              # Adaptive launcher icon patch; this does not replace the separate splash_bg_normal artwork.
               ICON_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/ultramod-splash-icon.png"
               if [ ! -s ultramod-splash-icon.png ]; then
                 curl -fL --retry 3 --retry-delay 2 "$ICON_URL" -o ultramod-splash-icon.png
@@ -1051,7 +1052,21 @@ jobs:
               python3 tools/apply_splash_activity_theme.py \
                 "$MERGED_APK" ultramod-splash-icon.png APKEditor.jar "splash-theme-patched-${VARIANT}.apk"
               mv "splash-theme-patched-${VARIANT}.apk" "$MERGED_APK"
-              echo "SplashActivity UltraMod theme applied."
+              echo "Adaptive launcher icon patched."
+
+              # Replace the portrait TikTok logo used by drawable/splash_bg_normal.
+              # This is separate from @mipmap/c and from the commercial splash-ad drawables.
+              SPLASH_SCREEN_SOURCE="Неоновый логотип UltraMod в киберпанк-стиле.png"
+              SPLASH_SCREEN_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/%D0%9D%D0%B5%D0%BE%D0%BD%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BB%D0%BE%D0%B3%D0%BE%D1%82%D0%B8%D0%BF%20UltraMod%20%D0%B2%20%D0%BA%D0%B8%D0%B1%D0%B5%D1%80%D0%BF%D0%B0%D0%BD%D0%BA-%D1%81%D1%82%D0%B8%D0%BB%D0%B5.png"
+              if [ -s "$SPLASH_SCREEN_SOURCE" ]; then
+                cp "$SPLASH_SCREEN_SOURCE" ultramod-splash-screen.png
+              else
+                curl -fL --retry 3 --retry-delay 2 "$SPLASH_SCREEN_URL" -o ultramod-splash-screen.png
+              fi
+              test -s ultramod-splash-screen.png
+              python3 tools/patch_splash_bg_normal.py \
+                "$MERGED_APK" ultramod-splash-screen.png "splash-bg-normal-patched-${VARIANT}.apk"
+              mv "splash-bg-normal-patched-${VARIANT}.apk" "$MERGED_APK"
             fi
           }
 
@@ -1132,6 +1147,8 @@ jobs:
             diagnostics/launch-dex-resource-refs-*.txt
             diagnostics/launch-dex-decode-*.log
             diagnostics/splash-drawable-*.txt
+            diagnostics/splash-bg-normal-*.txt
+            diagnostics/splash-bg-normal-*.sha256
             diagnostics/theme-style-*.txt
             diagnostics/theme-deep-*.txt
             diagnostics/theme-decode-*.log
@@ -1258,6 +1275,17 @@ jobs:
           SOURCE_BANNER_SHA="$(sha256sum ultramod-splash-banner-transparent.png | cut -d' ' -f1)"
           test "$APK_BANNER_SHA" = "$SOURCE_BANNER_SHA" || { echo "::error::Final APK splash banner SHA-256 differs from transparent source."; exit 1; }
 
+          BG_TARGET_FILE="diagnostics/splash-bg-normal-target-original.txt"
+          test -s "$BG_TARGET_FILE" || { echo "::error::splash_bg_normal bitmap target record is missing."; exit 1; }
+          SPLASH_BG_TARGET="$(cat "$BG_TARGET_FILE")"
+          test -n "$SPLASH_BG_TARGET" || { echo "::error::splash_bg_normal bitmap target is empty."; exit 1; }
+          test -s ultramod-splash-screen-normalized.png || { echo "::error::Normalized UltraMod splash-screen image is missing."; exit 1; }
+          echo "Verifying drawable/splash_bg_normal referenced bitmap in FINAL SIGNED APK: $SPLASH_BG_TARGET"
+          unzip -p "$APK" "$SPLASH_BG_TARGET" | cmp - ultramod-splash-screen-normalized.png
+          APK_SPLASH_BG_SHA="$(unzip -p "$APK" "$SPLASH_BG_TARGET" | sha256sum | cut -d' ' -f1)"
+          SOURCE_SPLASH_BG_SHA="$(sha256sum ultramod-splash-screen-normalized.png | cut -d' ' -f1)"
+          test "$APK_SPLASH_BG_SHA" = "$SOURCE_SPLASH_BG_SHA" || { echo "::error::Final splash_bg_normal bitmap differs from normalized UltraMod image."; exit 1; }
+
           {
             echo "ULTRAMOD FINAL APK VALIDATION"
             echo "APK: $APK"
@@ -1268,12 +1296,15 @@ jobs:
             echo "[PASS] Favorite-state visibility reapply hook is present in VideoFavoriteAssem."
             echo "[PASS] Quick Share gate override symbol is absent."
             echo "[PASS] LIVE filter checks generic classifier, replay flag, and 48.2.3 room-cell payload in final DEX."
-            echo "[PASS] drawable/splash foreground payload matches the UltraMod icon source byte-for-byte; adaptive icon XML is patched."
-            echo "[PASS] drawable/splash_activity_banner is transparent; the original TikTok splash wordmark overlay is removed."
-            echo "Launcher icon foreground entry: $SPLASH_TARGET"
-            echo "Splash background SHA-256: $APK_SPLASH_SHA"
-            echo "Splash banner entry: $SPLASH_BANNER_TARGET"
-            echo "Splash banner SHA-256: $APK_BANNER_SHA"
+            echo "[PASS] Adaptive launcher icon foreground matches the UltraMod square icon source; adaptive icon XML is patched."
+            echo "[PASS] Commercial splash-ad banner overlay is transparent."
+            echo "[PASS] drawable/splash_bg_normal references the replaced portrait UltraMod bitmap."
+            echo "Adaptive launcher icon foreground entry: $SPLASH_TARGET"
+            echo "Launcher icon foreground SHA-256: $APK_SPLASH_SHA"
+            echo "Commercial splash-ad banner entry: $SPLASH_BANNER_TARGET"
+            echo "Commercial splash-ad banner SHA-256: $APK_BANNER_SHA"
+            echo "splash_bg_normal bitmap entry: $SPLASH_BG_TARGET"
+            echo "splash_bg_normal bitmap SHA-256: $APK_SPLASH_BG_SHA"
           } | tee diagnostics/final-apk-validation.txt
 
       - name: Upload final APK validation report
@@ -1289,6 +1320,9 @@ jobs:
             diagnostics/splash-source-original.sha256
             diagnostics/splash-banner-resource-original.txt
             diagnostics/splash-banner-original.sha256
+            diagnostics/splash-bg-normal-target-original.txt
+            diagnostics/splash-bg-normal-resource-original.txt
+            diagnostics/splash-bg-normal-source-original.sha256
           if-no-files-found: warn
           retention-days: 30
           compression-level: 6
