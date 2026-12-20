@@ -1266,3 +1266,29 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 ### Current status
 - LIVE: concrete room-cell classification gap identified and ported to an isolated branch; run #196 pending.
 - Startup logo: current splash-resource validation was testing commercial splash-ad assets plus the launcher icon, not proving the runtime launch image. Root cause remains open.
+
+## 2026-12-20 — splash_bg_normal bitmap identified; isolated repair build #199
+
+### Additional splash resource trace from the actual #49994337897 APK
+- Extracted and inspected the final APK from run #49994337897, not just the source resource report.
+- drawable/splash_bg_normal resolves to res/a/bjs.xml. Its compiled layer-list contains a bitmap reference to drawable resource 0x7f040c90, named drawable/c54, stored at res/c/u5.png.
+- The original c54 image is 369x515 and visibly contains the original TikTok logo/wordmark. It is the resource the prior splash patch never replaced.
+- XML reference scan found c54 referenced by splash_bg_normal. DEX resource-reference report shows splash_bg_normal is loaded by SplashBgInflate.smali and SplashAdServiceImpl.smali; the earlier patched drawable/splash is not referenced from DEX and is only the adaptive icon foreground / commercial splash-ad layer resource.
+- The previous workflow was replacing the wrong visual resource for the in-app splash artwork. The actual candidate target is the bitmap referenced by splash_bg_normal.
+
+### Isolated patch implementation
+- Added tools/patch_splash_bg_normal.py. It resolves drawable/splash_bg_normal and its c54 bitmap through resources.arsc, verifies the compiled XML references the exact bitmap ID, scales the vertical UltraMod logo to the existing bitmap dimensions, and replaces only that bitmap.
+- The helper verifies that every classes*.dex and lib/*.so payload remains byte-identical and checks the final APK resource bytes against the normalized image.
+- Updated the isolated workflow branch to call the new helper after the adaptive launcher icon patch and to validate the final signed APK's splash_bg_normal bitmap separately.
+- The current branch is ultramod/48.2-live-filter-test; no stable or production branch was changed.
+
+### LIVE build correction and run history
+- Run #196 (50555683234) failed compilation because the Aweme compile-time stub did not declare getRoomFeedCellStruct().
+- Run #197 (50556190567) still failed for the same missing method: the RoomFeedCellStruct class stub alone was insufficient.
+- Added the exact method and import to the Aweme compile-time stub, ported from ultramod/48.2-live-filter-fix. This is included in commit 0aef546f8095f1102f4b85a0122a2989959a0cc1.
+- Run #198 (50556647308) then failed before compilation because Gradle could not resolve app.revanced.patches:1.0.0-dev.10 from the configured plugin repositories. This is an external dependency-resolution failure, not a Java compile result.
+- Run #199 (50556966825) includes the room-cell filter, complete Aweme/RoomFeedCellStruct stubs, DEX validation, and the new splash_bg_normal bitmap patch. Await final result before treating either patch as build-verified.
+
+### Current status
+- LIVE source fix is in the isolated branch, but final APK DEX validation has not yet passed.
+- The correct splash bitmap target is now identified and a narrowly scoped replacement helper is in the isolated branch; final APK verification and device test remain pending.
