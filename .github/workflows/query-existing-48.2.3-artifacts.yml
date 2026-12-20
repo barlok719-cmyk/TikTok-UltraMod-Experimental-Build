@@ -1,0 +1,110 @@
+name: Query existing TikTok 48.2.3 research artifacts
+
+on:
+  push:
+    branches:
+      - research/query-48.2-artifacts
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  query-existing-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout query branch
+        uses: actions/checkout@v4
+
+      - name: Download the existing research index (no APK rebuild)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded extracted reports
+          gh run download 50495619027 --repo "$GITHUB_REPOSITORY" \
+            --name tiktok-48.2.3-search-index-and-reports \
+            --dir downloaded
+          echo "Downloaded files:"
+          find downloaded -maxdepth 2 -type f -printf '%p %s bytes\\n'
+          ARCHIVE="$(find downloaded -type f -name 'index-and-reports.tar' -print -quit)"
+          if [ -z "$ARCHIVE" ]; then
+            echo "::error::index-and-reports.tar not found in the existing artifact"
+            find downloaded -maxdepth 3 -type f -print
+            exit 1
+          fi
+          echo "Archive members:"
+          tar -tf "$ARCHIVE" | head -n 100
+          tar -xf "$ARCHIVE" -C extracted
+          DB="$(find extracted -type f -name 'search.sqlite3' -print -quit)"
+          if [ -z "$DB" ]; then
+            echo "::error::search.sqlite3 not found in the extracted existing artifact"
+            find extracted -maxdepth 3 -type f -printf '%p %s bytes\\n'
+            exit 1
+          fi
+          echo "RESEARCH_DB=$DB" >> "$GITHUB_ENV"
+
+      - name: Search existing SQLite index for LIVE and splash call paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, sqlite3, re, json
+          from pathlib import Path
+
+          db=Path(os.environ["RESEARCH_DB"])
+          out=Path("reports")
+          con=sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+          con.row_factory=sqlite3.Row
+          tables=[r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view') ORDER BY name")]
+          (out/"database_tables.txt").write_text("\\n".join(tables)+"\\n",encoding="utf-8")
+          queries=[
+            "LiveFilter", "RoomFeedCellStruct", "getRoomFeedCellStruct",
+            "isLive", "is_live", "FeedItemsFilter", "LiveAweme",
+            "splash_bg_normal", "SplashActivity", "activity-alias",
+            "UltraModSplashTheme", "splash", "u5.png",
+            "getFiltered", "isRoom", "roomFeed"
+          ]
+          report=[]
+          report.append(f"DB: {db} ({db.stat().st_size} bytes)")
+          report.append("Tables: "+", ".join(tables))
+          report.append("Expected source APK SHA-256: cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d")
+          for term in queries:
+            report.append("\\n"+"="*100+"\\nQUERY: "+term)
+            try:
+              rows=con.execute(
+                "SELECT path,kind,body FROM content WHERE content MATCH ? ORDER BY path LIMIT 150",
+                ('"'+term.replace('"','""')+'"',)
+              ).fetchall()
+            except sqlite3.Error as e:
+              report.append("SQL ERROR: "+str(e)); continue
+            report.append(f"Matched files: {len(rows)}")
+            for row in rows:
+              body=row["body"] or ""
+              lines=body.splitlines()
+              hits=[i for i,line in enumerate(lines) if term.lower() in line.lower()]
+              report.append(f"\\n[{row['kind']}] {row['path']} (lines={len(lines)}, hits={len(hits)})")
+              shown=set()
+              for hit in hits[:12]:
+                lo=max(0,hit-5); hi=min(len(lines),hit+7)
+                if any(i in shown for i in range(lo,hi)): continue
+                shown.update(range(lo,hi))
+                for i in range(lo,hi):
+                  report.append(f"{i+1:6}: {lines[i][:500]}")
+                report.append("      ...")
+          con.close()
+          text="\\n".join(report)+"\\n"
+          (out/"live-splash-index-search.txt").write_text(text,encoding="utf-8")
+          print(text[:50000])
+          print(f"Full report chars: {len(text)}")
+          PY
+
+      - name: Upload targeted search report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-existing-index-live-splash-search
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30
