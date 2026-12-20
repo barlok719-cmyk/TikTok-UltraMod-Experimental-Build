@@ -1292,3 +1292,10 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 ### Current status
 - LIVE source fix is in the isolated branch, but final APK DEX validation has not yet passed.
 - The correct splash bitmap target is now identified and a narrowly scoped replacement helper is in the isolated branch; final APK verification and device test remain pending.
+
+### Build #199 post-failure root cause — feed visibility patch was not selected
+- Final DEX report from run #199 confirms LIVE FEED FILTER VALIDATION: PASS, including the generic LIVE classifier, replay flag, room-cell payload, and LiveFilter registration in FeedItemsFilter.
+- Final DEX validation then failed because all six feed action visibility hooks were absent from the final APK. The methods exist in TikTok's classes, but none called FeedActionVisibility.
+- Root cause is in .github/workflows/tiktok-patcher.yml patch-selection allowlist: the new ultramod/48.2-live-filter-test branch was added to workflow push triggers, but was omitted from the branch condition that enables FEED_ACTION_ARGS=(-e "Feed action visibility") and FEED_TOP_PANEL_ARGS. Consequently, the patch was not selected at all; the earlier "all explicitly selected patches applied" message did not mean these omitted patches were selected.
+- Corrected the allowlist in commit 19abd723d1b4c1dd5e00a3be8bf34a17b08594fb so the isolated test branch enables both feed action visibility and top-panel patches for the original variant. This should trigger a new run; verify patch selection in the log and all six final DEX hooks before considering the build successful.
+- The splash_bg_normal patch passed the helper's resource resolution step in #199 and final validation reached the DEX fingerprint stage, but #199 did not produce an accepted candidate APK because final DEX validation failed. No device test has been performed.
