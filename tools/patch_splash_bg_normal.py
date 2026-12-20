@@ -135,9 +135,9 @@ def resource_files(apk: zipfile.ZipFile) -> dict[tuple[str, str], list[tuple[int
 def xml_string_pool(data: bytes) -> list[str]:
     if len(data) < 8 or u16(data, 0) != 0x0003:
         raise RuntimeError("drawable/splash_bg_normal is not compiled Android XML")
-    for _, kind, _, _ in chunks(data, 8, len(data)):
+    for pos, kind, _, size in chunks(data, 8, len(data)):
         if kind == 0x0001:
-            return string_pool(data, _)
+            return string_pool(data, pos)
     raise RuntimeError("No string pool found in drawable/splash_bg_normal XML")
 
 
