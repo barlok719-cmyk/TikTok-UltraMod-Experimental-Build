@@ -1299,3 +1299,28 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
   2. Inspect the 48.2.3 FeedApiService.fetchFeedList method in the source/final DEX, verify every object-return path, and add static validation for the actual hook location(s). If multiple response paths exist, instrument all safe return points or a proven common post-processing point. Preserve all existing filter classes and unrelated patches.
   3. Build an isolated test branch from the current #188 base; do not replace the known baseline or claim success until a focused device test passes.
 - #188 remains a successful CI build but a failed device test for both requested behaviors.
+
+
+## 2026-12-21 — TikTok 48.3.3 source audit and full resource/DEX index
+
+### Verified source APK
+- Isolated migration branch: `ultramod/48.3.3-port` (created from `ultramod/48.2-splash-fix`; no stable or older branch was changed).
+- Source audit workflow run: `50811234805` — SUCCESS.
+- Package: `com.zhiliaoapp.musically`; version: `48.3.3`; versionCode: `2024803030`.
+- Exact source APK SHA-256: `1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890`.
+- ARM64 native libraries present; APK ZIP integrity passed.
+
+### Full index workflow
+- Workflow: `.github/workflows/tiktok-48.3.3-resource-index.yml`.
+- Run: `50812729574` — COMPLETED / SUCCESS.
+- Commit used by run: `ea68322701b5b4aec1b5d21c9dd6cd13511aaa42`.
+- Artifact: `tiktok-48.3.3-full-resource-dex-index`, artifact ID `17443527330`, 2,256,576 bytes, expires 2027-03-21.
+- Artifact digest: `sha256:d9da27aed5492b9fd4144e6db1468cca37e0da38675b836e625fefc0859ec69a`.
+- Index summary: 385 smali classes, 1,083 method declarations, 22,545 resource files.
+- Exported files: decoded `AndroidManifest.xml`, full AAPT resource table, resource-file list, APK ZIP file list, and `smali-class-method-index.tsv`.
+- Source hash recorded inside artifact matches the independently verified source APK hash above.
+
+### Migration status and next steps
+- Source acquisition and static indexing are complete. This is not an UltraMod 48.3.3 build and no device/runtime test has been performed on 48.3.3.
+- Next: compare this index and the exact 48.3.3 DEX/resource definitions against the 48.2.3 baseline and current UltraMod patch sources. Build a mapping of each existing feature's target classes/method descriptors/resources before porting.
+- Port in small isolated stages; preserve existing blacklist, feed filters, region/SIM functionality, settings, and other established features. Do not claim any feature works on 48.3.3 until its patch is applied, CI is verified, and device testing is completed.
