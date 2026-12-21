@@ -108,9 +108,9 @@ jobs:
           BADGING="$("$AAPT" dump badging source/tiktok-48.3.3.apk)"
           printf '%s\n' "$BADGING" | head -n 1 | tee reports/aapt-package.txt
 
-          PACKAGE="$(printf '%s\\n' "$BADGING" | python3 -c 'import re,sys; s=sys.stdin.read(); m=re.search(r"^package: name=\\x27([^\\x27]+)\\x27", s, re.M); print(m.group(1) if m else "")')"
-          VERSION_NAME="$(printf '%s\\n' "$BADGING" | python3 -c 'import re,sys; s=sys.stdin.read(); m=re.search(r"^package:.*?versionName=\\x27([^\\x27]+)\\x27", s, re.M); print(m.group(1) if m else "")')"
-          VERSION_CODE="$(printf '%s\\n' "$BADGING" | python3 -c 'import re,sys; s=sys.stdin.read(); m=re.search(r"^package:.*?versionCode=\\x27([^\\x27]+)\\x27", s, re.M); print(m.group(1) if m else "")')"
+          PACKAGE="$(printf '%s\\n' "$BADGING" | awk -F"'" '/^package:/ {print $2; exit}')"
+          VERSION_NAME="$(printf '%s\\n' "$BADGING" | awk -F"'" '/^package:/ {print $6; exit}')"
+          VERSION_CODE="$(printf '%s\\n' "$BADGING" | awk -F"'" '/^package:/ {print $4; exit}')"
 
           test "$PACKAGE" = "com.zhiliaoapp.musically" || {
             echo "::error::Unexpected package name: $PACKAGE"
