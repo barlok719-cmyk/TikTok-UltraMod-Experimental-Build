@@ -1,0 +1,138 @@
+name: TikTok 48.3.3 APK resource and DEX index
+
+on:
+  push:
+    branches:
+      - ultramod/48.3.3-port
+    paths:
+      - .github/workflows/tiktok-48.3.3-resource-index.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout isolated migration branch
+        uses: actions/checkout@v4
+
+      - name: Install Android and APK analysis tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y apktool python3 unzip
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "build-tools;35.0.0"
+          test -x "$SDK_ROOT/build-tools/35.0.0/aapt"
+
+      - name: Resolve and download pinned TikTok 48.3.3 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source reports index
+          python3 - <<'PY'
+          import re
+          import urllib.request
+          package = "com.zhiliaoapp.musically"
+          wanted = "48.3.3"
+          api = "https://api.pureapk.com/m/v3/cms/app_version?hl=en-US&package_name=" + package
+          headers = {"x-cv":"3172501","x-sv":"29","x-abis":"arm64-v8a","x-gp":"1","User-Agent":"apkeep/1.0.0"}
+          req = urllib.request.Request(api, headers=headers)
+          with urllib.request.urlopen(req, timeout=45) as response:
+              raw = response.read()
+          candidates, current_version = [], ""
+          for chunk in re.findall(rb"[ -~]{4,}", raw):
+              s = chunk.decode("latin1")
+              version = re.search(r"\b\d+(?:\.\d+){1,3}\b", s)
+              if version and not s.startswith("http"):
+                  current_version = version.group(0)
+              for url in re.findall(r"https?://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+", s):
+                  if "/b/APK/" in url and current_version == wanted:
+                      candidates.append(url)
+          candidates = list(dict.fromkeys(candidates))
+          if not candidates:
+              raise SystemExit("Exact standalone APK URL for 48.3.3 was not found.")
+          open("source/download-url.txt","w").write(candidates[0] + "\n")
+          print("Resolved pinned TikTok 48.3.3 standalone APK.")
+          PY
+          curl --fail --location --retry 3 --retry-delay 2 \
+            -H "x-cv: 3172501" -H "x-sv: 29" -H "x-abis: arm64-v8a" \
+            -H "x-gp: 1" -H "User-Agent: apkeep/1.0.0" \
+            "$(cat source/download-url.txt)" -o source/tiktok-48.3.3.apk
+          unzip -tq source/tiktok-48.3.3.apk
+
+      - name: Verify exact APK and decode resources and DEX
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          BADGING="$("$AAPT" dump badging source/tiktok-48.3.3.apk)"
+          PACKAGE="$(printf '%s\n' "$BADGING" | awk -F"'" '/^package:/ {print $2; exit}')"
+          VERSION_NAME="$(printf '%s\n' "$BADGING" | awk -F"'" '/^package:/ {print $6; exit}')"
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | awk -F"'" '/^package:/ {print $4; exit}')"
+          test "$PACKAGE" = "com.zhiliaoapp.musically"
+          test "$VERSION_NAME" = "48.3.3"
+          test "$VERSION_CODE" = "2024803030"
+          sha256sum source/tiktok-48.3.3.apk | tee reports/source-sha256.txt
+          printf '%s\n' "$BADGING" > reports/aapt-badging.txt
+          unzip -Z1 source/tiktok-48.3.3.apk > index/apk-file-list.txt
+          "$AAPT" dump resources source/tiktok-48.3.3.apk > index/aapt-resources.txt
+          apktool d -f source/tiktok-48.3.3.apk -o decoded >/dev/null
+          cp decoded/AndroidManifest.xml index/AndroidManifest.xml
+          find decoded/res -type f -printf '%P\n' 2>/dev/null | sort > index/resource-files.txt
+          python3 - <<'PY'
+          import os, re, glob
+          out = open("index/smali-class-method-index.tsv","w",encoding="utf-8")
+          out.write("dex_tree\tclass_descriptor\tmethod_signature\n")
+          classes = methods = 0
+          for root, _, files in os.walk("decoded"):
+              if not os.path.basename(root).startswith("smali"):
+                  continue
+              for name in files:
+                  if not name.endswith(".smali"):
+                      continue
+                  path = os.path.join(root,name)
+                  dex_tree = os.path.basename(root)
+                  cls = ""
+                  pending = []
+                  with open(path,encoding="utf-8",errors="replace") as f:
+                      for line in f:
+                          m = re.match(r"\s*\.class\b.*?\s(L[^;]+;)",line)
+                          if m:
+                              cls = m.group(1); classes += 1
+                          m = re.match(r"\s*\.method\b\s*(.*)",line)
+                          if m:
+                              pending.append(m.group(1).strip()); methods += 1
+                  if not pending:
+                      out.write(f"{dex_tree}\t{cls}\t\n")
+                  else:
+                      for method in pending:
+                          out.write(f"{dex_tree}\t{cls}\t{method}\n")
+          out.close()
+          with open("reports/index-summary.txt","w") as f:
+              f.write("TikTok 48.3.3 source index\n")
+              f.write("Package: com.zhiliaoapp.musically\nVersion: 48.3.3\nVersion code: 2024803030\n")
+              f.write(f"Smali classes: {classes}\nMethod declarations: {methods}\n")
+              f.write(f"Resource files: {sum(1 for _ in open('index/resource-files.txt'))}\n")
+              f.write("Decoded manifest: index/AndroidManifest.xml\n")
+              f.write("Resource table: index/aapt-resources.txt\n")
+              f.write("DEX index: index/smali-class-method-index.tsv\n")
+          PY
+
+      - name: Upload source index
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.3.3-full-resource-dex-index
+          path: |
+            reports/
+            index/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
