@@ -1,0 +1,73 @@
+name: Deep query feed list mutation and startup drawable
+
+on:
+  push:
+    branches:
+      - research/query-48.2-artifacts
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download existing index only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded extracted reports
+          gh run download 50495619027 --repo "$GITHUB_REPOSITORY" --name tiktok-48.2.3-search-index-and-reports --dir downloaded
+          tar -xf "$(find downloaded -type f -name 'index-and-reports.tar' -print -quit)" -C extracted
+          echo "RESEARCH_DB=$(find extracted -type f -name search.sqlite3 -print -quit)" >> "$GITHUB_ENV"
+      - name: Inspect exact feed mutation and splash resource references
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3
+          from pathlib import Path
+          db=Path(os.environ["RESEARCH_DB"])
+          con=sqlite3.connect(f"file:{db}?mode=ro",uri=True)
+          con.row_factory=sqlite3.Row
+          out=Path("reports/feed-splash-v2.txt")
+          terms=[
+            "FeedApiService","fetchFeedList","FeedItemList","setItems","getItems",
+            "FollowFeedList","FeedLiveViewHolderVM","MainPageBusinessAssem",
+            "FeedDataManager","FeedListViewModel","FeedListViewModel",
+            "FeedListFragment","FeedListResponse","FeedListItem",
+            "AwemeSaaSExtKt;->isLive","AwemeSaaSExtKt.isLive",
+            "name=\"yp\"","<style name=\"yp\"","@drawable/cio",
+            "name=\"cio\"","drawable/cio","windowBackground",
+            "name=\"SplashActivity\"","android:theme"
+          ]
+          lines=[]
+          for term in terms:
+            lines += ["\\n"+"="*100, "TERM: "+term]
+            rows=con.execute("SELECT path,kind,body FROM content WHERE content MATCH ? ORDER BY path LIMIT 500",('"'+term.replace('"','""')+'"',)).fetchall()
+            lines.append("rows="+str(len(rows)))
+            for row in rows:
+              body=row["body"] or ""; src=body.splitlines()
+              hits=[i for i,x in enumerate(src) if term.lower() in x.lower()]
+              lines.append(f"\\n[{row['kind']}] {row['path']} | total_lines={len(src)} | hits={len(hits)}")
+              # Full files for small exact implementation classes, larger context for key symbols.
+              windows=[]
+              for h in hits[:25]:
+                lo=max(0,h-35); hi=min(len(src),h+65)
+                if any(not (hi<=a or lo>=b) for a,b in windows): continue
+                windows.append((lo,hi))
+              for lo,hi in windows:
+                lines.extend(f"{k+1:6}: {src[k][:1000]}" for k in range(lo,hi))
+                lines.append("...")
+          con.close()
+          out.write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+          print("Report bytes:",out.stat().st_size)
+          print(out.read_text(encoding="utf-8")[:50000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-feed-splash-v2
+          path: reports/
+          retention-days: 30
