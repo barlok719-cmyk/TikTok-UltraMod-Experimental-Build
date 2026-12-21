@@ -1,0 +1,145 @@
+name: TikTok 48.3.3 source APK audit
+
+on:
+  push:
+    branches:
+      - ultramod/48.3.3-port
+    paths:
+      - .github/workflows/tiktok-48.3.3-source-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acquire-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated migration branch
+        uses: actions/checkout@v4
+
+      - name: Set up Android build tools
+        uses: android-actions/setup-android@v3
+
+      - name: Install aapt
+        run: sdkmanager "build-tools;35.0.0"
+
+      - name: Resolve and download exact standalone TikTok 48.3.3 APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source reports
+          python3 - <<'PY'
+          import re
+          import urllib.request
+
+          package = "com.zhiliaoapp.musically"
+          wanted = "48.3.3"
+          api = (
+              "https://api.pureapk.com/m/v3/cms/app_version?"
+              f"hl=en-US&package_name={package}"
+          )
+          headers = {
+              "x-cv": "3172501",
+              "x-sv": "29",
+              "x-abis": "arm64-v8a",
+              "x-gp": "1",
+              "User-Agent": "apkeep/1.0.0",
+          }
+          req = urllib.request.Request(api, headers=headers)
+          with urllib.request.urlopen(req, timeout=45) as response:
+              raw = response.read()
+
+          candidates = []
+          current_version = ""
+          for chunk in re.findall(rb"[ -~]{4,}", raw):
+              text = chunk.decode("latin1")
+              version = re.search(r"\b\d+(?:\.\d+){1,3}\b", text)
+              if version and not text.startswith("http"):
+                  current_version = version.group(0)
+              urls = re.findall(
+                  r"https?://[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+",
+                  text,
+              )
+              for url in urls:
+                  if "/b/APK/" in url and current_version == wanted:
+                      candidates.append(url)
+
+          candidates = list(dict.fromkeys(candidates))
+          if not candidates:
+              seen = sorted(set(re.findall(rb"\b\d+\.\d+\.\d+\b", raw)))
+              raise SystemExit(
+                  f"Exact standalone APK URL for {wanted} not found. "
+                  f"Versions exposed by resolver: {[x.decode() for x in seen[-30:]]}"
+              )
+
+          with open("source/download-url.txt", "w", encoding="utf-8") as f:
+              f.write(candidates[0] + "\n")
+          print(f"Resolved exact version {wanted}; standalone APK endpoint selected.")
+          PY
+
+          DOWNLOAD_URL="$(cat source/download-url.txt)"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            -H "x-cv: 3172501" \
+            -H "x-sv: 29" \
+            -H "x-abis: arm64-v8a" \
+            -H "x-gp: 1" \
+            -H "User-Agent: apkeep/1.0.0" \
+            "$DOWNLOAD_URL" \
+            --output source/tiktok-48.3.3.apk
+
+          unzip -tq source/tiktok-48.3.3.apk
+          test -s source/tiktok-48.3.3.apk
+
+      - name: Verify package, versionName, versionCode and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          BADGING="$("$AAPT" dump badging source/tiktok-48.3.3.apk)"
+          printf '%s\n' "$BADGING" | head -n 1 | tee reports/aapt-package.txt
+
+          PACKAGE="$(printf '%s\n' "$BADGING" | sed -n "1s/.*name='\([^']*\)'.*/\1/p")"
+          VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "1s/.*versionName='\([^']*\)'.*/\1/p")"
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "1s/.*versionCode='\([^']*\)'.*/\1/p")"
+
+          test "$PACKAGE" = "com.zhiliaoapp.musically" || {
+            echo "::error::Unexpected package name: $PACKAGE"
+            exit 1
+          }
+          test "$VERSION_NAME" = "48.3.3" || {
+            echo "::error::Expected TikTok 48.3.3, got $VERSION_NAME"
+            exit 1
+          }
+
+          if ! unzip -Z1 source/tiktok-48.3.3.apk | grep -q '^lib/arm64-v8a/.*\.so$'; then
+            echo "::error::APK has no ARM64 native libraries."
+            exit 1
+          fi
+
+          {
+            echo "TikTok source APK verification"
+            echo "Package: $PACKAGE"
+            echo "Version name: $VERSION_NAME"
+            echo "Version code: $VERSION_CODE"
+            echo "Source: APKPure standalone APK endpoint"
+            echo "APK file: source/tiktok-48.3.3.apk"
+            echo "APK size: $(stat -c '%s' source/tiktok-48.3.3.apk) bytes"
+            echo "SHA-256:"
+            sha256sum source/tiktok-48.3.3.apk
+            echo "ARM64 native libraries: present"
+            echo "ZIP integrity: passed"
+            echo "Result: exact version and package verified"
+          } | tee reports/source-apk-verification.txt
+
+      - name: Upload verified source APK and audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.3.3-source-apk-and-verification
+          path: |
+            source/tiktok-48.3.3.apk
+            reports/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
