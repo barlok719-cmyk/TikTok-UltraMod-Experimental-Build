@@ -19,11 +19,19 @@ jobs:
       - name: Checkout isolated migration branch
         uses: actions/checkout@v4
 
-      - name: Set up Android build tools
-        uses: android-actions/setup-android@v3
-
-      - name: Install aapt
-        run: sdkmanager "build-tools;35.0.0"
+      - name: Ensure Android build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager was not found in $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "build-tools;35.0.0"
+          test -x "$SDK_ROOT/build-tools/35.0.0/aapt"
 
       - name: Resolve and download exact standalone TikTok 48.3.3 APK
         shell: bash
