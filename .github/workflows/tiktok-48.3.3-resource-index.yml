@@ -136,3 +136,5 @@ jobs:
           if-no-files-found: error
           retention-days: 90
           compression-level: 6
+
+# Isolated inventory workflow; source version is pinned and checked before decoding.
