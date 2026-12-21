@@ -1,0 +1,73 @@
+name: Deep query TikTok 48.2.3 LIVE and splash call paths
+
+on:
+  push:
+    branches:
+      - research/query-48.2-artifacts
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deep-query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse original 48.2.3 index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded extracted reports
+          gh run download 50495619027 --repo "$GITHUB_REPOSITORY" --name tiktok-48.2.3-search-index-and-reports --dir downloaded
+          tar -xf "$(find downloaded -type f -name 'index-and-reports.tar' -print -quit)" -C extracted
+          echo "RESEARCH_DB=$(find extracted -type f -name search.sqlite3 -print -quit)" >> "$GITHUB_ENV"
+      - name: Resolve callers, predicates, manifest and splash theme resources
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3
+          from pathlib import Path
+          db=Path(os.environ["RESEARCH_DB"])
+          con=sqlite3.connect(f"file:{db}?mode=ro",uri=True)
+          con.row_factory=sqlite3.Row
+          out=Path("reports/deep-callpath-analysis.txt")
+          terms=[
+            "AwemeSaaSExtKt","FeedLiveViewHolderVM","MainPageBusinessAssem",
+            "LivePreviewPlayerWidget","isLive","isRoom","getRoomFeedCellStruct",
+            "getNewLiveRoomData","LiveRoomStruct","RoomFeedCellStruct",
+            "splash_bg_normal","0x7f041330","@style/yp","name=\"yp\"",
+            "name=\"SplashActivity\"","windowBackground","windowSplashScreen",
+            "splashscreen","splash_bg","LaunchTheme","MainActivity"
+          ]
+          lines=[]
+          for term in terms:
+            lines += ["\\n"+"#"*96, "TERM: "+term]
+            try:
+              rows=con.execute("SELECT path,kind,body FROM content WHERE content MATCH ? ORDER BY path LIMIT 250",('"'+term.replace('"','""')+'"',)).fetchall()
+            except Exception as e:
+              lines.append("QUERY ERROR "+repr(e)); continue
+            lines.append("rows="+str(len(rows)))
+            for row in rows:
+              body=row["body"] or ""
+              src=body.splitlines()
+              hits=[i for i,x in enumerate(src) if term.lower() in x.lower()]
+              lines.append(f"\\n[{row['kind']}] {row['path']} | lines={len(src)} hits={len(hits)}")
+              used=set()
+              for h in hits[:30]:
+                lo=max(0,h-12); hi=min(len(src),h+18)
+                if any(k in used for k in range(lo,hi)): continue
+                used.update(range(lo,hi))
+                lines.extend(f"{k+1:6}: {src[k][:700]}" for k in range(lo,hi))
+                lines.append("...")
+          con.close()
+          out.write_text("\\n".join(lines)+"\\n",encoding="utf-8")
+          print("Report:",out,"bytes:",out.stat().st_size)
+          print(out.read_text(encoding="utf-8")[:60000])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiktok-48.2.3-deep-live-splash-callpaths
+          path: reports/
+          retention-days: 30
