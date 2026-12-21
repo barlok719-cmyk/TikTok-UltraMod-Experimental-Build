@@ -1324,3 +1324,47 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Source acquisition and static indexing are complete. This is not an UltraMod 48.3.3 build and no device/runtime test has been performed on 48.3.3.
 - Next: compare this index and the exact 48.3.3 DEX/resource definitions against the 48.2.3 baseline and current UltraMod patch sources. Build a mapping of each existing feature's target classes/method descriptors/resources before porting.
 - Port in small isolated stages; preserve existing blacklist, feed filters, region/SIM functionality, settings, and other established features. Do not claim any feature works on 48.3.3 until its patch is applied, CI is verified, and device testing is completed.
+
+
+## 2026-12-21 — Сравнение TikTok 48.2.3 и 48.3.3: карта совместимости
+
+### Источники сравнения
+- 48.2.3: оригинальный DEX fingerprint report из сборки #188 указывает исходный APK SHA-256 `cd28260148eb0aeba1a6fdc98f5274101932f3e3e934bf138545f4d2556e254d` и 59 исходных DEX. Для подробного разбора методов использован финальный APK UltraMod 1.4 из run `49994337897` (60 DEX, включая добавленный код мода); это не чистый APK, поэтому суммарные количества классов/методов двух версий нельзя трактовать как строгое сравнение исходных приложений.
+- 48.3.3: проверенный исходный APK SHA-256 `1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890`, package `com.zhiliaoapp.musically`, versionCode `2024803030`, 57 DEX.
+- Ресурсная таблица 48.2.3 взята из `launch-resources-original.txt` сборки #188; 48.3.3 — из нового source-index artifact `17443527330`.
+- Важно: прежний файл `smali-class-method-index.tsv` из artifact #50812729574 неполон: Apktool выгрузил в него только 385 классов из 57 DEX. Для сравнения сигнатур выполнен отдельный разбор class_def/method_id/field_id непосредственно из всех DEX APK; этот результат покрывает 488,881 class definitions и 2,120,539 method declarations в 48.3.3. Не использовать старую таблицу на 385 классов как полный DEX-индекс.
+
+### Совместимые ключевые модели и методы
+- `Aweme` сохранён. В обеих версиях присутствуют методы `getAuthor()`, `getDesc()`, `getTextExtra()`, `isLiveReplay()`; поля `author`, `desc`, `textExtra`, `isLiveReplay` и `room` также присутствуют.
+- `AwemeSaaSExtKt.isLive(Aweme): boolean` имеет ту же точную сигнатуру в 48.2.3 и 48.3.3. Вызов, используемый текущим `LiveFilter.java`, не требует изменения только из-за обновления версии.
+- `FeedItemList.items` существует в обеих версиях.
+- `FollowFeedList` и `FollowFeed` остаются; у `FollowFeed` поле `aweme` присутствует в обеих версиях.
+- `FeedApiService.fetchFeedList` существует в обеих версиях, но тип входного параметра изменился: `LX/06Oi;` → `LX/06IO;`. Текущий fingerprint ищет метод по имени `fetchFeedList` и классу `FeedApiService`, а не по старому типу параметра. В обеих версиях в этом методе обнаружен один `RETURN_OBJECT`, поэтому текущая вставка фильтра в первый такой return не пропускает дополнительный обычный object-return путь в этом конкретном методе.
+- Getter текущего видео в `BaseListFragmentPanel` переименован: в 48.2.3 это `LIZLLL()Aweme`, в 48.3.3 — `getCurrentAweme()Aweme`. В обоих APK найдено совпадение с текущим структурным fingerprint: public final, без параметров, один и тот же 7-инструкционный шаблон `IGET_OBJECT / IF_NEZ / CONST_4 / RETURN_OBJECT / INVOKE_INTERFACE / MOVE_RESULT_OBJECT / RETURN_OBJECT`. Имя метода фиксировать нельзя; текущий структурный поиск подходит.
+- `TopTabLayoutAbility` сохранён, но тип первого параметра конструктора изменился: `LX/05HJ;` → `LX/04vY;`. Текущий fingerprint ищет класс и конструктор по имени/возвращаемому типу, поэтому старый параметр не следует зашивать в новый hook.
+- `VideoShareAssem.onViewCreated(View): void` присутствует в обеих версиях. Тело изменилось (429 → 426 инструкций), поэтому при переносе действий долгого нажатия нужно проверять конкретную точку назначения listener, а не копировать старые смещения.
+
+### Обнаружена существующая несовместимость Follow feed filter
+- Реальный DEX `FollowFeedList` в 48.2.3 и 48.3.3 содержит поле `items: List`; поля `mItems` в классе нет. Его superclass — `BaseResponse`, и наследуемого `mItems` также нет.
+- Текущий compile-only stub `extensions/tiktok/stub/.../FollowFeedList.java` объявляет `mItems`, а `FeedItemsFilter.filter(FollowFeedList)` обращается к `followFeedList.mItems`. Это означает, что компиляция может пройти благодаря неверному stub, но runtime-поле не совпадает с реальным TikTok API.
+- Это не новая поломка 48.3.3: несовпадение уже присутствовало в базе 48.2.3 и переносится дальше. Перед первой сборкой 48.3.3 исправить stub и extension на реальное поле `items`, затем добавить статическую проверку поля в DEX. Не путать эту проблему Following feed с отдельным For You LIVE-фильтром.
+
+### Изменения ресурсов
+- Число resource package groups: 15 → 14. В 48.3.3 отсутствует группа `com.zhiliaoapp.musically.df_ccdc_impl_ocr`; остальные динамические группы сдвинули package IDs.
+- В основном package сохранены имена важных ресурсов, но часть числовых IDs изменилась:
+  - `drawable/splash`: `0x7f04131c` → `0x7f041303`
+  - `drawable/splash_activity_banner`: `0x7f04131d` → `0x7f041304`
+  - `drawable/dcy`: `0x7f04132f` → `0x7f041324`
+  - `drawable/splash_bg_normal`: `0x7f041330` → `0x7f041317`
+  - `style/yl`: `0x7f120366` → `0x7f120365`
+  - `mipmap/c` остаётся `0x7f0e0002`.
+- Manifest 48.3.3 по-прежнему задаёт `android:icon` и `android:roundIcon` как `@mipmap/c`, application theme — `@style/yl`, alias `com.ss.android.ugc.aweme.splash.SplashActivity` направлен на `MainActivity`. Это не доказывает, что ресурс `drawable/splash` является картинкой холодного старта; прежняя проблема стартового логотипа остаётся отдельной задачей.
+- По именам ресурсов основного package есть значительная ротация/переименование: 4,490 добавленных и 4,806 исчезнувших имён в сравнении таблиц. Поэтому нельзя переносить числовые resource IDs или полагаться на старые obfuscated имена без проверки.
+
+### Вывод и порядок переноса
+1. До сборки исправить `FollowFeedList.mItems` → `FollowFeedList.items` в stub и extension.
+2. Перенести/проверить FeedFilter patch на 48.3.3: новая сигнатура `fetchFeedList(LX/06IO;)`, структурный getter current Aweme и новый constructor descriptor TopTabLayoutAbility.
+3. Сохранить текущий вызов `AwemeSaaSExtKt.isLive` и `Aweme.isLiveReplay`, но не объявлять LIVE hide исправленным без проверки на устройстве: наличие API не доказывает покрытие всех LIVE-card путей.
+4. Share panel изменился заметно; `SkeletonSharePanelFragment` и внутренние share-panel методы нельзя переносить по старым obfuscated сигнатурам. Начинать с заново подтверждённого `VideoShareAssem.onViewCreated(View)` и проверять назначение long-press listener.
+5. Все resource patch helpers должны разрешать ресурсы по имени из актуального `resources.arsc`, а не по ID из 48.2.3.
+6. Стабильные ветки не менялись. В рамках сравнения production-код не менялся, APK 48.3.3 UltraMod не собирался и на устройстве не тестировался.
