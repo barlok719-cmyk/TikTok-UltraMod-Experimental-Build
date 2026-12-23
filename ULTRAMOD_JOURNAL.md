@@ -1377,3 +1377,24 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Added isolated branch `ultramod/48.3.3-port` to the patch workflow trigger. The workflow now selects TikTok 48.3.3 by default on this branch; other branches retain 48.2.3 as their default.
 - First controlled build triggered: run `51233649399`, commit `52583f1b50e286775bbd199a108e73ac465770cb`.
 - Build is currently running. No success or runtime compatibility claim until the workflow completes and the resulting patch report is inspected. Device testing remains outstanding.
+
+## 2026-12-23 — TikTok 48.3.3: исправление двух несовместимых патчей после run #51233649399
+
+### Диагностика первого запуска
+- Run `51233649399` завершился FAILURE на шаге `Merge and patch APKs`; скачивание исходного TikTok 48.3.3 и сборка ReVanced Patches прошли.
+- Патч-отчёт: artifact `tiktok-patch-report`, ID `17621941968`.
+- Успешно применились, среди прочего, `Feed filter`, `SIM spoof` и `Settings`.
+- Не применились два патча: `Profile background` (не найден reader allow-list snapshot) и `Show seekbar` (не найден selector для старого holder `LX/06Bt;`).
+- Подпись APK не запускалась; установочного APK из run #51233649399 нет.
+
+### Подтверждённые fingerprints TikTok 48.3.3
+- `Profile background`: исходный DEX содержит `LX/0fKy;->LIZ()LX/0ezR;`. Внутри метода присутствует ключ `profile_bg_in_allow_list` и integer AB read `Lbv4/m;->LJIIJJI(IILjava/lang/String;Z)I`. Добавлен отдельный fingerprint `LX/0fKy;` → `LX/0ezR;`, старые fingerprints сохранены.
+- `Show seekbar`: исходный DEX содержит контроллер `LX/06ad;`, eligibility method `LJFF(Aweme): boolean`, selector `LJIIJ(boolean): int`, current Aweme field `LLJZIJLIL`, и inverse-experiment check через `LX/08rX;->LIZ(Aweme): boolean`. Добавлены отдельные fingerprints для TikTok 48.3.3.
+- В seekbar patch сохранены существующие проверки контекста и допуска; точечно изменяется только известный inverse-experiment gate и тип отображения для подходящего текущего видео.
+
+### Исправления в экспериментальной ветке
+- Обновлён `ProfileBackgroundPatch.kt`: добавлен 48.3.3 reader fingerprint.
+- Обновлён `ShowSeekbarPatch.kt`: добавлен 48.3.3 holder, inverse-experiment holder и current-Aweme field.
+- Обновлён `seekbar/Fingerprints.kt`: добавлены точные fingerprints `LX/06ad;->LJFF(Aweme)Z` и `LX/06ad;->LJIIJ(Z)I`.
+- Изменения сделаны только в `ultramod/48.3.3-port`; стабильные и предыдущие ветки не менялись.
+- Новая сборка должна подтвердить применение обоих патчей к реальному 48.3.3 DEX. До результата CI и device test эти функции не считать проверенными.
