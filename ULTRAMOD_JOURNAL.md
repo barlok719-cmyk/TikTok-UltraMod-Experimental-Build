@@ -1514,3 +1514,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The new 48.3.3 implementation intentionally calls `onCommentViewCreated(View)` immediately after TikTok assigns the `feed_comment` tag inside that same method. The actual hook was present; the validation rule was stale.
 - Updated `tools/tiktok_accent/dex_diagnostics.py` to accept either the legacy root handler or the new direct comment-button handler for RightAreaContainerAssem, while retaining all other component and extension checks.
 - No production hook behavior changed in this correction. Await a fresh successful final-APK DEX validation before requesting device retest.
+
+
+## 2026-12-23 — Build #216 failure analysis and validator regex correction
+
+- Run #216: [GitHub Actions](https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51296378900), commit `b7b74d90ee17cf0e757224783c5955cc69a5945c`, conclusion: `failure`.
+- Failure stage: final signed APK DEX validation, not patch compilation. The validator reported all six feed component `onViewCreated` hooks missing.
+- Root cause found in `tools/tiktok_accent/dex_diagnostics.py`: the Python raw regex for the Smali method header was double-escaped (`^\\\\.method`, `[^\\\\n]`, etc.). It searched for a literal backslash before `.method`, while baksmali emits method lines beginning with `.method`. Consequently the validator failed to extract any component method bodies and falsely reported every hook missing.
+- Minimal correction committed as `52cf09ba09328193af8fbf45b794d5e6fea5bfb5`: changed only the regex to the same single-escaped pattern style already used by adjacent validator checks. No production patch/hook behavior was changed.
+- This is a validator false negative diagnosis based on source inspection; build #216 APK did not pass final validation and must not be treated as releasable. The corrected validator requires a fresh Actions run before the APK can be accepted.
+- Runtime issues from user test #214 remain unresolved/unverified: startup logo absent, LIVE feed cards not hidden, comment button remains visible; Quick Share long-press blacklist menu opens successfully; actual blacklist filtering not yet tested.
