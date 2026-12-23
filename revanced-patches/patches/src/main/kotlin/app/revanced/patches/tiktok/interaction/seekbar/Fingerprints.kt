@@ -29,6 +29,13 @@ internal val BytecodePatchContext.shouldShowSeekBarMethod482x by gettingFirstMet
     parameterTypes(AWEME_DESCRIPTOR)
 }
 
+internal val BytecodePatchContext.shouldShowSeekBarMethod483x by gettingFirstMethodDeclaratively {
+    definingClass("LX/06ad;")
+    name("LJFF")
+    returnType("Z")
+    parameterTypes(AWEME_DESCRIPTOR)
+}
+
 internal val BytecodePatchContext.seekBarShowTypeSelectorMethod by gettingFirstMethodDeclaratively {
     definingClass("LX/06Bt;")
     name("LJIIJJI")
@@ -45,6 +52,13 @@ internal val BytecodePatchContext.seekBarShowTypeSelectorMethod48x by gettingFir
 
 internal val BytecodePatchContext.seekBarShowTypeSelectorMethod482x by gettingFirstMethodDeclaratively {
     definingClass("LX/06kZ;")
+    name("LJIIJ")
+    returnType("I")
+    parameterTypes("Z")
+}
+
+internal val BytecodePatchContext.seekBarShowTypeSelectorMethod483x by gettingFirstMethodDeclaratively {
+    definingClass("LX/06ad;")
     name("LJIIJ")
     returnType("I")
     parameterTypes("Z")
