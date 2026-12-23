@@ -18,6 +18,7 @@ on:
       - ultramod/48.1.3-blacklist-fix-work
       - ultramod/48.2-port
       - ultramod/48.2-splash-fix
+      - ultramod/48.3.3-port
     paths:
       - .github/workflows/tiktok-patcher.yml
       - "revanced-patches/**"
@@ -47,7 +48,7 @@ on:
       tiktok_version:
         description: "Exact TikTok version for manual mode (example: 48.1.3)"
         required: false
-        default: "48.2.3"
+        default: ""
         type: string
 
 jobs:
@@ -63,7 +64,7 @@ jobs:
     env:
       BUILD_VARIANT: ${{ github.event.inputs.variant || 'original' }}
       VERSION_MODE: ${{ github.event.inputs.version_mode || 'manual' }}
-      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || '48.2.3' }}
+      TIKTOK_VERSION: ${{ github.event.inputs.tiktok_version || (github.ref == 'refs/heads/ultramod/48.3.3-port' && '48.3.3' || '48.2.3') }}
 
     steps:
       - name: Checkout repository
