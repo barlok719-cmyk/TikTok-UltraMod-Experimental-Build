@@ -203,7 +203,7 @@ def main() -> int:
                     if descriptor in FEED_COMPONENT_HOOKS:
                         expected_method = FEED_COMPONENT_HOOKS[descriptor]
                         on_view_created = re.search(
-                            r"(?ms)^\\.method [^\\n]*\\bonViewCreated\\(Landroid/view/View;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
+                            r"(?ms)^\.method [^\n]*\bonViewCreated\(Landroid/view/View;\)V\s*\n(.*?)^\.end method\s*$",
                             source,
                         )
                         if on_view_created:
