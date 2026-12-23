@@ -138,7 +138,7 @@ jobs:
           root = Path("decoded/res")
           output = Path("index/comment-layouts")
           patterns = [
-              re.compile(r"@\\+?id/gap\\b"),
+              re.compile(r"@\+?id/gap\b"),
               re.compile(r"feed_comment", re.IGNORECASE),
               re.compile(r"common_feed_layout_video_(?:comment|right)", re.IGNORECASE),
           ]
