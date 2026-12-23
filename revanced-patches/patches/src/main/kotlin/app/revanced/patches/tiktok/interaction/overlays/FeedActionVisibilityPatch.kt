@@ -98,6 +98,13 @@ internal val BytecodePatchContext.commentComponentOnViewCreated by gettingFirstM
     parameterTypes("Landroid/view/View;")
 }
 
+internal val BytecodePatchContext.rightAreaContainerOnViewCreated483x by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/container/RightAreaContainerAssem;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
+}
+
 internal val BytecodePatchContext.favoriteComponentOnViewCreated by gettingFirstMethodDeclaratively {
     name("onViewCreated")
     definingClass("/feed/favorite/VideoFavoriteAssem;")
@@ -125,9 +132,23 @@ internal val BytecodePatchContext.shareTouchLongPressAction482x by gettingFirstM
     parameterTypes()
 }
 
+internal val BytecodePatchContext.shareTouchLongPressAction483x by gettingFirstMethodDeclaratively {
+    name("Au")
+    definingClass("/feed/assem/share/VideoShareAssem;")
+    returnType("Z")
+    parameterTypes()
+}
+
 internal val BytecodePatchContext.avatarComponentOnViewCreated by gettingFirstMethodDeclaratively {
     name("onViewCreated")
     definingClass("/feed/assem/avatar/FeedAvatarAssemWrap;")
+    returnType("V")
+    parameterTypes("Landroid/view/View;")
+}
+
+internal val BytecodePatchContext.avatarDefaultComponentOnViewCreated483x by gettingFirstMethodDeclaratively {
+    name("onViewCreated")
+    definingClass("/feed/assem/avatar/FeedAvatarDefaultAssem;")
     returnType("V")
     parameterTypes("Landroid/view/View;")
 }
@@ -147,6 +168,14 @@ internal val BytecodePatchContext.favoriteStateChanged482x by gettingFirstMethod
     definingClass("/feed/favorite/VideoFavoriteAssem;")
     returnType("V")
     parameterTypes("LX/08xz;")
+}
+
+internal val BytecodePatchContext.favoriteStateChanged483x by gettingFirstMethodDeclaratively {
+    // TikTok 48.3.3: the same showFavoriteState callback is Fu(LX/08nk;)V.
+    name("Fu")
+    definingClass("/feed/favorite/VideoFavoriteAssem;")
+    returnType("V")
+    parameterTypes("LX/08nk;")
 }
 
 internal val BytecodePatchContext.favoriteStateChangedLegacy by gettingFirstMethodDeclaratively {
@@ -181,12 +210,24 @@ val feedActionVisibilityPatch = bytecodePatch(
         // VideoCommentAssem finishes binding its action view after the superclass call.
         // Install the visibility hook at the method's final return so TikTok cannot
         // overwrite it during the remainder of onViewCreated.
-        val commentReturn = commentComponentOnViewCreated.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
-        check(commentReturn >= 0) { "VideoCommentAssem.onViewCreated has no return instruction" }
-        commentComponentOnViewCreated.addInstruction(
-            commentReturn,
-            "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onCommentViewCreated(Landroid/view/View;)V",
-        )
+        val commentMethod = runCatching { commentComponentOnViewCreated }.getOrNull()
+        if (commentMethod != null) {
+            val commentReturn = commentMethod.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
+            check(commentReturn >= 0) { "VideoCommentAssem.onViewCreated has no return instruction" }
+            commentMethod.addInstruction(
+                commentReturn,
+                "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onCommentViewCreated(Landroid/view/View;)V",
+            )
+        } else {
+            // TikTok 48.3.3 moved the comment action into the tagged RightAreaContainer.
+            val rightAreaMethod = rightAreaContainerOnViewCreated483x
+            val rightAreaReturn = rightAreaMethod.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
+            check(rightAreaReturn >= 0) { "RightAreaContainerAssem.onViewCreated has no return instruction" }
+            rightAreaMethod.addInstruction(
+                rightAreaReturn,
+                "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onRightAreaViewCreated(Landroid/view/View;)V",
+            )
+        }
 
         val favoriteAfterSuper = favoriteComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
         check(favoriteAfterSuper > 0) { "VideoFavoriteAssem.onViewCreated has no superclass call" }
@@ -202,16 +243,20 @@ val feedActionVisibilityPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onShareViewCreated(Landroid/view/View;)V",
         )
         shareComponentOnViewCreated.wrapShareLongClicks()
-        val shareHoldCallback = runCatching { shareTouchLongPressAction482x }.getOrNull()
+        val shareHoldCallback = runCatching { shareTouchLongPressAction483x }.getOrNull()
+            ?: runCatching { shareTouchLongPressAction482x }.getOrNull()
             ?: runCatching { shareTouchLongPressAction }.getOrNull()
             ?: throw PatchException(
-                "Share long-press callback was not found (expected TikTok 48.2.3 Vt()Z or 48.1.x jt()Z).",
+                "Share long-press callback was not found (expected TikTok 48.3.3 Au()Z, 48.2.3 Vt()Z or 48.1.x jt()Z).",
             )
         shareHoldCallback.routeShareTouchLongPress()
 
-        val avatarAfterSuper = avatarComponentOnViewCreated.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
-        check(avatarAfterSuper > 0) { "FeedAvatarAssemWrap.onViewCreated has no superclass call" }
-        avatarComponentOnViewCreated.addInstruction(
+        val avatarMethod = runCatching { avatarComponentOnViewCreated }.getOrNull()
+            ?: runCatching { avatarDefaultComponentOnViewCreated483x }.getOrNull()
+            ?: throw PatchException("Feed avatar component onViewCreated was not found.")
+        val avatarAfterSuper = avatarMethod.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
+        check(avatarAfterSuper > 0) { "Feed avatar component onViewCreated has no superclass call" }
+        avatarMethod.addInstruction(
             avatarAfterSuper,
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onAvatarViewCreated(Landroid/view/View;)V",
         )
@@ -225,10 +270,11 @@ val feedActionVisibilityPatch = bytecodePatch(
 
         // Reapply our setting after TikTok updates the native favorite container.
         // Prefer the 48.2.3 callback confirmed from source DEX; retain the 48.1.x fallback.
-        val favoriteStateCallback = runCatching { favoriteStateChanged482x }.getOrNull()
+        val favoriteStateCallback = runCatching { favoriteStateChanged483x }.getOrNull()
+            ?: runCatching { favoriteStateChanged482x }.getOrNull()
             ?: runCatching { favoriteStateChangedLegacy }.getOrNull()
             ?: throw PatchException(
-                "Favorite-state callback was not found (expected TikTok 48.2.x Tt(LX/08xz;)V or legacy gt(LX/06rT;)V).",
+                "Favorite-state callback was not found (expected TikTok 48.3.3 Fu(LX/08nk;)V, 48.2.x Tt(LX/08xz;)V or legacy gt(LX/06rT;)V).",
             )
         val favoriteStateReturn = favoriteStateCallback.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
         check(favoriteStateReturn >= 0) { "VideoFavoriteAssem favorite-state callback has no return instruction" }
