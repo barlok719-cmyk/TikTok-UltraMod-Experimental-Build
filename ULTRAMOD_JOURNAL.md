@@ -1466,3 +1466,20 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Исправлен только диагностический скрипт `tools/tiktok_accent/dex_diagnostics.py`: проверка Share callback теперь принимает `jt()Z`, `Vt()Z` и `Au()Z`. Сам обработчик и логика патча не менялись.
 - Коммит исправления валидатора: `8dd70f7eabfdbf8f453a1dd9a3c606eb86e28432`.
 - Статус: ожидается новая сборка после исправления валидатора. Run #213 не считать финальной проверенной сборкой; APK не выдавать как готовый до успешной повторной проверки и проверки подписи/версии.
+
+
+### Результат сборки #214 — TikTok 48.3.3 / UltraMod 1.4 (2026-12-23)
+
+- Run #214: `51265010108`, commit `8dd70f7eabfdbf8f453a1dd9a3c606eb86e28432`, завершился `success`.
+- Все выбранные патчи применились успешно: Disable login requirement, Downloads, Feed action visibility, Feed filter, Hide feed top panel, Playback speed, Profile background, Remember clear display, SIM spoof, Settings, Show seekbar.
+- Проверка итогового подписанного APK прошла:
+  - пакет `com.zhiliaoapp.musically`;
+  - TikTok `48.3.3`, versionCode `2024803030`;
+  - подпись APK проверена, V1 и V3;
+  - APK SHA-256: `42e0e9d2c2b0693e464a13316628c109edebc2e52270dd4676b4cebd713acb65`.
+- Финальная DEX-диагностика: core UltraMod extensions 13/13; feed action component hooks 6/6; root visibility handlers 7/7; favorite-state hook присутствует; Quick Share gate override symbol отсутствует.
+- Share long-press hook подтверждён в `VideoShareAssem.Au()Z`: метод вызывает `LocalBlacklistShareAction.handleShareLongPress(View)Z`. Исправленный валидатор распознал именно этот callback.
+- Иконка и splash: foreground совпадает с исходным UltraMod icon byte-for-byte; adaptive icon XML исправлен; оригинальная надпись TikTok на splash убрана прозрачным banner.
+- APK artifact: `tiktok-ultramod-apk`, ID `17634887845`.
+- Итоговый APK SHA-256: `42e0e9d2c2b0693e464a13316628c109edebc2e52270dd4676b4cebd713acb65`.
+- Статус: CI/DEX/подпись/ресурсные проверки пройдены. Пользовательский runtime-тест ещё не выполнен; поведение функций на устройстве (включая LIVE-фильтр и long-press меню) нельзя считать подтверждённым только по CI.
