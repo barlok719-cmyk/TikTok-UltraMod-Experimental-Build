@@ -2,6 +2,7 @@ package app.revanced.extension.tiktok.feed;
 
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
 import app.revanced.extension.tiktok.settings.Settings;
@@ -20,6 +21,8 @@ import java.util.WeakHashMap;
  */
 public final class FeedActionVisibility {
     private static final String TAG = "UltraMod-FeedUI";
+    // TikTok 48.3.3 RightAreaContainerAssem applies semantic tags using this keyed tag id.
+    private static final int RIGHT_AREA_SEMANTIC_TAG_KEY = 0x7f0a1a4a;
 
     private static final int LIKE = 1;
     private static final int COMMENT = 2;
@@ -42,6 +45,26 @@ public final class FeedActionVisibility {
 
     public static void onCommentViewCreated(View componentRoot) {
         registerRoot(componentRoot, COMMENT);
+    }
+
+    /** TikTok 48.3.3 keeps the comment action as a tagged child of RightAreaContainerAssem. */
+    public static void onRightAreaViewCreated(View componentRoot) {
+        View commentRoot = findTaggedDescendant(componentRoot, "feed_comment");
+        onCommentViewCreated(commentRoot);
+    }
+
+    private static View findTaggedDescendant(View root, String expectedTag) {
+        if (root == null) return null;
+        Object tag = root.getTag(RIGHT_AREA_SEMANTIC_TAG_KEY);
+        if (expectedTag.equals(tag)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findTaggedDescendant(group.getChildAt(i), expectedTag);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     public static void onFavoriteViewCreated(View componentRoot) {
