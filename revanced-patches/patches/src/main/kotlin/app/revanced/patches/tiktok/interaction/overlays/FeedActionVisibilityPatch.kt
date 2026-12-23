@@ -254,10 +254,17 @@ val feedActionVisibilityPatch = bytecodePatch(
         val avatarMethod = runCatching { avatarComponentOnViewCreated }.getOrNull()
             ?: runCatching { avatarDefaultComponentOnViewCreated483x }.getOrNull()
             ?: throw PatchException("Feed avatar component onViewCreated was not found.")
-        val avatarAfterSuper = avatarMethod.indexOfFirstInstruction(Opcode.INVOKE_SUPER) + 1
-        check(avatarAfterSuper > 0) { "Feed avatar component onViewCreated has no superclass call" }
+        val avatarSuper = avatarMethod.indexOfFirstInstruction(Opcode.INVOKE_SUPER)
+        val avatarHookIndex = if (avatarSuper >= 0) {
+            avatarSuper + 1
+        } else {
+            // TikTok 48.3.3 FeedAvatarDefaultAssem has no superclass call in onViewCreated.
+            avatarMethod.indexOfFirstInstructionReversed(Opcode.RETURN_VOID).also {
+                check(it >= 0) { "Feed avatar component onViewCreated has no return instruction" }
+            }
+        }
         avatarMethod.addInstruction(
-            avatarAfterSuper,
+            avatarHookIndex,
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onAvatarViewCreated(Landroid/view/View;)V",
         )
 
