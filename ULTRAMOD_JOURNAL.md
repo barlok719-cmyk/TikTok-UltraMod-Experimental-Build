@@ -1483,3 +1483,27 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - APK artifact: `tiktok-ultramod-apk`, ID `17634887845`.
 - Итоговый APK SHA-256: `42e0e9d2c2b0693e464a13316628c109edebc2e52270dd4676b4cebd713acb65`.
 - Статус: CI/DEX/подпись/ресурсные проверки пройдены. Пользовательский runtime-тест ещё не выполнен; поведение функций на устройстве (включая LIVE-фильтр и long-press меню) нельзя считать подтверждённым только по CI.
+
+
+## 2026-12-23 — Device test feedback for build #214 and targeted runtime fixes
+
+### User device-test results
+- Build tested: Tik-Tok Ultra Mod 1.4 / TikTok 48.3.3, Actions run #214 (`51265010108`).
+- Launcher/startup UltraMod logo: not visible.
+- LIVE feed filtering: does not hide LIVE cards.
+- Feed comment-action visibility: comments button remains visible when its hide switch is enabled.
+- Quick blacklist long-press: menu opens successfully on device.
+- Actual blacklist filtering: not yet tested; do not mark as verified until a blocked creator/tag/keyword is confirmed absent from the feed.
+
+### Audit findings
+- The #214 splash validation proved that the launcher adaptive icon XML and `drawable/splash` payload were replaced, and that `splash_activity_banner` became transparent. It did not prove that the Android launch activity uses the replaced drawable as its startup logo. Treat startup-logo behavior as unresolved.
+- The 48.3.3 comment hook was inserted at the start of `RightAreaContainerAssem.onViewCreated` and then used a posted recursive search for the later `feed_comment` semantic tag. Device feedback shows this is not sufficient. Change the hook to run immediately after the exact `View.setTag(0x7f0a1a4a, "feed_comment")` call and pass that tagged view directly to `onCommentViewCreated`.
+- The LIVE filter was only guaranteed at the feed-list response hook. Add a second check at `BaseListFragmentPanel.onRenderFirstFrame` through the existing `FeedAdSkip.onAwemeRendered` path, so LIVE items inserted after the response-level list filter are checked when actually displayed.
+- Quick blacklist menu opening is confirmed; blacklist removal/filtering remains unverified.
+
+### Controlled fix attempt
+- Only the experimental branch `ultramod/48.3.3-port` is changed.
+- Comment visibility: moved the 48.3.3 hook to the actual `feed_comment` tag assignment.
+- LIVE filtering: added a render-time fallback using the existing skip-to-next mechanism; the original feed-list filter remains intact.
+- Startup logo: no speculative resource replacement made. Continue identifying the actual launch-window resource before changing it.
+- The next build must validate the new comment hook placement and render-time LIVE hook in final DEX. Runtime success still requires another device test.

@@ -214,11 +214,30 @@ val feedActionVisibilityPatch = bytecodePatch(
         // legacy classes even when the active feed no longer uses them.
         val rightAreaMethod = runCatching { rightAreaContainerOnViewCreated483x }.getOrNull()
         if (rightAreaMethod != null) {
-            // Register at entry; the extension posts the semantic-tag lookup until
-            // TikTok finishes assigning feed_comment inside this method.
+            // Hook the actual comment button immediately after TikTok assigns its semantic tag.
+            val commentTagIndex = rightAreaMethod.instructions.indexOfFirst { instruction ->
+                instruction.opcode == Opcode.CONST_STRING &&
+                    (instruction as? ReferenceInstruction)?.reference.let { reference ->
+                        (reference as? StringReference)?.string == "feed_comment"
+                    }
+            }
+            check(commentTagIndex >= 0) {
+                "RightAreaContainerAssem.onViewCreated has no feed_comment semantic tag"
+            }
+            val commentTagSetIndex = (commentTagIndex + 1 until rightAreaMethod.instructions.size)
+                .firstOrNull { index ->
+                    val instruction = rightAreaMethod.instructions[index]
+                    if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@firstOrNull false
+                    val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    method?.definingClass == ANDROID_VIEW && method.name == "setTag" &&
+                        method.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/Object;")
+                } ?: throw PatchException(
+                    "RightAreaContainerAssem feed_comment tag has no matching View.setTag call.",
+                )
+            val tagCall = rightAreaMethod.instructions[commentTagSetIndex] as FiveRegisterInstruction
             rightAreaMethod.addInstruction(
-                0,
-                "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onRightAreaViewCreated(Landroid/view/View;)V",
+                commentTagSetIndex + 1,
+                "invoke-static { v${tagCall.registerC} }, ${CONTROLLER}->onCommentViewCreated(Landroid/view/View;)V",
             )
         } else {
             val commentMethod = commentComponentOnViewCreated

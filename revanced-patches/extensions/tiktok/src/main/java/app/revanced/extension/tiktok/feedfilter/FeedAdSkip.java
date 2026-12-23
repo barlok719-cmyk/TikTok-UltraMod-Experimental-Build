@@ -27,6 +27,7 @@ public final class FeedAdSkip {
     private static Aweme lastHandled;
     private static Aweme lastBlacklistHandled;
     private static final LocalBlacklistFilter LOCAL_BLACKLIST = new LocalBlacklistFilter();
+    private static final LiveFilter LIVE_FILTER = new LiveFilter();
 
     /** Injected at BaseListFragmentPanel.onRenderFirstFrame with the current Aweme. */
     public static void onAwemeRendered(Aweme aweme) {
@@ -52,6 +53,20 @@ public final class FeedAdSkip {
                 // item reaches the player, a later revisit of the same blocked item is checked
                 // again rather than being permanently exempted.
                 lastBlacklistHandled = null;
+            }
+
+            // Some For-You LIVE cards are inserted after fetchFeedList returns.
+            // Recheck the item reaching the player so those cards cannot bypass the list filter.
+            if (LIVE_FILTER.getEnabled() && LIVE_FILTER.getFiltered(aweme)) {
+                if (aweme != lastHandled) {
+                    Activity activity = getResumedActivity();
+                    if (activity != null) {
+                        lastHandled = aweme;
+                        View decor = activity.getWindow().getDecorView();
+                        Utils.runOnMainThreadDelayed(() -> swipeToNext(decor), 60);
+                    }
+                }
+                return;
             }
 
             if (aweme == lastHandled || !Settings.SKIP_ADS_AT_RENDER.get()) return;
