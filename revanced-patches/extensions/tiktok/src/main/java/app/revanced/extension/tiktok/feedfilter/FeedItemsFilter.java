@@ -24,7 +24,8 @@ public final class FeedItemsFilter {
 
     public static void filter(FollowFeedList followFeedList) {
         if (followFeedList == null) return;
-        filterFeedList(followFeedList.mItems, feed -> (feed != null) ? feed.aweme : null);
+        // TikTok's runtime FollowFeedList field is "items" (not "mItems").
+        filterFeedList(followFeedList.items, feed -> (feed != null) ? feed.aweme : null);
     }
 
     private static <T> void filterFeedList(List<T> list, AwemeExtractor<T> extractor) {
