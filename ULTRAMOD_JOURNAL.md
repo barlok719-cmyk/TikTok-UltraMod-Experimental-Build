@@ -1455,3 +1455,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Исправлен приоритет: сначала разрешаются 48.3.3 методы, legacy методы используются только как fallback.
 - Для двух точек входа используется одиночный `addInstruction(0, ...)`, согласованный с уже подтверждённым способом вставки для остальных feed hooks.
 - Это точечная коррекция выбора целевого метода и вставки; остальные feed hooks и обработчики не менялись. Следующая сборка должна подтвердить фактическое наличие вызовов в двух целевых классах final DEX.
+
+
+## 2026-12-23 — Run #213: исправлена устаревшая проверка Share long-press для TikTok 48.3.3
+
+- Run #213: `51261282985`, commit `ba16db5c034bba66cffec8de568cc0ee3a688a0f`, завершился с `failure` на этапе `Validate final signed UltraMod APK`.
+- Причина сбоя установлена по финальному DEX-артефакту `17634135711`: диагностический скрипт проверял только старые callback `VideoShareAssem.jt()Z` и `Vt()Z`, но TikTok 48.3.3 использует `VideoShareAssem.Au()Z`.
+- В финальном `VideoShareAssem.smali` метод `Au()Z` присутствует и содержит вызов `LocalBlacklistShareAction.handleShareLongPress(View)Z` с условной обработкой результата. Patch log также подтверждает: `Local blacklist Share touch-hold hook installed: VideoShareAssem callback`.
+- В том же DEX-отчёте: CORE EXTENSION VALIDATION PASS (13/13), FEED ACTION VISIBILITY VALIDATION PASS (6/6 компонентных хуков и все требуемые обработчики).
+- Исправлен только диагностический скрипт `tools/tiktok_accent/dex_diagnostics.py`: проверка Share callback теперь принимает `jt()Z`, `Vt()Z` и `Au()Z`. Сам обработчик и логика патча не менялись.
+- Коммит исправления валидатора: `8dd70f7eabfdbf8f453a1dd9a3c606eb86e28432`.
+- Статус: ожидается новая сборка после исправления валидатора. Run #213 не считать финальной проверенной сборкой; APK не выдавать как готовый до успешной повторной проверки и проверки подписи/версии.
