@@ -60,7 +60,7 @@ def main() -> int:
     parser.add_argument(
         "--validate-share-hook",
         action="store_true",
-        help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z (48.1.x) or Vt()Z (48.2.3).",
+        help="Fail unless the final APK contains the expected Share long-press hook in VideoShareAssem.jt()Z (48.1.x), Vt()Z (48.2.3), or Au()Z (48.3.3).",
     )
     parser.add_argument(
         "--validate-feed-action-hooks",
@@ -293,7 +293,7 @@ def main() -> int:
                         continue
 
                     for method_match in re.finditer(
-                        r"(?ms)^\.method [^\n]*\b(jt|Vt)\(\)Z\s*\n(.*?)^\.end method\s*$",
+                        r"(?ms)^\.method [^\n]*\b(jt|Vt|Au)\(\)Z\s*\n(.*?)^\.end method\s*$",
                         source,
                     ):
                         method_name = method_match.group(1)
@@ -308,7 +308,7 @@ def main() -> int:
 
                 if len(share_matches) != 1:
                     raise RuntimeError(
-                        "Expected exactly one validated VideoShareAssem Share long-press callback (jt()Z or Vt()Z); "
+                        "Expected exactly one validated VideoShareAssem Share long-press callback (jt()Z, Vt()Z, or Au()Z); "
                         f"found {len(share_matches)} matches: {share_matches}"
                     )
                 if not handler_definition_found:
