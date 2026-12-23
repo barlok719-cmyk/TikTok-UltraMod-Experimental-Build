@@ -37,11 +37,11 @@ TARGET_CLASSES = {
 }
 FEED_COMPONENT_HOOKS = {
     "Lcom/ss/android/ugc/aweme/feed/assem/digg/VideoDiggAssem;": "onLikeViewCreated",
-    "Lcom/ss/android/ugc/aweme/feed/assem/videocomment/VideoCommentAssem;": "onCommentViewCreated",
     "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;": "onFavoriteViewCreated",
     "Lcom/ss/android/ugc/aweme/feed/assem/share/VideoShareAssem;": "onShareViewCreated",
-    "Lcom/ss/android/ugc/aweme/feed/assem/avatar/FeedAvatarAssemWrap;": "onAvatarViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/assem/avatar/FeedAvatarDefaultAssem;": "onAvatarViewCreated",
     "Lcom/ss/android/ugc/aweme/feed/assem/music/VideoMusicCoverAssem;": "onMusicViewCreated",
+    "Lcom/ss/android/ugc/aweme/feed/assem/container/RightAreaContainerAssem;": "onRightAreaViewCreated",
 }
 FEED_VISIBILITY_CLASS = "Lapp/revanced/extension/tiktok/feed/FeedActionVisibility;"
 
@@ -221,6 +221,7 @@ def main() -> int:
                             "onShareViewCreated",
                             "onAvatarViewCreated",
                             "onMusicViewCreated",
+                            "onRightAreaViewCreated",
                         ):
                             method_match = re.search(
                                 rf"(?ms)^\.method [^\n]*\b{method_name}\(Landroid/view/View;\)V\s*\n(.*?)^\.end method\s*$",
@@ -230,12 +231,13 @@ def main() -> int:
                                 extension_methods[method_name] = True
 
                     if descriptor == "Lcom/ss/android/ugc/aweme/feed/favorite/VideoFavoriteAssem;":
-                        state_method = re.search(
-                            r"(?ms)^\.method [^\n]*\bTt\(LX/08xz;\)V\s*\n(.*?)^\.end method\s*$",
-                            source,
-                        )
-                        if state_method and "FeedActionVisibility;->onFavoriteStateChanged(Landroid/view/View;)V" in state_method.group(1):
-                            favorite_state_hook_found = True
+                        for state_signature in (r"Tt\(LX/08xz;\)V", r"Fu\(LX/08nk;\)V"):
+                            state_method = re.search(
+                                rf"(?ms)^\.method [^\n]*\b{state_signature}\s*\n(.*?)^\.end method\s*$",
+                                source,
+                            )
+                            if state_method and "FeedActionVisibility;->onFavoriteStateChanged(Landroid/view/View;)V" in state_method.group(1):
+                                favorite_state_hook_found = True
 
                 missing_components = sorted(set(FEED_COMPONENT_HOOKS) - set(found_component_hooks))
                 required_extension_methods = {
