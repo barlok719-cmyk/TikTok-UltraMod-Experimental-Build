@@ -1398,3 +1398,29 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Обновлён `seekbar/Fingerprints.kt`: добавлены точные fingerprints `LX/06ad;->LJFF(Aweme)Z` и `LX/06ad;->LJIIJ(Z)I`.
 - Изменения сделаны только в `ultramod/48.3.3-port`; стабильные и предыдущие ветки не менялись.
 - Новая сборка должна подтвердить применение обоих патчей к реальному 48.3.3 DEX. До результата CI и device test эти функции не считать проверенными.
+
+## 2026-12-23 — TikTok 48.3.3: feed action hooks and final validation run #51240577986
+
+### Result of run #51240577986
+- All nine explicitly selected ReVanced patches succeeded, including `Profile background` and `Show seekbar` after the new 48.3.3 fingerprints.
+- The APK was merged and signed; package/version and signing certificate verification succeeded.
+- Final DEX validation then failed because the workflow did not enable `Feed action visibility` or `Hide feed top panel` for branch `ultramod/48.3.3-port`. The branch was missing from the workflow's legacy branch allow-list. This was not a patch fingerprint failure.
+- Final APK SHA-256 from validation report: `87af8f97626ca8e85092f4da618817a5dadeb5abf3e77bd44b07e11675f34a6a` (not published as a usable build because feed action hooks were absent).
+
+### TikTok 48.3.3 source changes confirmed from source DEX
+- `VideoDiggAssem.onViewCreated(View)` remains present.
+- `VideoFavoriteAssem.onViewCreated(View)` remains present; its state callback changed to `Fu(LX/08nk;)V` and still contains `VideoFavoriteAssem showFavoriteState`.
+- `VideoShareAssem.onViewCreated(View)` remains present; long-press callback changed to `Au()Z` and contains both original event markers `long_press_more_button` and `video_share_button_long_click`.
+- `VideoMusicCoverAssem.onViewCreated(View)` remains present.
+- Avatar component changed from `FeedAvatarAssemWrap` to `FeedAvatarDefaultAssem`; the new onViewCreated method has no superclass call, so its hook must be inserted before RETURN_VOID.
+- The old `VideoCommentAssem` no longer appears in 48.3.3 source DEX. `RightAreaContainerAssem.onViewCreated(View)` tags its comment child with keyed tag `0x7f0a1a4a` and semantic value `feed_comment`.
+
+### Changes applied only to `ultramod/48.3.3-port`
+- Added 48.3.3 fingerprints and fallback injection for `RightAreaContainerAssem` comment view and `FeedAvatarDefaultAssem` avatar view.
+- Added 48.3.3 Share callback `VideoShareAssem.Au()Z` and favorite-state callback `VideoFavoriteAssem.Fu(LX/08nk;)V`.
+- Added `FeedActionVisibility.onRightAreaViewCreated(View)` which locates the tagged `feed_comment` child recursively and delegates to the existing comment visibility controller.
+- Updated DEX validation to require the new 48.3.3 component classes and callback signatures.
+- Added `ultramod/48.3.3-port` to the workflow branch allow-list so `Feed action visibility` and `Hide feed top panel` are explicitly enabled.
+- Avatar injection was corrected to insert before return when the new avatar Assem has no invoke-super instruction.
+- These hooks are not yet verified: wait for CI patch diagnostics and final DEX validation, then device-test visibility switches and Share long press.
+- New run triggered by final code commit `e5e50d4e8b911722d49de34e8ad7fccfa0e77375`; run ID `51245767911`.
