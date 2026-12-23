@@ -1424,3 +1424,15 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Avatar injection was corrected to insert before return when the new avatar Assem has no invoke-super instruction.
 - These hooks are not yet verified: wait for CI patch diagnostics and final DEX validation, then device-test visibility switches and Share long press.
 - New run triggered by final code commit `e5e50d4e8b911722d49de34e8ad7fccfa0e77375`; run ID `51245767911`.
+
+
+## 2026-12-23 — Build #51245767911 failure and workflow allow-list correction
+
+- Run: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51245767911
+- Commit under test: `e5e50d4e8b911722d49de34e8ad7fccfa0e77375`.
+- ReVanced patch compilation, APK merge, signing and package/version/signature checks completed; final signed-APK DEX validation failed.
+- Root cause confirmed from `patch-original.log`: both `Feed action visibility` and `Hide feed top panel` were explicitly disabled. The 48.3.3 branch had been added to the resource-audit allow-list but was accidentally omitted from the separate allow-list that populates `FEED_ACTION_ARGS` and `FEED_TOP_PANEL_ARGS`.
+- As a result, the six missing feed component hooks reported by final DEX validation were never attempted in this run. This run does not prove that the new 48.3.3 fingerprints or hook insertions fail; they were skipped.
+- Corrected only the migration branch workflow condition in `.github/workflows/tiktok-patcher.yml`; added `refs/heads/ultramod/48.3.3-port` to the feed action/top-panel patch allow-list.
+- Workflow fix commit: `b57e0ef2dfacf7e60dc8dd74374234a1862cfdaa`.
+- Next step: run a fresh build and inspect `patch-original.log` first. Both feed patches must show as selected/succeeded (not disabled); then validate the final signed APK DEX hooks. No APK from failed run #51245767911 is approved for installation.
