@@ -1368,3 +1368,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 4. Share panel изменился заметно; `SkeletonSharePanelFragment` и внутренние share-panel методы нельзя переносить по старым obfuscated сигнатурам. Начинать с заново подтверждённого `VideoShareAssem.onViewCreated(View)` и проверять назначение long-press listener.
 5. Все resource patch helpers должны разрешать ресурсы по имени из актуального `resources.arsc`, а не по ID из 48.2.3.
 6. Стабильные ветки не менялись. В рамках сравнения production-код не менялся, APK 48.3.3 UltraMod не собирался и на устройстве не тестировался.
+
+
+## 2026-12-23 — FollowFeedList runtime field correction and first 48.3.3 build
+
+- Corrected compile-only stub `FollowFeedList.java`: `mItems` → `items`, matching the verified runtime DEX field in TikTok 48.2.3 and 48.3.3.
+- Corrected `FeedItemsFilter.filter(FollowFeedList)` to read `followFeedList.items`. The filtering order and existing filter list were not changed.
+- Added isolated branch `ultramod/48.3.3-port` to the patch workflow trigger. The workflow now selects TikTok 48.3.3 by default on this branch; other branches retain 48.2.3 as their default.
+- First controlled build triggered: run `51233649399`, commit `52583f1b50e286775bbd199a108e73ac465770cb`.
+- Build is currently running. No success or runtime compatibility claim until the workflow completes and the resulting patch report is inspected. Device testing remains outstanding.
