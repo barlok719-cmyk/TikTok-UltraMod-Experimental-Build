@@ -221,10 +221,10 @@ val feedActionVisibilityPatch = bytecodePatch(
         } else {
             // TikTok 48.3.3 moved the comment action into the tagged RightAreaContainer.
             val rightAreaMethod = rightAreaContainerOnViewCreated483x
-            val rightAreaReturn = rightAreaMethod.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
-            check(rightAreaReturn >= 0) { "RightAreaContainerAssem.onViewCreated has no return instruction" }
-            rightAreaMethod.addInstruction(
-                rightAreaReturn,
+            // Inject at method entry. The extension posts its lookup so TikTok has time
+            // to assign the semantic tags to the child views later in this method.
+            rightAreaMethod.addInstructions(
+                0,
                 "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onRightAreaViewCreated(Landroid/view/View;)V",
             )
         }
@@ -254,17 +254,11 @@ val feedActionVisibilityPatch = bytecodePatch(
         val avatarMethod = runCatching { avatarComponentOnViewCreated }.getOrNull()
             ?: runCatching { avatarDefaultComponentOnViewCreated483x }.getOrNull()
             ?: throw PatchException("Feed avatar component onViewCreated was not found.")
-        val avatarSuper = avatarMethod.indexOfFirstInstruction(Opcode.INVOKE_SUPER)
-        val avatarHookIndex = if (avatarSuper >= 0) {
-            avatarSuper + 1
-        } else {
-            // TikTok 48.3.3 FeedAvatarDefaultAssem has no superclass call in onViewCreated.
-            avatarMethod.indexOfFirstInstructionReversed(Opcode.RETURN_VOID).also {
-                check(it >= 0) { "Feed avatar component onViewCreated has no return instruction" }
-            }
-        }
-        avatarMethod.addInstruction(
-            avatarHookIndex,
+        // Register the dedicated avatar root at method entry. The component root is
+        // already supplied by TikTok, and this avoids relying on a superclass call
+        // (which FeedAvatarDefaultAssem does not have in 48.3.3).
+        avatarMethod.addInstructions(
+            0,
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onAvatarViewCreated(Landroid/view/View;)V",
         )
 

@@ -49,8 +49,16 @@ public final class FeedActionVisibility {
 
     /** TikTok 48.3.3 keeps the comment action as a tagged child of RightAreaContainerAssem. */
     public static void onRightAreaViewCreated(View componentRoot) {
-        View commentRoot = findTaggedDescendant(componentRoot, "feed_comment");
-        onCommentViewCreated(commentRoot);
+        if (componentRoot == null) {
+            onCommentViewCreated(null);
+            return;
+        }
+        // RightAreaContainerAssem assigns "feed_comment" during onViewCreated.
+        // The patch calls this method at entry, so defer lookup until that binding finishes.
+        componentRoot.post(() -> {
+            View commentRoot = findTaggedDescendant(componentRoot, "feed_comment");
+            onCommentViewCreated(commentRoot);
+        });
     }
 
     private static View findTaggedDescendant(View root, String expectedTag) {

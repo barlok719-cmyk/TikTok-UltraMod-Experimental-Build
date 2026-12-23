@@ -1436,3 +1436,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Corrected only the migration branch workflow condition in `.github/workflows/tiktok-patcher.yml`; added `refs/heads/ultramod/48.3.3-port` to the feed action/top-panel patch allow-list.
 - Workflow fix commit: `b57e0ef2dfacf7e60dc8dd74374234a1862cfdaa`.
 - Next step: run a fresh build and inspect `patch-original.log` first. Both feed patches must show as selected/succeeded (not disabled); then validate the final signed APK DEX hooks. No APK from failed run #51245767911 is approved for installation.
+
+
+## 2026-12-23 — TikTok 48.3.3: исправление двух feed hooks после run #51249910048
+
+- Run #51249910048: `Feed action visibility` и `Hide feed top panel` уже применились успешно; сборка APK, выравнивание, подпись и базовая проверка прошли.
+- Финальная DEX-проверка выявила отсутствие вызовов `onAvatarViewCreated` в `FeedAvatarDefaultAssem.onViewCreated` и `onRightAreaViewCreated` в `RightAreaContainerAssem.onViewCreated`. Остальные четыре component hooks и обработчики расширения присутствуют.
+- По итоговому DEX установлено, что оба метода присутствуют, но вставка через вычисление индекса последнего `RETURN_VOID` не сохранилась в собранном DEX. Исправляем способ инъекции, а не fingerprints или набор функций.
+- Для обоих методов вызовы перенесены на вход метода через `addInstructions(0, ...)`, чтобы использовать прямую точку входа вместо вычисления позиции возврата.
+- Для комментария lookup семантического тега `feed_comment` отложен через `View.post`: TikTok назначает этот тег позже в теле `RightAreaContainerAssem.onViewCreated`. Это сохраняет правильную последовательность и не возвращает старый brittle resource-ID lookup.
+- Изменения только в `ultramod/48.3.3-port`. Следующий CI run должен подтвердить оба вызова в final DEX; до этого APK не устанавливать как готовую сборку.
