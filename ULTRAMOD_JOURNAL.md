@@ -1524,3 +1524,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Minimal correction committed as `52cf09ba09328193af8fbf45b794d5e6fea5bfb5`: changed only the regex to the same single-escaped pattern style already used by adjacent validator checks. No production patch/hook behavior was changed.
 - This is a validator false negative diagnosis based on source inspection; build #216 APK did not pass final validation and must not be treated as releasable. The corrected validator requires a fresh Actions run before the APK can be accepted.
 - Runtime issues from user test #214 remain unresolved/unverified: startup logo absent, LIVE feed cards not hidden, comment button remains visible; Quick Share long-press blacklist menu opens successfully; actual blacklist filtering not yet tested.
+
+
+## 2026-12-24 — TikTok 48.3.3: возврат comment hook на уровень RightAreaContainerAssem
+
+- Пользователь подтвердил, что в сборке #217 кнопка комментариев остаётся видимой при включённом скрытии.
+- Сопоставление реализации с рабочей 48.1.3 показало регрессию: старый вариант находил вложенный action container внутри Assem root; текущий 48.3.3 patch напрямую передавал receiver вызова `View.setTag(..., "feed_comment")` в `onCommentViewCreated`, то есть регистрировал сам tagged View как отдельный root.
+- Исправлен только `FeedActionVisibilityPatch.kt` в ветке `ultramod/48.3.3-port`: прямой hook на receiver `setTag` удалён; hook снова передаёт root `RightAreaContainerAssem.onViewCreated(View)` в существующий `onRightAreaViewCreated(View)`, который после binding ищет потомка по keyed semantic tag `feed_comment`.
+- Ветка/коммит: `5f5261348a31bd71cda0585aa9797163a5b9d51f`.
+- Не менялись LIVE-фильтр, logo/splash, SIM spoof, blacklist и Share long-press.
+- Ожидается CI run. Даже при успешной сборке скрытие комментариев остаётся неподтверждённым до проверки на устройстве; если кнопка останется видимой, следующий шаг — targeted hierarchy diagnostic tagged View + parent/children, без скрытия родительской панели целиком.
