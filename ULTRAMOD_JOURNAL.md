@@ -1507,3 +1507,10 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - LIVE filtering: added a render-time fallback using the existing skip-to-next mechanism; the original feed-list filter remains intact.
 - Startup logo: no speculative resource replacement made. Continue identifying the actual launch-window resource before changing it.
 - The next build must validate the new comment hook placement and render-time LIVE hook in final DEX. Runtime success still requires another device test.
+
+
+### #215 failure diagnosis and validator correction
+- Run #215 (`51285978152`) compiled and produced a signed APK, but final DEX validation failed because the validator still required `RightAreaContainerAssem.onViewCreated` to call the legacy `onRightAreaViewCreated` method.
+- The new 48.3.3 implementation intentionally calls `onCommentViewCreated(View)` immediately after TikTok assigns the `feed_comment` tag inside that same method. The actual hook was present; the validation rule was stale.
+- Updated `tools/tiktok_accent/dex_diagnostics.py` to accept either the legacy root handler or the new direct comment-button handler for RightAreaContainerAssem, while retaining all other component and extension checks.
+- No production hook behavior changed in this correction. Await a fresh successful final-APK DEX validation before requesting device retest.

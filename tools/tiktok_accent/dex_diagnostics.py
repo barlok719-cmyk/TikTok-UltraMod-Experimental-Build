@@ -203,15 +203,23 @@ def main() -> int:
                     if descriptor in FEED_COMPONENT_HOOKS:
                         expected_method = FEED_COMPONENT_HOOKS[descriptor]
                         on_view_created = re.search(
-                            r"(?ms)^\.method [^\n]*\bonViewCreated\(Landroid/view/View;\)V\s*\n(.*?)^\.end method\s*$",
+                            r"(?ms)^\\.method [^\\n]*\\bonViewCreated\\(Landroid/view/View;\\)V\\s*\\n(.*?)^\\.end method\\s*$",
                             source,
                         )
-                        if on_view_created and (
-                            f"FeedActionVisibility;->{expected_method}(Landroid/view/View;)V"
-                            in on_view_created.group(1)
-                        ):
-                            found_component_hooks[descriptor] = expected_method
-
+                        if on_view_created:
+                            body = on_view_created.group(1)
+                            # TikTok 48.3.3 calls the comment handler directly after
+                            # assigning the feed_comment semantic tag. Accept it as
+                            # the new RightAreaContainerAssem hook.
+                            if descriptor == "Lcom/ss/android/ugc/aweme/feed/assem/container/RightAreaContainerAssem;":
+                                valid_hook = (
+                                    f"FeedActionVisibility;->{expected_method}(Landroid/view/View;)V" in body
+                                    or "FeedActionVisibility;->onCommentViewCreated(Landroid/view/View;)V" in body
+                                )
+                            else:
+                                valid_hook = f"FeedActionVisibility;->{expected_method}(Landroid/view/View;)V" in body
+                            if valid_hook:
+                                found_component_hooks[descriptor] = expected_method
                     if descriptor == FEED_VISIBILITY_CLASS:
                         for method_name in (
                             "onLikeViewCreated",
