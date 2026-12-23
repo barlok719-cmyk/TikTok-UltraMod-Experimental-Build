@@ -126,6 +126,54 @@ jobs:
               f.write("DEX index: index/smali-class-method-index.tsv\n")
           PY
 
+      - name: Extract feed comment action layout definitions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p index/comment-layouts
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+
+          root = Path("decoded/res")
+          output = Path("index/comment-layouts")
+          patterns = [
+              re.compile(r"@\\+?id/gap\\b"),
+              re.compile(r"feed_comment", re.IGNORECASE),
+              re.compile(r"common_feed_layout_video_(?:comment|right)", re.IGNORECASE),
+          ]
+          report = []
+          copied = 0
+          for source in sorted(root.rglob("*.xml")):
+              try:
+                  lines = source.read_text(encoding="utf-8", errors="replace").splitlines()
+              except OSError:
+                  continue
+              hits = [i for i, line in enumerate(lines) if any(p.search(line) for p in patterns)]
+              if not hits:
+                  continue
+              relative = source.relative_to(root)
+              destination = output / relative
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+              copied += 1
+              report.append(f"FILE: {relative} | lines={len(lines)} | hits={len(hits)}")
+              windows = []
+              for hit in hits:
+                  lo, hi = max(0, hit - 12), min(len(lines), hit + 13)
+                  if any(not (hi <= a or lo >= b) for a, b in windows):
+                      continue
+                  windows.append((lo, hi))
+              for lo, hi in windows:
+                  report.extend(f"{i+1:5}: {lines[i]}" for i in range(lo, hi))
+                  report.append("...")
+          (output / "layout-search-report.txt").write_text(
+              "\\n".join(report) + "\\n", encoding="utf-8"
+          )
+          print(f"Matching XML files copied: {copied}")
+          print((output / "layout-search-report.txt").read_text(encoding="utf-8")[:30000])
+          PY
+
       - name: Upload source index
         uses: actions/upload-artifact@v4
         with:
