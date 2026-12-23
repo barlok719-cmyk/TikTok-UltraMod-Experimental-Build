@@ -210,22 +210,23 @@ val feedActionVisibilityPatch = bytecodePatch(
         // VideoCommentAssem finishes binding its action view after the superclass call.
         // Install the visibility hook at the method's final return so TikTok cannot
         // overwrite it during the remainder of onViewCreated.
-        val commentMethod = runCatching { commentComponentOnViewCreated }.getOrNull()
-        if (commentMethod != null) {
+        // Prefer the 48.3.3 container whenever it exists. Some APK builds retain
+        // legacy classes even when the active feed no longer uses them.
+        val rightAreaMethod = runCatching { rightAreaContainerOnViewCreated483x }.getOrNull()
+        if (rightAreaMethod != null) {
+            // Register at entry; the extension posts the semantic-tag lookup until
+            // TikTok finishes assigning feed_comment inside this method.
+            rightAreaMethod.addInstruction(
+                0,
+                "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onRightAreaViewCreated(Landroid/view/View;)V",
+            )
+        } else {
+            val commentMethod = commentComponentOnViewCreated
             val commentReturn = commentMethod.indexOfFirstInstructionReversed(Opcode.RETURN_VOID)
             check(commentReturn >= 0) { "VideoCommentAssem.onViewCreated has no return instruction" }
             commentMethod.addInstruction(
                 commentReturn,
                 "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onCommentViewCreated(Landroid/view/View;)V",
-            )
-        } else {
-            // TikTok 48.3.3 moved the comment action into the tagged RightAreaContainer.
-            val rightAreaMethod = rightAreaContainerOnViewCreated483x
-            // Inject at method entry. The extension posts its lookup so TikTok has time
-            // to assign the semantic tags to the child views later in this method.
-            rightAreaMethod.addInstructions(
-                0,
-                "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onRightAreaViewCreated(Landroid/view/View;)V",
             )
         }
 
@@ -251,8 +252,10 @@ val feedActionVisibilityPatch = bytecodePatch(
             )
         shareHoldCallback.routeShareTouchLongPress()
 
-        val avatarMethod = runCatching { avatarComponentOnViewCreated }.getOrNull()
-            ?: runCatching { avatarDefaultComponentOnViewCreated483x }.getOrNull()
+        // Prefer the 48.3.3 avatar Assem. Legacy wrapper classes may remain in
+        // the APK even though the current feed binds FeedAvatarDefaultAssem.
+        val avatarMethod = runCatching { avatarDefaultComponentOnViewCreated483x }.getOrNull()
+            ?: runCatching { avatarComponentOnViewCreated }.getOrNull()
             ?: throw PatchException("Feed avatar component onViewCreated was not found.")
         // Register the dedicated avatar root at method entry. The component root is
         // already supplied by TikTok, and this avoids relying on a superclass call
