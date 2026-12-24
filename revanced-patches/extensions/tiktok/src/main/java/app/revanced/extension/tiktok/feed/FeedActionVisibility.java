@@ -36,6 +36,7 @@ public final class FeedActionVisibility {
     private static final Map<View, FavoriteVisibilityGuard> FAVORITE_GUARDS = new WeakHashMap<>();
     private static final Map<View, CommentVisibilityGuard> COMMENT_GUARDS = new WeakHashMap<>();
     private static final Map<Integer, String> DIAGNOSTICS = new LinkedHashMap<>();
+    private static volatile String COMMENT_HIERARCHY_DIAGNOSTIC = "Ожидается создание контейнера комментариев.";
 
     private FeedActionVisibility() { }
 
@@ -63,6 +64,7 @@ public final class FeedActionVisibility {
         componentRoot.post(() -> {
             View semanticRoot = findTaggedDescendant(componentRoot, "feed_comment");
             if (semanticRoot == null) {
+                COMMENT_HIERARCHY_DIAGNOSTIC = "feed_comment не найден после View.post. Иерархия RightAreaContainerAssem:\\n" + describeHierarchy(componentRoot);
                 updateDiagnostic(COMMENT, "Комментарии: semantic tag feed_comment не найден");
                 onCommentViewCreated(null);
                 return;
@@ -71,6 +73,7 @@ public final class FeedActionVisibility {
             // Port the old 47/48 nested action-container strategy. In builds where
             // the semantic anchor itself is the action, retain it as a safe fallback.
             View actionContainer = findByName(semanticRoot, "exo");
+            COMMENT_HIERARCHY_DIAGNOSTIC = "feed_comment найден. Semantic view и его родители/потомки:\\n" + describeHierarchy(semanticRoot);
             if (actionContainer == null) {
                 updateDiagnostic(COMMENT,
                         "Комментарии: feed_comment найден; вложенный exo отсутствует, используется semantic View");
@@ -80,6 +83,47 @@ public final class FeedActionVisibility {
             }
             onCommentViewCreated(actionContainer);
         });
+    }
+
+    /** Compact, user-visible runtime snapshot for the temporary 48.3.3 comment diagnosis. */
+    private static String describeHierarchy(View root) {
+        if (root == null) return "<null>";
+        StringBuilder out = new StringBuilder();
+        appendHierarchy(root, out, 0, new int[]{0});
+        View parent = root.getParent() instanceof View ? (View) root.getParent() : null;
+        int depth = 0;
+        while (parent != null && depth++ < 3) {
+            out.append("\\nPARENT ").append(describeView(parent));
+            parent = parent.getParent() instanceof View ? (View) parent.getParent() : null;
+        }
+        return out.toString();
+    }
+
+    private static void appendHierarchy(View view, StringBuilder out, int depth, int[] count) {
+        if (view == null || count[0] >= 70 || depth > 5) return;
+        count[0]++;
+        out.append("\\n").append(depth == 0 ? "ROOT " : "  ".repeat(depth))
+                .append(describeView(view));
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount() && count[0] < 70; i++) {
+                appendHierarchy(group.getChildAt(i), out, depth + 1, count);
+            }
+        }
+    }
+
+    private static String describeView(View view) {
+        String id = view.getId() == View.NO_ID ? "NO_ID" : "0x" + Integer.toHexString(view.getId());
+        String resource = "unknown";
+        try {
+            if (view.getId() != View.NO_ID) resource = view.getResources().getResourceEntryName(view.getId());
+        } catch (Exception ignored) { }
+        Object keyedTag = view.getTag(RIGHT_AREA_SEMANTIC_TAG_KEY);
+        return view.getClass().getName() + " id=" + id + "/" + resource
+                + " visibility=" + view.getVisibility()
+                + " attached=" + view.isAttachedToWindow()
+                + " keyedTag=" + String.valueOf(keyedTag)
+                + " children=" + (view instanceof ViewGroup ? ((ViewGroup) view).getChildCount() : 0);
     }
 
     private static View findTaggedDescendant(View root, String expectedTag) {
@@ -197,9 +241,9 @@ public final class FeedActionVisibility {
                 if (result.length() > 0) result.append("\n");
                 result.append(message);
             }
-            return result.length() == 0
-                    ? "Компонентные хуки ленты ожидают создания элементов"
-                    : result.toString();
+            if (result.length() == 0) result.append("Компонентные хуки ленты ожидают создания элементов");
+            result.append("\\n\\nДиагностика комментариев 48.3.3:\\n").append(COMMENT_HIERARCHY_DIAGNOSTIC);
+            return result.toString();
         }
     }
 
