@@ -1550,3 +1550,18 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
   4. Для выбранного target остаётся механизм 48.2.x: `INVISIBLE`, сохранение исходной видимости и `CommentVisibilityGuard` на `OnPreDraw`.
 - Изменён только extension-код comment target resolution. Kotlin hook, LIVE, logo/splash, SIM spoof, blacklist, long-press и остальные feed hooks не менялись.
 - Это обоснованный порт старой логики, но runtime-результат ещё не подтверждён. После CI нужно проверить скрытие комментариев на устройстве и восстановление кнопки при выключении настройки.
+
+
+
+## 2026-12-24 — #219 runtime retest: comment button still visible; diagnostic build
+
+- Пользователь повторно проверил сборку #219 (run `51481540075`): результат без изменений, переключатель скрытия комментариев не убирает кнопку.
+- #219 закрывает только вопрос компиляции/наличия кода в DEX; runtime-цель не достигнута. Не считать ни #218, ни #219 рабочим решением.
+- Проверка исходников выявила важный диагностический пробел: `FeedActionVisibility.diagnosticSummary()` формировал сведения, но комментарий в коде прямо указывал, что они пишутся в Logcat и намеренно не показываются в настройках. Поэтому предыдущие сообщения о ненайденном semantic tag / target не были доступны пользователю.
+- Подготовлена диагностическая сборка без изменения алгоритма скрытия:
+  - `FeedActionVisibility.java` собирает снимок реальной иерархии `RightAreaContainerAssem` после отложенного callback: классы View, ID/resource name, visibility, attached state, keyed tag `0x7f0a1a4a`, число дочерних элементов, а также ближайшие родители.
+  - Снимок и текущие component diagnostics добавлены в диалог «Диагностика комментариев» на странице «Лента и фильтрация».
+  - Диалог поддерживает копирование полного текста в буфер обмена.
+- Изменены только `FeedActionVisibility.java` и `UltraModSettingsFragment.java`; production targeting/hide logic, LIVE, splash/logo, SIM spoof, blacklist и Share long-press не менялись.
+- Коммиты: `90e20a30b0269f89ab100c59c2ff1a5393e33c86` (снимок иерархии), `1f3c84bd68494b355f53b1d56834bdac59ece87f` (вывод диагностики в UI).
+- Следующая сборка предназначена для получения runtime-структуры View. Это не заявка на исправление скрытия: после теста нужно прочитать диагностический вывод и только затем выбирать реальный target.
