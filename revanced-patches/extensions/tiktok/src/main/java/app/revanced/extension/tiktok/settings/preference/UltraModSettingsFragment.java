@@ -289,6 +289,7 @@ public class UltraModSettingsFragment extends Fragment {
             addSectionLabel("КНОПКИ ПОВЕРХ ВИДЕО");
             addToggle("Скрывать лайки", "Убирать кнопку лайка и её счётчик.", Settings.HIDE_FEED_LIKES, FeedActionVisibility::refresh);
             addToggle("Скрывать комментарии", "Убирать кнопку комментариев и её счётчик.", Settings.HIDE_FEED_COMMENTS, FeedActionVisibility::refresh);
+            addActionRow("Диагностика комментариев", "Показать данные последнего открытия ленты", "Временная диагностика 48.3.3: типы View, ID, semantic tag и фактическая видимость.", this::showCommentDiagnostics);
             addToggle("Скрывать избранное", "Убирать кнопку добавления в избранное и её счётчик.", Settings.HIDE_FEED_FAVORITES, FeedActionVisibility::refresh);
             addToggle("Скрывать «Поделиться»", "Убирать кнопку отправки и её счётчик.", Settings.HIDE_FEED_SHARE, FeedActionVisibility::refresh);
             addToggle("Скрывать аватар автора", "Убирать аватар из правой панели видео.", Settings.HIDE_FEED_AVATAR, FeedActionVisibility::refresh);
@@ -374,6 +375,21 @@ public class UltraModSettingsFragment extends Fragment {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = dp(9);
         content.addView(row, params);
+    }
+
+    private void showCommentDiagnostics() {
+        new AlertDialog.Builder(getActivity())
+                .setTitle("Диагностика комментариев")
+                .setMessage(FeedActionVisibility.diagnosticSummary())
+                .setPositiveButton("Закрыть", null)
+                .setNeutralButton("Копировать", (dialog, which) -> {
+                    android.content.ClipboardManager clipboard =
+                            (android.content.ClipboardManager) getActivity().getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) clipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText("UltraMod comment diagnostics",
+                                    FeedActionVisibility.diagnosticSummary()));
+                })
+                .show();
     }
 
     private void showRestartPrompt() {
