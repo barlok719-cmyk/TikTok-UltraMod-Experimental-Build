@@ -1534,3 +1534,19 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Ветка/коммит: `5f5261348a31bd71cda0585aa9797163a5b9d51f`.
 - Не менялись LIVE-фильтр, logo/splash, SIM spoof, blacklist и Share long-press.
 - Ожидается CI run. Даже при успешной сборке скрытие комментариев остаётся неподтверждённым до проверки на устройстве; если кнопка останется видимой, следующий шаг — targeted hierarchy diagnostic tagged View + parent/children, без скрытия родительской панели целиком.
+
+
+## 2026-12-24 — TikTok 48.3.3: перенос прежнего поиска вложенного comment action container
+
+- Пользователь сообщил, что сборка #218 не дала результата: кнопка комментариев остаётся видимой.
+- Повторно сопоставлены реализации:
+  - 48.1.3: `onCommentViewCreated` не скрывал произвольный Assem root; он искал внутри него вложенный view по Android resource name `exo` и регистрировал именно найденный action container.
+  - 48.2.3: переход на dedicated `VideoCommentAssem.onViewCreated` + `INVISIBLE` и `CommentVisibilityGuard` с повторным применением на `OnPreDraw`.
+  - 48.3.3: фактический feed использует `RightAreaContainerAssem`; он назначает keyed semantic tag `feed_comment` view с ID `0x7f0a18b7`. Прежний #218 находил tagged view, но регистрировал его как корневой target, не повторяя старый шаг поиска вложенного action container.
+- Применён гибридный перенос в `FeedActionVisibility.java`:
+  1. После завершения binding находится semantic descendant `feed_comment` по keyed tag `0x7f0a1a4a`.
+  2. Внутри него ищется вложенный view с resource name `exo`, как в рабочем 48.1.x варианте.
+  3. Если `exo` отсутствует, используется сам semantic View как fallback.
+  4. Для выбранного target остаётся механизм 48.2.x: `INVISIBLE`, сохранение исходной видимости и `CommentVisibilityGuard` на `OnPreDraw`.
+- Изменён только extension-код comment target resolution. Kotlin hook, LIVE, logo/splash, SIM spoof, blacklist, long-press и остальные feed hooks не менялись.
+- Это обоснованный порт старой логики, но runtime-результат ещё не подтверждён. После CI нужно проверить скрытие комментариев на устройстве и восстановление кнопки при выключении настройки.
