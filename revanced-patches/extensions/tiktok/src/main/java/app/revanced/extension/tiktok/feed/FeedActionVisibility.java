@@ -47,17 +47,38 @@ public final class FeedActionVisibility {
         registerRoot(componentRoot, COMMENT);
     }
 
-    /** TikTok 48.3.3 keeps the comment action as a tagged child of RightAreaContainerAssem. */
+    /**
+     * TikTok 48.3.3 marks the comment action with the semantic tag "feed_comment".
+     * Older working 48.1.x code did not hide the whole Assem root: it resolved the
+     * nested "exo" action container and hid that inner view. Keep that proven
+     * inner-container step after resolving the new 48.3.3 semantic anchor.
+     */
     public static void onRightAreaViewCreated(View componentRoot) {
         if (componentRoot == null) {
             onCommentViewCreated(null);
             return;
         }
-        // RightAreaContainerAssem assigns "feed_comment" during onViewCreated.
-        // The patch calls this method at entry, so defer lookup until that binding finishes.
+        // The hook runs at RightAreaContainerAssem.onViewCreated entry, before TikTok
+        // assigns the keyed "feed_comment" tag, so resolve it after binding completes.
         componentRoot.post(() -> {
-            View commentRoot = findTaggedDescendant(componentRoot, "feed_comment");
-            onCommentViewCreated(commentRoot);
+            View semanticRoot = findTaggedDescendant(componentRoot, "feed_comment");
+            if (semanticRoot == null) {
+                updateDiagnostic(COMMENT, "Комментарии: semantic tag feed_comment не найден");
+                onCommentViewCreated(null);
+                return;
+            }
+
+            // Port the old 47/48 nested action-container strategy. In builds where
+            // the semantic anchor itself is the action, retain it as a safe fallback.
+            View actionContainer = findByName(semanticRoot, "exo");
+            if (actionContainer == null) {
+                updateDiagnostic(COMMENT,
+                        "Комментарии: feed_comment найден; вложенный exo отсутствует, используется semantic View");
+                actionContainer = semanticRoot;
+            } else {
+                updateDiagnostic(COMMENT, "Комментарии: найден вложенный action container exo");
+            }
+            onCommentViewCreated(actionContainer);
         });
     }
 
@@ -73,6 +94,13 @@ public final class FeedActionVisibility {
             }
         }
         return null;
+    }
+
+    /** Resolve the same nested action-container resource used by the working 48.1.x implementation. */
+    private static View findByName(View root, String name) {
+        if (root == null) return null;
+        int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
+        return id == 0 ? null : root.findViewById(id);
     }
 
     public static void onFavoriteViewCreated(View componentRoot) {
