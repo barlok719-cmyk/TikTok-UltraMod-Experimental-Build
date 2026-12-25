@@ -123,3 +123,8 @@ It compares resource IDs/names/values, defined classes and declared methods, XML
 The dedicated workflow `.github/workflows/ultramod-inspector-build.yml` builds a TikTok 48.3.3 test APK from `ultramod/inspector-prototype` and uploads it as a workflow artifact. It is separate from the production patcher workflow and has no GitHub Release step or repository write permission. Its final-APK check also verifies that the `RuntimeInspector` DEX class and the `initialize`, `recordHook`, and `appendHookEvents` methods are present.
 
 After a successful test build, the static Inspector workflow is triggered through `workflow_run` and analyzes the produced APK artifact automatically. The APK still requires installation and manual on-device verification; CI presence checks do not prove runtime behavior.
+
+
+### DEX resource-ID correlation (v5)
+
+The analyzer now scans DEX `const/4`, `const/16`, `const`, and `const/high16` instructions for literal values matching decoded Android resource IDs. Each hit is associated with its defining class/method and bytecode offset, then resolved to the resource package/type/name where available. The version comparator includes added/removed DEX resource references. This is a static constant scan; resources loaded indirectly through fields, reflection, generated mappings or runtime code paths may not appear.
