@@ -105,7 +105,7 @@ public final class RuntimeInspector {
 
     private static String safe(String value) {
         if (value == null) return "unknown";
-        return value.replace('\\n', '_').replace('\\r', '_').replace('|', '_');
+        return value.replace('\n', '_').replace('\r', '_').replace('|', '_');
     }
 
     public static void setEnabled(boolean value) {
@@ -239,14 +239,14 @@ public final class RuntimeInspector {
     }
 
     private static void appendHookEvents(StringBuilder out) {
-        out.append("\\n\\nRUNTIME HOOK COUNTS\\n");
+        out.append("\n\nRUNTIME HOOK COUNTS\n");
         synchronized (HOOK_COUNTS) {
-            if (HOOK_COUNTS.isEmpty()) out.append("No selected hook events observed yet.\\n");
+            if (HOOK_COUNTS.isEmpty()) out.append("No selected hook events observed yet.\n");
             for (Map.Entry<String, Integer> entry : HOOK_COUNTS.entrySet()) {
-                out.append(entry.getKey()).append(" = ").append(entry.getValue()).append('\\n');
+                out.append(entry.getKey()).append(" = ").append(entry.getValue()).append('\n');
             }
-            out.append("\\nRECENT HOOK EVENTS (max ").append(MAX_HOOK_EVENTS).append(")\\n");
-            for (String event : RECENT_HOOKS) out.append(event).append('\\n');
+            out.append("\nRECENT HOOK EVENTS (max ").append(MAX_HOOK_EVENTS).append(")\n");
+            for (String event : RECENT_HOOKS) out.append(event).append('\n');
         }
     }
 
