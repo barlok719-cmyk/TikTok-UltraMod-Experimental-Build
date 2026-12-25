@@ -51,16 +51,16 @@ jobs:
           PY
 
   inspect:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Download APK from selected build
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51711028245' }}
         run: |
           mkdir -p source-artifact
           gh run download "$SOURCE_RUN_ID" --repo "$GH_REPO" --name tiktok-ultramod-apk --dir source-artifact
