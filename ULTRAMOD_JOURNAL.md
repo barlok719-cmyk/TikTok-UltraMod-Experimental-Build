@@ -1599,3 +1599,11 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The APK's strings include both the initial diagnostic text and the two runtime-result strings. Static string presence alone does not establish that either result branch executed.
 - Inspector script resource-string collection was bounded and changed to streaming iteration to avoid unbounded memory use on TikTok's large resource table.
 - No production code, existing feed hooks, LIVE filtering, logo/splash, blacklist or Share handling was changed.
+
+
+### Inspector CI failure and correction — 2026-12-25
+
+- First Inspector workflow run: 51726149333, job validate failed in the synthetic APK smoke test. Python syntax check passed.
+- Exact failure: the test asserted archive['entry_count'], while the report schema exposes archive['entries']; the analyzer itself completed and generated its report. This was a workflow assertion/schema mismatch, not an APK parsing failure.
+- Corrected the workflow assertion to archive['entries'] in commit c691c04070a894cad849456ee71e22334681545a.
+- A follow-up Actions run for that commit was not yet visible when this journal entry was written. Do not mark the Inspector CI as passing until a new run completes successfully.
