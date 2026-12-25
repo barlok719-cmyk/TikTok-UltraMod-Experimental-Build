@@ -10,6 +10,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,10 +25,11 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
-import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -44,6 +46,10 @@ public final class RuntimeInspector {
     private static final int MAX_NODES = 500;
     private static final int MAX_DEPTH = 10;
     private static final Map<Activity, View> OVERLAYS = new WeakHashMap<>();
+    private static final Map<String, Integer> HOOK_COUNTS = new HashMap<>();
+    private static final ArrayDeque<String> RECENT_HOOKS = new ArrayDeque<>();
+    private static final int MAX_HOOK_EVENTS = 200;
+    private static final int MAX_HOOK_KEYS = 128;
     private static volatile boolean enabled;
     private static boolean registered;
 
@@ -72,6 +78,34 @@ public final class RuntimeInspector {
             }
         });
         registered = true;
+    }
+
+    /** Record a selected runtime hook while Inspector is enabled. Never pass user content. */
+    public static void recordHook(String category, String owner, String method, View view) {
+        if (!enabled) return;
+        String key = safe(category) + "/" + safe(owner) + "->" + safe(method);
+        String viewInfo = "view=null";
+        if (view != null) {
+            String id = view.getId() == View.NO_ID ? "NO_ID" : "0x" + Integer.toHexString(view.getId());
+            String resource = "-";
+            try {
+                if (view.getId() != View.NO_ID) resource = view.getResources().getResourceEntryName(view.getId());
+            } catch (Exception ignored) { }
+            viewInfo = "view=" + view.getClass().getName() + " id=" + id + "/" + resource
+                    + " attached=" + view.isAttachedToWindow() + " visibility=" + visibility(view.getVisibility());
+        }
+        synchronized (HOOK_COUNTS) {
+            if (HOOK_COUNTS.containsKey(key) || HOOK_COUNTS.size() < MAX_HOOK_KEYS) {
+                HOOK_COUNTS.put(key, HOOK_COUNTS.containsKey(key) ? HOOK_COUNTS.get(key) + 1 : 1);
+            }
+            if (RECENT_HOOKS.size() >= MAX_HOOK_EVENTS) RECENT_HOOKS.removeFirst();
+            RECENT_HOOKS.addLast("elapsedRealtimeNs=" + SystemClock.elapsedRealtimeNanos() + " | " + key + " | " + viewInfo);
+        }
+    }
+
+    private static String safe(String value) {
+        if (value == null) return "unknown";
+        return value.replace('\\n', '_').replace('\\r', '_').replace('|', '_');
     }
 
     public static void setEnabled(boolean value) {
@@ -204,6 +238,18 @@ public final class RuntimeInspector {
         }
     }
 
+    private static void appendHookEvents(StringBuilder out) {
+        out.append("\\n\\nRUNTIME HOOK COUNTS\\n");
+        synchronized (HOOK_COUNTS) {
+            if (HOOK_COUNTS.isEmpty()) out.append("No selected hook events observed yet.\\n");
+            for (Map.Entry<String, Integer> entry : HOOK_COUNTS.entrySet()) {
+                out.append(entry.getKey()).append(" = ").append(entry.getValue()).append('\\n');
+            }
+            out.append("\\nRECENT HOOK EVENTS (max ").append(MAX_HOOK_EVENTS).append(")\\n");
+            for (String event : RECENT_HOOKS) out.append(event).append('\\n');
+        }
+    }
+
     private static String visibility(int value) {
         if (value == View.VISIBLE) return "VISIBLE";
         if (value == View.INVISIBLE) return "INVISIBLE";
@@ -235,7 +281,7 @@ public final class RuntimeInspector {
             return;
         }
         try {
-            byte[] bytes = new byte[(int) Math.min(file.length(), 180000)];
+            byte[] bytes = new byte[(int) Math.min(file.length(), 500000)];
             try (java.io.FileInputStream input = new java.io.FileInputStream(file)) {
                 int read = input.read(bytes);
                 String report = new String(bytes, 0, Math.max(0, read), StandardCharsets.UTF_8);
