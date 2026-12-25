@@ -79,6 +79,8 @@ jobs:
           pkg_header[12:12+len('inspector.smoke'.encode('utf-16le'))]='inspector.smoke'.encode('utf-16le')
           struct.pack_into('<II',pkg_header,268,288,288+len(type_pool))
           struct.pack_into('<I',pkg_header,284,0)
+          package_size=288+len(type_pool)+len(key_pool)+len(type_chunk)
+          struct.pack_into('<HHI',pkg_header,0,0x0200,288,package_size)
           package=bytes(pkg_header)+type_pool+key_pool+type_chunk
           table_size=12+len(global_pool)+len(package)
           arsc=struct.pack('<HHII',0x0002,12,table_size,1)+global_pool+package
