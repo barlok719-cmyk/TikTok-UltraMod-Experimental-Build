@@ -40,7 +40,7 @@ def dex_strings(data):
   except (ValueError,struct.error): pass
  return out
 def printable(data):
- return [m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data)]
+ return (m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data))
 def classify(strings,cap):
  out={}
  for k,p in PATTERNS.items():
