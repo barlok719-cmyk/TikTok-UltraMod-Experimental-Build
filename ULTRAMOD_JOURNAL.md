@@ -1576,3 +1576,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Это отличается от #217: там в onCommentViewCreated передавался сам receiver setTag; сейчас передаётся полный Assem root и сохраняется поиск вложенного action container. Это отличается от #219/#221: поиск больше не зависит от View.post.
 - Изменены только FeedActionVisibilityPatch.kt, FeedActionVisibility.java и этот журнал. LIVE, logo/splash, SIM spoof, blacklist, Share long-press и остальные feed hooks не менялись.
 - Ожидается CI build и проверка final DEX: вызов должен находиться сразу после setTag для feed_comment, а не в начале метода. Runtime скрытие пока не объявляется подтверждённым.
+
+
+## 2026-12-25 — UltraMod Inspector prototype started
+
+- Created isolated branch `ultramod/inspector-prototype` from `ultramod/48.3.3-port`; no production branch or feature patch was changed.
+- Added `tools/ultramod_inspector/inspect_apk.py`: read-only Python standard-library APK inventory. It records APK/Dex hashes, archive inventory, DEX string marker groups, resource paths/printable strings, native libraries and basic manifest metadata when textual XML is available. Outputs JSON and Markdown.
+- Added `tools/ultramod_inspector/README.md` defining the staged architecture, runtime safeguards, evidence confidence and acceptance criteria.
+- Added manual workflow `.github/workflows/ultramod-inspector.yml`: accepts a source GitHub Actions run ID, downloads its `tiktok-ultramod-apk` artifact, runs static inventory and uploads `ultramod-inspector-report` for 14 days.
+- Scope is intentionally static-only in this first increment. It does not claim to observe live View creation, prove method execution, decode all binary Android resources, or inspect network payloads. Runtime instrumentation remains a separate opt-in phase and must be OFF by default, bounded, local-only and free of personal content.
+- No APK build was started by this change; no production patch behavior changed. Next validation: run the inspector workflow against a known successful APK artifact, inspect its report, then implement deeper resource/DEX analysis before any runtime integration.
