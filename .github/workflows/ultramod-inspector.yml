@@ -56,7 +56,7 @@ jobs:
           import json
           p='/tmp/inspector-smoke-report/report.json'
           d=json.load(open(p, encoding='utf-8'))
-          assert d['schema'] == 'ultramod-inspector-static-v5'
+          assert d['schema'] == 'ultramod-inspector-static-v6'
           assert d['archive']['manifest']['package'] == 'inspector.smoke'
           assert d['archive']['entries'] == 3
           print('Inspector smoke test passed')
@@ -153,7 +153,7 @@ jobs:
   inspect:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Download APK from selected build
