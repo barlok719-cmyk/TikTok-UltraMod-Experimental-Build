@@ -265,6 +265,100 @@ def dex_invoke_callsites(data, cap=2000, target_only=True):
   return []
 
 
+
+def dex_resource_id_refs(data, resource_names, cap=10000):
+ """Find DEX const instructions whose literal values match known Android resource IDs."""
+ if len(data)<112 or data[:4]!=b"dex\n" or not resource_names: return []
+ try:
+  type_size,type_off=struct.unpack_from("<II",data,64)
+  method_size,method_off=struct.unpack_from("<II",data,88)
+  class_size,class_off=struct.unpack_from("<II",data,96)
+  if any(n>2000000 for n in (type_size,method_size,class_size)): return []
+  if type_off+type_size*4>len(data) or method_off+method_size*8>len(data) or class_off+class_size*32>len(data): return []
+  strings=dex_strings(data)
+  types=[]
+  for i in range(type_size):
+   si=struct.unpack_from("<I",data,type_off+i*4)[0]
+   types.append(strings[si] if si<len(strings) else "")
+  methods=[]
+  for i in range(method_size):
+   ci,pi,ni=struct.unpack_from("<HHI",data,method_off+i*8)
+   methods.append({"owner":types[ci] if ci<len(types) else "",
+                   "name":strings[ni] if ni<len(strings) else ""})
+  widths=[1]*256
+  for op in (0x02,0x05,0x08,0x13,0x15,0x16,0x19,0x1a,0x1c,0x1f,0x20,0x23,
+             0x29,0x2d,0x2e,0x2f,0x30,0x31,0x32,0x33,0x34,0x35,0x36,0x37,
+             0x22,0x24,0x25,*range(0x38,0x3e),*range(0x44,0x70),*range(0x74,0x79),*range(0x90,0xb0),*range(0xd0,0xe3),0xfe,0xff):
+   widths[op]=2
+  for op in (0x03,0x06,0x09,0x14,0x17,0x1b,0x24,0x25,0x26,0x2a,0x2b,0x2c,
+             0x6e,0x6f,0x70,0x71,0x72,0x74,0x75,0x76,0x77,0x78):
+   widths[op]=3
+  for op in (*range(0x3e,0x44),0x73,0x79,0x7a,*range(0xe3,0xfa)):
+   widths[op]=0
+  widths[0x18]=5; widths[0xfa]=4; widths[0xfb]=4; widths[0xfc]=3; widths[0xfd]=3
+  out=[]
+  def payload_width(units,pos):
+   ident=units[pos]&0xffff
+   if ident==0x0100 and pos+2<len(units): return 4+((units[pos+1]&0xffff)*2)
+   if ident==0x0200 and pos+2<len(units): return 2+((units[pos+1]&0xffff)*4)
+   if ident==0x0300 and pos+4<len(units):
+    elem=units[pos+1]&0xffff
+    count=(units[pos+2]&0xffff)|((units[pos+3]&0xffff)<<16)
+    return 4+(elem*count+1)//2
+   return 0
+  for ci in range(class_size):
+   co=class_off+ci*32
+   class_idx=struct.unpack_from("<I",data,co)[0]
+   class_data_off=struct.unpack_from("<I",data,co+24)[0]
+   owner=types[class_idx] if class_idx<len(types) else ""
+   if not class_data_off or class_data_off>=len(data): continue
+   p=class_data_off
+   sf,p=uleb(data,p); inf,p=uleb(data,p); dm,p=uleb(data,p); vm,p=uleb(data,p)
+   for count in (sf,inf):
+    for _ in range(min(count,200000)):
+     _,p=uleb(data,p); _,p=uleb(data,p)
+   for count in (dm,vm):
+    method_idx=0
+    for _ in range(min(count,200000)):
+     diff,p=uleb(data,p); _,p=uleb(data,p); code_off,p=uleb(data,p)
+     method_idx+=diff
+     if not code_off or code_off+16>len(data): continue
+     mi=methods[method_idx] if method_idx<len(methods) else {"name":"?"}
+     insns_size=struct.unpack_from("<I",data,code_off+12)[0]
+     start=code_off+16; end=start+insns_size*2
+     if end>len(data): continue
+     units=list(struct.unpack_from("<"+"H"*insns_size,data,start)) if insns_size else []
+     pos=0
+     while pos<len(units):
+      first=units[pos]; op=first&0xff
+      if op==0 and first>>8:
+       w=payload_width(units,pos)
+       if not w or pos+w>len(units): break
+       pos+=w; continue
+      value=None
+      if op==0x12:
+       value=(first>>12)&0xf
+       if value&8: value-=16
+      elif op==0x13 and pos+1<len(units):
+       value=struct.unpack("<h",struct.pack("<H",units[pos+1]))[0]
+      elif op==0x14 and pos+2<len(units):
+       value=(units[pos+1]&0xffff)|((units[pos+2]&0xffff)<<16)
+      elif op==0x15 and pos+1<len(units):
+       value=(units[pos+1]&0xffff)<<16
+      if value is not None:
+       rid="0x%08x"%(value&0xffffffff)
+       if rid in resource_names:
+        out.append({"class":owner,"method":mi["name"],"resource_id":rid,
+                    "resource_name":resource_names[rid],"code_unit_offset":pos,
+                    "dex_byte_offset":start+pos*2})
+        if len(out)>=cap: return out
+      w=widths[op]
+      if w<1 or pos+w>len(units): break
+      pos+=w
+  return out
+ except (ValueError,struct.error,IndexError,OverflowError):
+  return []
+
 def arsc_string_pool(data, base, chunk_end):
  """Decode one Android ResStringPool chunk; return strings and next chunk offset."""
  if base+28>chunk_end: raise ValueError("short string pool")
@@ -488,13 +582,18 @@ def main():
  ap.add_argument("apk",type=Path); ap.add_argument("--out",type=Path,default=Path("inspector-report"))
  a=ap.parse_args()
  if not a.apk.is_file(): ap.error("APK file not found")
- report={"schema":"ultramod-inspector-static-v4","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
- "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc and Android binary/text XML are indexed with bounded element/attribute metadata; complex resource bags are not fully resolved.","DEX class/method definitions and bounded invoke edges are static indexes; unsupported opcodes or per-DEX edge caps can leave gaps.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
+ report={"schema":"ultramod-inspector-static-v5","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
+ "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc and Android binary/text XML are indexed with bounded element/attribute metadata; complex resource bags are not fully resolved.","DEX class/method definitions, bounded invoke edges and resource-ID constants are static indexes; unsupported opcodes or per-DEX caps can leave gaps.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
+  resource_table={"format":"missing","packages":[],"entries":[],"errors":[]}
+  if "resources.arsc" in names:
+   try: resource_table=parse_resources_arsc(z.read("resources.arsc"))
+   except Exception as e: resource_table={"format":"android-resources-table","packages":[],"entries":[],"errors":[str(e)]}
+  resource_names={e["id"]:e["package"]+":"+e["type"]+"/"+e["name"] for e in resource_table.get("entries",[])}
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw,5000),"target_classes":dex_class_matches(raw,5000,True),"class_inventory":dex_class_inventory(raw),"target_method_refs":dex_method_refs(raw,2000),"invoke_callsites":dex_invoke_callsites(raw),"invoke_edges":dex_invoke_callsites(raw,1000,False)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw,5000),"target_classes":dex_class_matches(raw,5000,True),"class_inventory":dex_class_inventory(raw),"target_method_refs":dex_method_refs(raw,2000),"invoke_callsites":dex_invoke_callsites(raw),"invoke_edges":dex_invoke_callsites(raw,1000,False),"resource_id_refs":dex_resource_id_refs(raw,resource_names)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
@@ -503,11 +602,6 @@ def main():
       if len(rstr)>=100000: break
     except Exception:pass
    if len(rstr)>=100000: break
-  resource_table={"format":"missing","packages":[],"entries":[],"errors":[]}
-  if "resources.arsc" in names:
-   try: resource_table=parse_resources_arsc(z.read("resources.arsc"))
-   except Exception as e: resource_table={"format":"android-resources-table","packages":[],"entries":[],"errors":[str(e)]}
-  resource_names={e["id"]:e["package"]+":"+e["type"]+"/"+e["name"] for e in resource_table.get("entries",[])}
   manifest=None; xml_index=[]
   if "AndroidManifest.xml" in names:
    raw=z.read("AndroidManifest.xml")
@@ -517,14 +611,16 @@ def main():
     if e.get("tag")=="manifest":
      for attr in e.get("attributes",[]):
       if attr.get("name")=="package": manifest["package"]=attr.get("value")
-  for xml_name in sorted(x for x in names if x.startswith("res/") and x.endswith(".xml"))[:5000]:
+  xml_candidates=sorted(x for x in names if x.startswith("res/") and x.endswith(".xml"))
+  xml_index_truncated=len(xml_candidates)>5000
+  for xml_name in xml_candidates[:5000]:
    try:
     raw=z.read(xml_name)
     parsed=parse_text_xml(raw) if raw.lstrip().startswith(b"<") else parse_binary_xml(raw,resource_names)
     if parsed.get("element_count") or parsed.get("errors"):
      xml_index.append({"path":xml_name,**parsed})
    except Exception as e: xml_index.append({"path":xml_name,"format":"unknown","errors":[str(e)]})
-  report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,"xml_index":xml_index,
+  report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,"xml_index":xml_index,"xml_index_truncated":xml_index_truncated,"xml_file_count":len(xml_candidates),
    "dex":dex,"resource_table":resource_table,"resource_names":resource_names,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
    "native_libraries":[x for x in names if x.startswith("lib/") and x.endswith(".so")],"assets":[x for x in names if x.startswith("assets/")][:5000]},
    "dex_marker_index":classify(allstr,500),"resource_marker_index":classify(sorted(rstr),300),"resource_string_samples":sorted(rstr)[:1000]})
@@ -556,6 +652,10 @@ def main():
  for item in dex:
   if item.get("invoke_edges"):
    lines += [f"### {item['name']}",*[f"- {x['caller_class']}.{x['caller_method']} -> {x['callee_owner']}.{x['callee_method']} @ {x['dex_byte_offset']}" for x in item["invoke_edges"][:300]],""]
+ lines += ["## DEX resource-ID references",f"- Resource-ID references found: {sum(len(x.get('resource_id_refs',[])) for x in dex)}"]
+ for item in dex:
+  if item.get("resource_id_refs"):
+   lines += [f"### {item['name']}",*[f"- {x['class']}.{x['method']} -> {x['resource_id']} {x['resource_name']} @ {x['dex_byte_offset']}" for x in item["resource_id_refs"][:300]],""]
  lines += ["## Decoded Android resource table",f"- Packages: {len(report['archive']['resource_table'].get('packages',[]))}",f"- Entries: {report['archive']['resource_table'].get('entry_count',len(report['archive']['resource_table'].get('entries',[])))}"]
  for pkg in report["archive"]["resource_table"].get("packages",[]): lines.append(f"- Package {pkg['name']} (id={pkg['id']:#x}), types={pkg['type_count']}, keys={pkg['key_count']}")
  for entry in report["archive"]["resource_table"].get("entries",[])[:5000]: lines.append(f"- {entry['id']} {entry['package']}:{entry['type']}/{entry['name']}"+(f" = {entry['value']}" if "value" in entry else ""))
