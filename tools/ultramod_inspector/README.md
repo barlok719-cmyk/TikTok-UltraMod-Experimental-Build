@@ -48,3 +48,5 @@ A push to this prototype branch runs the isolated syntax and synthetic-APK smoke
 ### DEX class index
 
 The analyzer also reads DEX type IDs, class definitions, class-data items and method IDs to list selected class descriptors with declared method names. This is stronger than string-only matching, but it still does not decode instruction bodies, resolve complete call graphs, or prove that a method executes at runtime. Class-definition results and string/reference hits must be kept distinct.
+
+The report also indexes DEX method-ID references owned by selected target classes. These are symbolic references from a DEX file, not proof of an executed invoke instruction; instruction-body decoding and call-site verification remain a later stage.
