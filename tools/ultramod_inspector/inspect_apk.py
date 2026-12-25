@@ -582,7 +582,7 @@ def main():
  ap.add_argument("apk",type=Path); ap.add_argument("--out",type=Path,default=Path("inspector-report"))
  a=ap.parse_args()
  if not a.apk.is_file(): ap.error("APK file not found")
- report={"schema":"ultramod-inspector-static-v5","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
+ report={"schema":"ultramod-inspector-static-v6","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
  "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc and Android binary/text XML are indexed with bounded element/attribute metadata; complex resource bags are not fully resolved.","DEX class/method definitions, bounded invoke edges and resource-ID constants are static indexes; unsupported opcodes or per-DEX caps can leave gaps.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
@@ -612,8 +612,8 @@ def main():
      for attr in e.get("attributes",[]):
       if attr.get("name")=="package": manifest["package"]=attr.get("value")
   xml_candidates=sorted(x for x in names if x.startswith("res/") and x.endswith(".xml"))
-  xml_index_truncated=len(xml_candidates)>5000
-  for xml_name in xml_candidates[:5000]:
+  xml_index_truncated=len(xml_candidates)>25000
+  for xml_name in xml_candidates[:25000]:
    try:
     raw=z.read(xml_name)
     parsed=parse_text_xml(raw) if raw.lstrip().startswith(b"<") else parse_binary_xml(raw,resource_names)
@@ -621,7 +621,7 @@ def main():
      xml_index.append({"path":xml_name,**parsed})
    except Exception as e: xml_index.append({"path":xml_name,"format":"unknown","errors":[str(e)]})
   report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,"xml_index":xml_index,"xml_index_truncated":xml_index_truncated,"xml_file_count":len(xml_candidates),
-   "dex":dex,"resource_table":resource_table,"resource_names":resource_names,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
+   "dex":dex,"resource_table":resource_table,"resource_names":resource_names,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:50000],
    "native_libraries":[x for x in names if x.startswith("lib/") and x.endswith(".so")],"assets":[x for x in names if x.startswith("assets/")][:5000]},
    "dex_marker_index":classify(allstr,500),"resource_marker_index":classify(sorted(rstr),300),"resource_string_samples":sorted(rstr)[:1000]})
  a.out.mkdir(parents=True,exist_ok=True)
@@ -661,7 +661,7 @@ def main():
  for entry in report["archive"]["resource_table"].get("entries",[])[:5000]: lines.append(f"- {entry['id']} {entry['package']}:{entry['type']}/{entry['name']}"+(f" = {entry['value']}" if "value" in entry else ""))
  for err in report["archive"]["resource_table"].get("errors",[]): lines.append(f"- Parser note: {err}")
  lines += ["## Android XML index",f"- XML files parsed: {len(report['archive'].get('xml_index',[]))}"]
- for x in report["archive"].get("xml_index",[])[:5000]:
+ for x in report["archive"].get("xml_index",[])[:25000]:
   lines.append(f"- {x['path']}: {x.get('element_count',0)} elements ({x.get('format')})")
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
