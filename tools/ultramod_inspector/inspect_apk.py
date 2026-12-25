@@ -264,7 +264,8 @@ def parse_resources_arsc(data, entry_cap=100000):
     package_id=struct.unpack_from("<I",data,pos+8)[0]
     name_raw=data[pos+12:pos+12+256]
     package_name=name_raw.decode("utf-16le","ignore").split("\0",1)[0]
-    type_strings_off,key_strings_off=struct.unpack_from("<II",data,pos+268)
+    type_strings_off=struct.unpack_from("<I",data,pos+268)[0]
+    key_strings_off=struct.unpack_from("<I",data,pos+276)[0]
     type_id_offset=struct.unpack_from("<I",data,pos+284)[0] if hs>=288 else 0
     def pool_at(rel):
      if not rel: return []
@@ -333,6 +334,81 @@ def parse_resources_arsc(data, entry_cap=100000):
  return result
 
 
+def parse_binary_xml(data, resource_names=None, element_cap=20000):
+ """Decode Android binary XML into bounded element/attribute metadata."""
+ result={"format":"binary-xml","elements":[],"errors":[]}
+ if len(data)<8: return result
+ try:
+  root_type,root_hs,root_size=struct.unpack_from("<HHI",data,0)
+  if root_type!=0x0003 or root_hs<8 or root_size>len(data):
+   result["errors"].append("invalid binary XML header"); return result
+  strings=[]; resource_ids=[]; pos=root_hs
+  def string_at(i):
+   return strings[i] if 0<=i<len(strings) else ""
+  def typed_value(vtype,value):
+   if vtype==0x03: return string_at(value)
+   if vtype==0x01: return "@0x%08x"%value
+   if vtype==0x02: return "?0x%08x"%value
+   if vtype==0x12: return bool(value)
+   if vtype==0x10: return value if value<0x80000000 else value-0x100000000
+   if vtype==0x11: return "0x%08x"%value
+   if vtype==0x04:
+    return struct.unpack("<f",struct.pack("<I",value))[0]
+   return {"type":"0x%02x"%vtype,"data":"0x%08x"%value}
+  while pos+8<=root_size:
+   typ,hs,sz=struct.unpack_from("<HHI",data,pos)
+   if sz<8 or pos+sz>root_size: raise ValueError("invalid XML chunk")
+   if typ==0x0001:
+    strings,_=arsc_string_pool(data,pos,pos+sz)
+   elif typ==0x0180:
+    count=(sz-hs)//4
+    resource_ids=list(struct.unpack_from("<"+"I"*count,data,pos+hs)) if count else []
+   elif typ==0x0102 and hs>=16 and pos+hs+20<=pos+sz:
+    ns_idx,name_idx,attr_start,attr_size,attr_count=struct.unpack_from("<IIHHH",data,pos+16)
+    if attr_size<20: raise ValueError("invalid XML attribute size")
+    attrs_pos=pos+16+attr_start
+    attrs=[]
+    for i in range(min(attr_count,1000)):
+     ap=attrs_pos+i*attr_size
+     if ap+20>pos+sz: break
+     ans,aname,raw=struct.unpack_from("<III",data,ap)
+     vsize,vres,vtype=struct.unpack_from("<HBB",data,ap+12)
+     vdata=struct.unpack_from("<I",data,ap+16)[0]
+     attr_name=string_at(aname)
+     attr={"name":attr_name,"namespace":string_at(ans) if ans!=0xffffffff else None}
+     if aname<len(resource_ids): attr["resource_id"]="0x%08x"%resource_ids[aname]
+     attr["value"]=string_at(raw) if raw!=0xffffffff else typed_value(vtype,vdata)
+     if resource_names and attr.get("resource_id") in resource_names:
+      attr["resource_name"]=resource_names[attr["resource_id"]]
+     attrs.append(attr)
+    result["elements"].append({"tag":string_at(name_idx),"namespace":string_at(ns_idx) if ns_idx!=0xffffffff else None,"attributes":attrs})
+    if len(result["elements"])>=element_cap:
+     result["truncated"]=True; break
+   pos+=sz
+  result["element_count"]=len(result["elements"])
+ except (ValueError,IndexError,struct.error,OverflowError) as e:
+  result["errors"].append(str(e))
+  result["element_count"]=len(result["elements"])
+ return result
+
+def parse_text_xml(data, element_cap=20000):
+ """Normalize textual XML to the same bounded element index."""
+ import xml.etree.ElementTree as ET
+ result={"format":"text-xml","elements":[],"errors":[]}
+ try:
+  root=ET.fromstring(data)
+  for node in root.iter():
+   tag=node.tag.rsplit("}",1)[-1]
+   attrs={k.rsplit("}",1)[-1]:v for k,v in node.attrib.items()}
+   result["elements"].append({"tag":tag,"attributes":[{"name":k,"value":v} for k,v in attrs.items()]})
+   if len(result["elements"])>=element_cap:
+    result["truncated"]=True; break
+  result["root_tag"]=root.tag.rsplit("}",1)[-1]
+  result["element_count"]=len(result["elements"])
+ except Exception as e:
+  result["errors"].append(str(e)); result["element_count"]=len(result["elements"])
+ return result
+
 def printable(data):
  return (m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data))
 def classify(strings,cap):
@@ -346,8 +422,8 @@ def main():
  ap.add_argument("apk",type=Path); ap.add_argument("--out",type=Path,default=Path("inspector-report"))
  a=ap.parse_args()
  if not a.apk.is_file(): ap.error("APK file not found")
- report={"schema":"ultramod-inspector-static-v2","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
- "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc package/type/key entries are decoded; binary AndroidManifest.xml and binary layout XML are not yet fully decoded.","DEX string matches are leads, not call-graph evidence.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
+ report={"schema":"ultramod-inspector-static-v3","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
+ "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc and Android binary/text XML are indexed with bounded element/attribute metadata; complex resource bags are not fully resolved.","DEX string matches are leads, not call-graph evidence.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
@@ -365,16 +441,25 @@ def main():
   if "resources.arsc" in names:
    try: resource_table=parse_resources_arsc(z.read("resources.arsc"))
    except Exception as e: resource_table={"format":"android-resources-table","packages":[],"entries":[],"errors":[str(e)]}
-  manifest=None
+  resource_names={e["id"]:e["package"]+":"+e["type"]+"/"+e["name"] for e in resource_table.get("entries",[])}
+  manifest=None; xml_index=[]
   if "AndroidManifest.xml" in names:
-   raw=z.read("AndroidManifest.xml"); manifest={"size":len(raw),"format":"binary-or-text"}
-   if raw.lstrip().startswith(b"<"):
-    import xml.etree.ElementTree as ET
-    try:
-     root=ET.fromstring(raw); manifest.update({"format":"text-xml","package":root.attrib.get("package")})
-    except Exception as e:manifest["parse_error"]=str(e)
-  report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,
-   "dex":dex,"resource_table":resource_table,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
+   raw=z.read("AndroidManifest.xml")
+   manifest=parse_text_xml(raw) if raw.lstrip().startswith(b"<") else parse_binary_xml(raw,resource_names)
+   manifest["size"]=len(raw)
+   for e in manifest.get("elements",[]):
+    if e.get("tag")=="manifest":
+     for attr in e.get("attributes",[]):
+      if attr.get("name")=="package": manifest["package"]=attr.get("value")
+  for xml_name in sorted(x for x in names if x.startswith("res/") and x.endswith(".xml"))[:5000]:
+   try:
+    raw=z.read(xml_name)
+    parsed=parse_text_xml(raw) if raw.lstrip().startswith(b"<") else parse_binary_xml(raw,resource_names)
+    if parsed.get("element_count") or parsed.get("errors"):
+     xml_index.append({"path":xml_name,**parsed})
+   except Exception as e: xml_index.append({"path":xml_name,"format":"unknown","errors":[str(e)]})
+  report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,"xml_index":xml_index,
+   "dex":dex,"resource_table":resource_table,"resource_names":resource_names,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
    "native_libraries":[x for x in names if x.startswith("lib/") and x.endswith(".so")],"assets":[x for x in names if x.startswith("assets/")][:5000]},
    "dex_marker_index":classify(allstr,500),"resource_marker_index":classify(sorted(rstr),300),"resource_string_samples":sorted(rstr)[:1000]})
  a.out.mkdir(parents=True,exist_ok=True)
@@ -401,6 +486,9 @@ def main():
  for pkg in report["archive"]["resource_table"].get("packages",[]): lines.append(f"- Package {pkg['name']} (id={pkg['id']:#x}), types={pkg['type_count']}, keys={pkg['key_count']}")
  for entry in report["archive"]["resource_table"].get("entries",[])[:5000]: lines.append(f"- {entry['id']} {entry['package']}:{entry['type']}/{entry['name']}"+(f" = {entry['value']}" if "value" in entry else ""))
  for err in report["archive"]["resource_table"].get("errors",[]): lines.append(f"- Parser note: {err}")
+ lines += ["## Android XML index",f"- XML files parsed: {len(report['archive'].get('xml_index',[]))}"]
+ for x in report["archive"].get("xml_index",[])[:5000]:
+  lines.append(f"- {x['path']}: {x.get('element_count',0)} elements ({x.get('format')})")
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
  (a.out/"report.md").write_text("\n".join(lines),encoding="utf-8")
