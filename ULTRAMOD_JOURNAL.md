@@ -1677,3 +1677,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The first isolated test build is running as Actions run `51789185425` (workflow run #1). It downloaded the TikTok 48.3.3 source APK and completed operator-data embedding; Gradle patch compilation is the current step. This run has not yet produced a signed test APK.
 - Compile-only run `51788908770` failed before source compilation because Gradle could not resolve the ReVanced Gradle plugin `app.revanced.patches:1.0.0-dev.10` from the configured repositories. The earlier run `51782741863` compiled successfully; the current full APK build is independently checking whether package resolution recovers.
 - The build workflow is deliberately isolated from production/release workflows. No release or merge to `ultramod/48.3.3-port` is performed.
+
+
+## 2026-12-25 — Inspector: DEX-to-resource cross-reference
+
+- Added a DEX code-item scan for resource-ID literals loaded by `const/4`, `const/16`, `const` and `const/high16` instructions. Hits are associated with the defining class/method and bytecode offset, then resolved through the decoded `resources.arsc` index.
+- Moved resource-table decoding ahead of the DEX scan so every DEX file can use the same resource-ID map. The report now records total resource XML count and whether the 5,000-file XML cap was reached.
+- Extended the version comparator to report added/removed DEX resource references. Report schema advances to v5.
+- Previous real APK v4 scan (run #38, APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`) indexed 14 resource packages, 144,353 resource entries, the binary manifest and 5,000 XML files; it indexed 490,044 DEX class definitions, 2,133,070 declared methods and 59,000 bounded invoke edges across 59 DEX files. No class/method per-DEX cap was reached; invoke-edge caps were reached in some DEX files and are reported as bounded evidence.
+- The JSON report was approximately 619 MB uncompressed; artifact size was about 37.5 MB. This is a comprehensive machine-readable index, not intended for casual opening in a text editor. Markdown report remains the compact overview.
+- Inspector CI run #40 passed syntax, synthetic APK inventory, resource-table decoder, binary XML decoder and version-comparison tests. Its real APK scan was still running when this note was prepared. Run #41 will validate the new DEX resource cross-reference on the real APK.
