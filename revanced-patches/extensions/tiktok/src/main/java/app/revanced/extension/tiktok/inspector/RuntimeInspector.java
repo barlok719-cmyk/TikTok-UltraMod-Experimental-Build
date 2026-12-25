@@ -112,6 +112,7 @@ public final class RuntimeInspector {
             bg.setCornerRadius(dp(activity, 22));
             bg.setStroke(dp(activity, 1), 0xFFD8B8FF);
             control.setBackground(bg);
+            control.setTag(TAG);
             control.setElevation(dp(activity, 8));
             control.setContentDescription("UltraMod Inspector: сделать снимок структуры экрана");
             control.setOnClickListener(v -> captureAndShow(activity));
@@ -174,9 +175,8 @@ public final class RuntimeInspector {
 
     private static void appendNode(View view, int parent, int depth, StringBuilder out, int[] count) {
         if (view == null || count[0] >= MAX_NODES || depth > MAX_DEPTH) return;
-        View overlay = null;
-        // The overlay is identified by its exact label, but no user-supplied text is read.
-        if (view instanceof TextView && "UM · СНИМОК".contentEquals(((TextView) view).getText())) return;
+        // Skip only the inspector control itself; never inspect arbitrary view text or tags.
+        if (TAG.equals(view.getTag())) return;
         int index = count[0]++;
         String id = view.getId() == View.NO_ID ? "NO_ID" : "0x" + Integer.toHexString(view.getId());
         String resource = "-";
