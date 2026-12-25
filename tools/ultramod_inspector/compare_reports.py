@@ -31,6 +31,13 @@ def call_edges(report):
                        e.get("callee_owner","")+"."+e.get("callee_method","")))
     return edges
 
+def resource_refs(report):
+    out=set()
+    for dex in report.get("archive",{}).get("dex",[]):
+        for ref in dex.get("resource_id_refs",[]):
+            out.add((ref.get("class","")+"."+ref.get("method",""),ref.get("resource_id",""),ref.get("resource_name","")))
+    return out
+
 def xml_files(report):
     out={}
     for x in report.get("archive",{}).get("xml_index",[]):
@@ -55,6 +62,8 @@ def main():
       "resources":diff_map(resources(old),resources(new)),
       "classes_and_methods":diff_map(classes(old),classes(new)),
       "xml_files":diff_map(xml_files(old),xml_files(new)),
+      "dex_resource_id_refs":{"added":sorted(resource_refs(new)-resource_refs(old)),
+                              "removed":sorted(resource_refs(old)-resource_refs(new))},
       "invoke_edges":{"added":sorted(call_edges(new)-call_edges(old)),
                       "removed":sorted(call_edges(old)-call_edges(new))}}
     result={"schema":"ultramod-inspector-diff-v1",
