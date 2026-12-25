@@ -37,7 +37,7 @@ jobs:
           with zipfile.ZipFile('/tmp/inspector-smoke.apk', 'w') as z:
               z.writestr('AndroidManifest.xml', '<manifest package="inspector.smoke"><application /></manifest>')
               z.writestr('res/drawable/ic_launcher.xml', '<vector />')
-              z.writestr('classes.dex', b'dex\\n035\\0' + bytes(104))
+              z.writestr('classes.dex', b'dex\n035\0' + bytes(104))
           PY
           python3 tools/ultramod_inspector/inspect_apk.py /tmp/inspector-smoke.apk --out /tmp/inspector-smoke-report
           python3 - <<'PY'
