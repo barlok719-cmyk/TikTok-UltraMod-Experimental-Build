@@ -103,7 +103,7 @@ building, signing, publishing or installing a TikTok APK.
 
 ### Binary XML and resource correlation
 
-The current report schema is `ultramod-inspector-static-v4`. The analyzer indexes `AndroidManifest.xml` and up to 5,000 `res/**/*.xml` files, extracting element names, attribute names, typed values, and resource IDs. XML attribute resource IDs are linked to `resources.arsc` names when the ID is present in the decoded table. This is static metadata only; runtime UI visibility and actual event execution remain separate evidence.
+The current report schema is `ultramod-inspector-static-v4`. The analyzer indexes `AndroidManifest.xml` and up to 25,000 `res/**/*.xml` files, extracting element names, attribute names, typed values, and resource IDs. XML attribute resource IDs are linked to `resources.arsc` names when the ID is present in the decoded table. This is static metadata only; runtime UI visibility and actual event execution remain separate evidence.
 
 ## Complete static indexes and version comparison
 
@@ -128,3 +128,6 @@ After a successful test build, the static Inspector workflow is triggered throug
 ### DEX resource-ID correlation (v5)
 
 The analyzer now scans DEX `const/4`, `const/16`, `const`, and `const/high16` instructions for literal values matching decoded Android resource IDs. Each hit is associated with its defining class/method and bytecode offset, then resolved to the resource package/type/name where available. The version comparator includes added/removed DEX resource references. This is a static constant scan; resources loaded indirectly through fields, reflection, generated mappings or runtime code paths may not appear.
+
+
+The 48.3.3 baseline contains 18,323 resource XML files. The current XML cap is 25,000, so this APK's XML index can be complete; the report records the total and an explicit truncation flag for larger APKs. Resource paths are capped at 50,000 entries. DEX resource-ID literal scanning links code constants to decoded resource names, and the report comparator includes these references.
