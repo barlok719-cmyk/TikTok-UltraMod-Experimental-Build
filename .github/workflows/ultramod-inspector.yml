@@ -111,7 +111,7 @@ jobs:
               encoded=[]; offsets=[]; cursor=0
               for item in items:
                   raw=item.encode()
-                  part=bytes([len(item),len(raw)])+raw+b'\\0'
+                  part=bytes([len(item),len(raw)])+raw+bytes([0])
                   offsets.append(cursor); encoded.append(part); cursor+=len(part)
               strings=b''.join(encoded); start=28+4*len(items)
               return struct.pack('<HHIIIIII',1,28,start+len(strings),len(items),0,0x100,start,0)+b''.join(struct.pack('<I',x) for x in offsets)+strings
