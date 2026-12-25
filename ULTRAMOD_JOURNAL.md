@@ -1657,3 +1657,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Added bounded decoding for Android binary XML: string pools, resource maps, start elements and attributes with typed values. Text XML uses the same normalized element/attribute index. `AndroidManifest.xml` and up to 5,000 resource XML files are now included; attribute resource IDs are correlated with decoded resource names.
 - Schema advanced to `ultramod-inspector-static-v3`. Synthetic binary XML and resource-table tests are included in CI. The previous #31 report remains a baseline only; the corrected parser must be rerun against the real APK before relying on its resource results.
 - No production branch, TikTok feature handler, release or APK was changed by this increment.
+
+## 2026-12-25 — Inspector: DEX-wide indexes and version comparison
+
+- Expanded static DEX indexing from selected feed/UltraMod owners to every defined class and declared direct/virtual method, including class descriptor, superclass, source file, access flags, method ID and code-item offset.
+- Added a bounded invoke-edge scan across classes in each DEX. The targeted callsite evidence remains a separate index; the broad graph is explicitly static and cannot establish runtime execution.
+- Added `tools/ultramod_inspector/compare_reports.py` to compare two APK reports across resource IDs/values, class/method definitions, XML file structure and invoke-edge pairs.
+- CI now includes a synthetic version-diff test. Report schema advances to v4.
+- The previous real APK run #31 remains useful only as the v2 baseline. Run #32 was based on the intermediate v3 parser and failed its old schema assertion; the APK scan was still running when inspected. A fresh v4 validation + real APK scan is required before accepting this increment.
+- No production feature patches, main build workflow, release or production branch were changed.
