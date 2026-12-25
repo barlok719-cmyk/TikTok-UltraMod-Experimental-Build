@@ -1648,3 +1648,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Important limitation: binary AndroidManifest.xml and binary layout XML are not yet decoded; complex/bag resource values are identified but not expanded; resource configurations are retained as raw bytes; no runtime usage is inferred. Next validation is a synthetic resource-table fixture plus the existing APK inventory workflow.
 
 - Validation follow-up: synthetic resource-table fixture initially exposed a missing package-chunk header in the test fixture (the parser was not the failing assertion). The fixture was corrected; isolated Inspector workflow run `51785072531` (#30, commit `977a034647d7430762045e2f33e687ad5b402935`) passed Python syntax, synthetic APK inventory, and synthetic `resources.arsc` decoding checks. No TikTok APK build or release was started. Real TikTok APK resource-table validation remains the next verification step.
+
+
+## 2026-12-25 — Inspector: binary XML and resource-table correction
+
+- Real APK baseline run #31 completed successfully and produced report artifact `17848607705` from APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`.
+- Review of that report exposed a package-header offset mistake in the first `resources.arsc` parser: the key-string-pool offset is at byte 276 of `ResTable_package`, not byte 272. Corrected the parser and the synthetic fixture to use the Android structure layout.
+- Added bounded decoding for Android binary XML: string pools, resource maps, start elements and attributes with typed values. Text XML uses the same normalized element/attribute index. `AndroidManifest.xml` and up to 5,000 resource XML files are now included; attribute resource IDs are correlated with decoded resource names.
+- Schema advanced to `ultramod-inspector-static-v3`. Synthetic binary XML and resource-table tests are included in CI. The previous #31 report remains a baseline only; the corrected parser must be rerun against the real APK before relying on its resource results.
+- No production branch, TikTok feature handler, release or APK was changed by this increment.
