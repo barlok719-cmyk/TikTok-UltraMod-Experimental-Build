@@ -17,6 +17,13 @@ on:
         description: GitHub Actions run ID containing tiktok-ultramod-apk
         required: true
         type: string
+  workflow_run:
+    workflows:
+      - UltraMod Inspector — test APK build (48.3.3)
+    types:
+      - completed
+    branches:
+      - ultramod/inspector-prototype
 
 permissions:
   actions: read
@@ -142,7 +149,7 @@ jobs:
           PY
 
   inspect:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -151,7 +158,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id || '51711028245' }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id || '51711028245' }}
         run: |
           mkdir -p source-artifact
           gh run download "$SOURCE_RUN_ID" --repo "$GH_REPO" --name tiktok-ultramod-apk --dir source-artifact
