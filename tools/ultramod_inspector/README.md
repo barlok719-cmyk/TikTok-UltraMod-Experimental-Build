@@ -44,3 +44,7 @@ Acceptance: production patches remain untouched; static analysis works without d
 ## Validation rerun
 
 A push to this prototype branch runs the isolated syntax and synthetic-APK smoke tests. This note also records the validation-trigger commit; it does not change production code or enable runtime instrumentation.
+
+### DEX class index
+
+The analyzer also reads DEX type IDs, class definitions, class-data items and method IDs to list selected class descriptors with declared method names. This is stronger than string-only matching, but it still does not decode instruction bodies, resolve complete call graphs, or prove that a method executes at runtime. Class-definition results and string/reference hits must be kept distinct.
