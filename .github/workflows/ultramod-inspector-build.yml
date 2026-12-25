@@ -1016,9 +1016,25 @@ jobs:
               echo "UltraMod launcher icon foreground injected; TikTok splash wordmark overlay removed."
 
               # SplashActivity-only theme (logo fix). Does not touch other patches.
-              ICON_URL="https://raw.githubusercontent.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/main/ultramod-splash-icon.png"
               if [ ! -s ultramod-splash-icon.png ]; then
-                curl -fL --retry 3 --retry-delay 2 "$ICON_URL" -o ultramod-splash-icon.png
+                echo "Fetching the splash icon through the GitHub Contents API (avoids the raw.githubusercontent.com edge)."
+                curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
+                  -H "Accept: application/vnd.github+json" \
+                  -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+                  "https://api.github.com/repos/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/contents/ultramod-splash-icon.png?ref=main" \
+                  -o splash-icon-response.json
+                python3 - <<'PY'
+              import base64, json
+              from pathlib import Path
+              payload = json.loads(Path("splash-icon-response.json").read_text())
+              if payload.get("encoding") != "base64" or not payload.get("content"):
+                  raise SystemExit("GitHub Contents API did not return base64 image content.")
+              data = base64.b64decode(payload["content"], validate=False)
+              if not data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+                  raise SystemExit("Downloaded splash icon is not a PNG.")
+              Path("ultramod-splash-icon.png").write_bytes(data)
+              print(f"Downloaded splash icon: {len(data)} bytes")
+              PY
               fi
               test -s ultramod-splash-icon.png
               python3 tools/apply_splash_activity_theme.py \
