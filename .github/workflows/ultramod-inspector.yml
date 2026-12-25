@@ -1,0 +1,50 @@
+name: UltraMod Inspector (static APK report)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: GitHub Actions run ID containing tiktok-ultramod-apk
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: ultramod-inspector-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout inspector branch
+        uses: actions/checkout@v4
+      - name: Download APK from selected build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          mkdir -p source-artifact
+          gh run download "$SOURCE_RUN_ID" --repo "$GH_REPO" --name tiktok-ultramod-apk --dir source-artifact
+          APK="$(find source-artifact -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::No APK found in tiktok-ultramod-apk artifact from run $SOURCE_RUN_ID"
+            find source-artifact -maxdepth 3 -type f -print
+            exit 1
+          fi
+          echo "INSPECTOR_APK=$APK" >> "$GITHUB_ENV"
+      - name: Run read-only APK inventory
+        run: |
+          python3 tools/ultramod_inspector/inspect_apk.py "$INSPECTOR_APK" --out inspector-report
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ultramod-inspector-report
+          path: inspector-report/
+          if-no-files-found: error
+          retention-days: 14
