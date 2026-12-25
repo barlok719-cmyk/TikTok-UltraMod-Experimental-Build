@@ -1,0 +1,38 @@
+name: UltraMod Inspector Runtime Compile
+
+on:
+  push:
+    branches:
+      - ultramod/inspector-prototype
+    paths:
+      - 'revanced-patches/extensions/tiktok/**'
+      - '.github/workflows/ultramod-inspector-compile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ultramod-inspector-compile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile ReVanced extension and patches
+        env:
+          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd revanced-patches
+          ./gradlew build --no-daemon
