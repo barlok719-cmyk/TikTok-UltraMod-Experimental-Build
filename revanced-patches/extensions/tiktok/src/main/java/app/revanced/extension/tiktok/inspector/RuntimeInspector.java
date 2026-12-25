@@ -204,6 +204,7 @@ public final class RuntimeInspector {
         out.append("\nCaptured nodes: ").append(count[0]);
         if (count[0] >= MAX_NODES) out.append(" (limit reached)");
         out.append("\nDepth limit: ").append(MAX_DEPTH);
+        appendHookEvents(out);
         return out.toString();
     }
 
