@@ -1029,8 +1029,8 @@ jobs:
           if payload.get("encoding") != "base64" or not payload.get("content"):
               raise SystemExit("GitHub Contents API did not return base64 image content.")
           data = base64.b64decode(payload["content"], validate=False)
-          if not data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
-              raise SystemExit("Downloaded splash icon is not a PNG.")
+          if data[:8].hex() != "89504e470d0a1a0a":
+              raise SystemExit(f"Downloaded splash icon is not a PNG (header={data[:8].hex()!r}, bytes={len(data)}).")
           Path("ultramod-splash-icon.png").write_bytes(data)
           print(f"Downloaded splash icon: {len(data)} bytes")
           PY
