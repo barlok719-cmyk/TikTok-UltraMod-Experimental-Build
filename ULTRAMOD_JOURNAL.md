@@ -1687,3 +1687,13 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Previous real APK v4 scan (run #38, APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`) indexed 14 resource packages, 144,353 resource entries, the binary manifest and 5,000 XML files; it indexed 490,044 DEX class definitions, 2,133,070 declared methods and 59,000 bounded invoke edges across 59 DEX files. No class/method per-DEX cap was reached; invoke-edge caps were reached in some DEX files and are reported as bounded evidence.
 - The JSON report was approximately 619 MB uncompressed; artifact size was about 37.5 MB. This is a comprehensive machine-readable index, not intended for casual opening in a text editor. Markdown report remains the compact overview.
 - Inspector CI run #40 passed syntax, synthetic APK inventory, resource-table decoder, binary XML decoder and version-comparison tests. Its real APK scan was still running when this note was prepared. Run #41 will validate the new DEX resource cross-reference on the real APK.
+
+
+## 2026-12-25 — Inspector v5 real APK cross-reference results
+
+- Real APK scan run #42 (`51789759554`) completed successfully on the #223 baseline APK, SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`. Both `validate` and `inspect` jobs passed.
+- The v5 report decoded 14 resource packages and 144,353 resource entries; manifest package `com.zhiliaoapp.musically`; 18,323 resource XML files exist, of which the then-current 5,000-file cap was indexed (truncation flag correctly set).
+- DEX index covered 59 files, 490,044 class definitions and 2,133,070 declared methods; 59,000 bounded invoke edges and 19 focused target callsites were recorded.
+- DEX resource-ID constant scan found 138,027 references and resolved them to resource package/type/name values, with class/method and bytecode offsets. Example mappings include `0x7f0d0ea6` to `layout/crm` and `0x7f0a3664` to `id/lv1`.
+- The v5 JSON report is approximately 619 MB uncompressed; compressed artifact size is approximately 40.7 MB. The Markdown report is the quick human-readable overview.
+- Expanded XML coverage from 5,000 to 25,000 and resource-path coverage from 20,000 to 50,000; the 48.3.3 baseline has 18,323 XML files, so the next scan should index all of them. Schema advances to v6 and Inspector validation timeout is raised to 60 minutes.
