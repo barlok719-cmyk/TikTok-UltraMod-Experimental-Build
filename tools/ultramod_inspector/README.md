@@ -50,3 +50,46 @@ A push to this prototype branch runs the isolated syntax and synthetic-APK smoke
 The analyzer also reads DEX type IDs, class definitions, class-data items and method IDs to list selected class descriptors with declared method names. This is stronger than string-only matching, but it still does not decode instruction bodies, resolve complete call graphs, or prove that a method executes at runtime. Class-definition results and string/reference hits must be kept distinct.
 
 The report also indexes DEX method-ID references owned by selected target classes. These are symbolic references from a DEX file, not proof of an executed invoke instruction; instruction-body decoding and call-site verification remain a later stage.
+
+
+## Stage 3 prototype: live runtime View inspector
+
+The extension now contains an opt-in, manual runtime inspector at
+`app.revanced.extension.tiktok.inspector.RuntimeInspector`.
+
+- Enable it from **Настройки UltraMod → Дополнительно → UltraMod Inspector (эксперимент)**.
+- Return to the TikTok feed. A small `UM · СНИМОК` control appears over the active TikTok screen.
+- Tap it to capture the current Android View hierarchy and show/copy the report.
+- The most recent report is stored only in the app's private files directory at
+  `files/ultramod-inspector/last-view-tree.txt`; the settings page can reopen it.
+- Long-press the floating control to disable the inspector. It can also be disabled from settings.
+
+The snapshot is manual (no polling or continuous tree traversal), capped at 500 nodes
+and depth 10. It records class names, resource ID/name, visibility, local bounds,
+clickable/long-clickable/focusable/enabled flags, child counts, parent indices and
+the host Activity class. It deliberately does not read or export view text,
+content descriptions, arbitrary tags, accessibility text, listeners, account data,
+messages, precise location, network traffic or request data. It does not transmit
+anything. The feature is OFF by default and is isolated from feed/production handlers.
+
+This is the first live layer, not a complete runtime reverse-engineering system:
+it provides a structural map of the currently visible Android View tree. It does
+not yet reveal private listener implementations, Compose semantics, native event
+dispatch internals, or prove that a particular business callback ran. Those require
+separate opt-in, bounded instrumentation stages.
+
+## Next implementation stages
+
+1. **Runtime component/event map:** explicit probes at selected patch entry points;
+   record only owner/method labels, invocation count and monotonic timestamp.
+2. **Resource correlation:** resolve runtime View IDs against decoded APK resource
+   tables and map each node to DEX classes/method references.
+3. **Version diff:** compare runtime snapshots, resources, DEX fingerprints and callsites
+   across TikTok versions; retain provenance and confidence for every match.
+4. **Patch workbench reports:** export a compact JSON/Markdown evidence bundle that
+   points directly to likely classes, methods, resource IDs and callsites for a new mod.
+5. **Optional Compose/native adapters:** add only after separate profiling and bounded
+   tests; never run whole-tree polling in normal TikTok use.
+
+The build/validation workflow for this prototype compiles the extension without
+building, signing, publishing or installing a TikTok APK.
