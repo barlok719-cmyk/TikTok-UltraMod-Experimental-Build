@@ -87,6 +87,62 @@ def dex_class_matches(data, cap=300, target_only=False):
   return out
  except (ValueError,struct.error,IndexError):
   return []
+
+def dex_class_inventory(data, class_cap=100000, method_cap=1000000):
+ """Index every defined DEX class and its declared direct/virtual methods."""
+ if len(data)<112 or data[:4]!=b"dex\n": return []
+ try:
+  string_size,string_off=struct.unpack_from("<II",data,56)
+  type_size,type_off=struct.unpack_from("<II",data,64)
+  method_size,method_off=struct.unpack_from("<II",data,88)
+  class_size,class_off=struct.unpack_from("<II",data,96)
+  if any(n>2000000 for n in (string_size,type_size,method_size,class_size)): return []
+  if string_off+string_size*4>len(data) or type_off+type_size*4>len(data): return []
+  if method_off+method_size*8>len(data) or class_off+class_size*32>len(data): return []
+  strings=dex_strings(data)
+  types=[]
+  for i in range(type_size):
+   si=struct.unpack_from("<I",data,type_off+i*4)[0]
+   types.append(strings[si] if si<len(strings) else "")
+  method_ids=[]
+  for i in range(method_size):
+   ci,pi,ni=struct.unpack_from("<HHI",data,method_off+i*8)
+   method_ids.append({"owner":types[ci] if ci<len(types) else "",
+                      "name":strings[ni] if ni<len(strings) else ""})
+  out=[]; total_methods=0
+  for ci in range(min(class_size,class_cap)):
+   off=class_off+ci*32
+   class_idx,access_flags,super_idx=struct.unpack_from("<III",data,off)
+   source_idx=struct.unpack_from("<I",data,off+16)[0]
+   class_data_off=struct.unpack_from("<I",data,off+24)[0]
+   desc=types[class_idx] if class_idx<len(types) else ""
+   item={"descriptor":desc,"access_flags":access_flags,
+         "superclass":types[super_idx] if super_idx<len(types) else None,
+         "source_file":strings[source_idx] if source_idx<len(strings) else None,
+         "methods":[]}
+   if class_data_off and class_data_off<len(data):
+    p=class_data_off
+    sf,p=uleb(data,p); inf,p=uleb(data,p); dm,p=uleb(data,p); vm,p=uleb(data,p)
+    for count in (sf,inf):
+     for _ in range(min(count,200000)):
+      _,p=uleb(data,p); _,p=uleb(data,p)
+    for count in (dm,vm):
+     method_idx=0
+     for _ in range(min(count,200000)):
+      diff,p=uleb(data,p); flags,p=uleb(data,p); code_off,p=uleb(data,p)
+      method_idx+=diff
+      mid=method_ids[method_idx] if method_idx<len(method_ids) else {"name":"?","owner":desc}
+      item["methods"].append({"method_id":method_idx,"name":mid["name"],
+                              "access_flags":flags,"code_off":code_off})
+      total_methods+=1
+      if total_methods>=method_cap: break
+     if total_methods>=method_cap: break
+   out.append(item)
+   if total_methods>=method_cap: break
+  return out
+ except (ValueError,struct.error,IndexError,OverflowError):
+  return []
+
 def dex_method_refs(data, cap=500):
  """List method-ID references owned by selected target classes."""
  if len(data)<112 or data[:4]!=b"dex\n": return []
@@ -112,7 +168,7 @@ def dex_method_refs(data, cap=500):
  except (ValueError,struct.error,IndexError):
   return []
 
-def dex_invoke_callsites(data, cap=2000):
+def dex_invoke_callsites(data, cap=2000, target_only=True):
  """Decode invoke instructions in selected caller classes; static evidence only."""
  if len(data)<112 or data[:4]!=b"dex\n": return []
  try:
@@ -164,7 +220,7 @@ def dex_invoke_callsites(data, cap=2000):
    class_idx=struct.unpack_from("<I",data,co)[0]
    class_data_off=struct.unpack_from("<I",data,co+24)[0]
    caller=types[class_idx] if class_idx<len(types) else ""
-   if not re.search(r"RightAreaContainerAssem|FeedActionVisibility|Comment.*Assem|Feed.*Assem",caller,re.I):
+   if target_only and not re.search(r"RightAreaContainerAssem|FeedActionVisibility|Comment.*Assem|Feed.*Assem",caller,re.I):
     continue
    if not class_data_off or class_data_off>=len(data): continue
    p=class_data_off
@@ -195,7 +251,7 @@ def dex_invoke_callsites(data, cap=2000):
        if pos+1>=len(units): break
        target_idx=units[pos+1]
        target=methods[target_idx] if target_idx<len(methods) else None
-       if target and re.search(r"FeedActionVisibility|RightAreaContainerAssem|LiveFilter|UltraModSettingsFragment",target["owner"],re.I):
+       if target and (not target_only or re.search(r"FeedActionVisibility|RightAreaContainerAssem|LiveFilter|UltraModSettingsFragment",target["owner"],re.I)):
         out.append({"caller_class":caller,"caller_method":mi["name"],
                     "callee_owner":target["owner"],"callee_method":target["name"],
                     "method_id":target_idx,"opcode":"0x%02x"%op,
@@ -422,13 +478,13 @@ def main():
  ap.add_argument("apk",type=Path); ap.add_argument("--out",type=Path,default=Path("inspector-report"))
  a=ap.parse_args()
  if not a.apk.is_file(): ap.error("APK file not found")
- report={"schema":"ultramod-inspector-static-v3","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
- "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc and Android binary/text XML are indexed with bounded element/attribute metadata; complex resource bags are not fully resolved.","DEX string matches are leads, not call-graph evidence.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
+ report={"schema":"ultramod-inspector-static-v4","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
+ "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc and Android binary/text XML are indexed with bounded element/attribute metadata; complex resource bags are not fully resolved.","DEX class/method definitions and bounded invoke edges are static indexes; unsupported opcodes or per-DEX edge caps can leave gaps.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw),"target_classes":dex_class_matches(raw,1000,True),"target_method_refs":dex_method_refs(raw),"invoke_callsites":dex_invoke_callsites(raw)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw,10000),"target_classes":dex_class_matches(raw,10000,True),"class_inventory":dex_class_inventory(raw),"target_method_refs":dex_method_refs(raw,2000),"invoke_callsites":dex_invoke_callsites(raw),"invoke_edges":dex_invoke_callsites(raw,1500,False)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
@@ -478,10 +534,18 @@ def main():
  for item in dex:
   if item["target_method_refs"]:
    lines += [f"### {item['name']}",*[f"- {x['owner']} -> {x['method']} (method_id={x['method_id']})" for x in item["target_method_refs"]],""]
+ lines += ["## Full DEX class/method inventory",f"- Defined classes indexed: {sum(len(x.get('class_inventory',[])) for x in dex)}",f"- Declared methods indexed: {sum(sum(len(c.get('methods',[])) for c in x.get('class_inventory',[])) for x in dex)}"]
+ for item in dex:
+  if item.get("class_inventory"):
+   lines += [f"### {item['name']}",*[f"- {c['descriptor']} ({len(c['methods'])} methods): {', '.join(m['name'] for m in c['methods'][:30])}" for c in item["class_inventory"][:200]],""]
  lines += ["## Decoded invoke instruction callsites"]
  for item in dex:
   if item["invoke_callsites"]:
    lines += [f"### {item['name']}",*[f"- {x['caller_class']}.{x['caller_method']} @ code_unit={x['code_unit_offset']} (dex_byte={x['dex_byte_offset']}) -> {x['callee_owner']}.{x['callee_method']} [{x['opcode']}, method_id={x['method_id']}]" for x in item["invoke_callsites"]], ""]
+ lines += ["## Bounded full invoke graph",f"- Invoke edges indexed: {sum(len(x.get('invoke_edges',[])) for x in dex)}"]
+ for item in dex:
+  if item.get("invoke_edges"):
+   lines += [f"### {item['name']}",*[f"- {x['caller_class']}.{x['caller_method']} -> {x['callee_owner']}.{x['callee_method']} @ {x['dex_byte_offset']}" for x in item["invoke_edges"][:300]],""]
  lines += ["## Decoded Android resource table",f"- Packages: {len(report['archive']['resource_table'].get('packages',[]))}",f"- Entries: {report['archive']['resource_table'].get('entry_count',len(report['archive']['resource_table'].get('entries',[])))}"]
  for pkg in report["archive"]["resource_table"].get("packages",[]): lines.append(f"- Package {pkg['name']} (id={pkg['id']:#x}), types={pkg['type_count']}, keys={pkg['key_count']}")
  for entry in report["archive"]["resource_table"].get("entries",[])[:5000]: lines.append(f"- {entry['id']} {entry['package']}:{entry['type']}/{entry['name']}"+(f" = {entry['value']}" if "value" in entry else ""))
