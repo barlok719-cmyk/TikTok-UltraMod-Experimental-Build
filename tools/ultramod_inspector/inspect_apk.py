@@ -87,6 +87,30 @@ def dex_class_matches(data, cap=300, target_only=False):
   return out
  except (ValueError,struct.error,IndexError):
   return []
+def dex_method_refs(data, cap=500):
+ """List method-ID references owned by selected target classes."""
+ if len(data)<112 or data[:4]!=b"dex\n": return []
+ try:
+  type_size,type_off=struct.unpack_from("<II",data,64)
+  method_size,method_off=struct.unpack_from("<II",data,88)
+  if type_size>2000000 or method_size>2000000: return []
+  if type_off+type_size*4>len(data) or method_off+method_size*8>len(data): return []
+  strings=dex_strings(data)
+  types=[]
+  for i in range(type_size):
+   si=struct.unpack_from("<I",data,type_off+i*4)[0]
+   types.append(strings[si] if si<len(strings) else "")
+  out=[]
+  for i in range(method_size):
+   class_idx,proto_idx,name_idx=struct.unpack_from("<HHI",data,method_off+i*8)
+   owner=types[class_idx] if class_idx<len(types) else ""
+   if re.search(r"FeedActionVisibility|RightAreaContainerAssem|feedfilter/LiveFilter|UltraModSettingsFragment",owner,re.I):
+    name=strings[name_idx] if name_idx<len(strings) else ""
+    out.append({"owner":owner,"method":name,"method_id":i})
+    if len(out)>=cap: break
+  return out
+ except (ValueError,struct.error,IndexError):
+  return []
 def printable(data):
  return (m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data))
 def classify(strings,cap):
@@ -106,7 +130,7 @@ def main():
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw),"target_classes":dex_class_matches(raw,1000,True)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw),"target_classes":dex_class_matches(raw,1000,True),"target_method_refs":dex_method_refs(raw)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
@@ -139,6 +163,10 @@ def main():
  for item in dex:
   if item["target_classes"]:
    lines += [f"### {item['name']}",*[f"- {x['class']}: {', '.join(x['methods'][:50])}" for x in item["target_classes"]],""]
+ lines += ["## Target DEX method references"]
+ for item in dex:
+  if item["target_method_refs"]:
+   lines += [f"### {item['name']}",*[f"- {x['owner']} -> {x['method']} (method_id={x['method_id']})" for x in item["target_method_refs"]],""]
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
  (a.out/"report.md").write_text("\n".join(lines),encoding="utf-8")
