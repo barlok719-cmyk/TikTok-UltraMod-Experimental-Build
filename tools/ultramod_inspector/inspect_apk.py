@@ -208,6 +208,123 @@ def dex_invoke_callsites(data, cap=2000):
  except (ValueError,struct.error,IndexError,OverflowError):
   return []
 
+
+def arsc_string_pool(data, base, chunk_end):
+ """Decode one Android ResStringPool chunk; return strings and next chunk offset."""
+ if base+28>chunk_end: raise ValueError("short string pool")
+ typ,hs,sz=struct.unpack_from("<HHI",data,base)
+ if typ!=0x0001 or hs<28 or base+sz>chunk_end: raise ValueError("invalid string pool")
+ count,style_count,flags,strings_start,styles_start=struct.unpack_from("<IIIII",data,base+8)
+ if count>1000000 or base+hs+count*4>base+sz: raise ValueError("string pool bounds")
+ offsets=[struct.unpack_from("<I",data,base+hs+i*4)[0] for i in range(count)]
+ utf8=bool(flags&0x100)
+ out=[]
+ def u8len(buf,p):
+  a=buf[p]; p+=1
+  if a&0x80: a=((a&0x7f)<<8)|buf[p]; p+=1
+  return a,p
+ def u16len(buf,p):
+  a=struct.unpack_from("<H",buf,p)[0]; p+=2
+  if a&0x8000: a=((a&0x7fff)<<16)|struct.unpack_from("<H",buf,p)[0]; p+=2
+  return a,p
+ for off in offsets:
+  p=base+strings_start+off
+  if p>=base+sz: out.append(""); continue
+  try:
+   if utf8:
+    _,p=u8len(data,p); n,p=u8len(data,p)
+    end=data.index(0,p,min(base+sz,p+n+1))
+    out.append(data[p:end].decode("utf-8","replace"))
+   else:
+    n,p=u16len(data,p); end=p+n*2
+    if end>base+sz: out.append(""); continue
+    out.append(data[p:end].decode("utf-16le","replace"))
+  except (ValueError,IndexError,struct.error):
+   out.append("")
+ return out,base+sz
+
+def parse_resources_arsc(data, entry_cap=100000):
+ """Decode package/type/key names and resource IDs from resources.arsc."""
+ result={"format":"android-resources-table","packages":[],"entries":[],"errors":[]}
+ if len(data)<12: return result
+ try:
+  root_type,root_hs,root_size=struct.unpack_from("<HHI",data,0)
+  if root_type!=0x0002 or root_hs<12 or root_size>len(data): 
+   result["errors"].append("invalid table header"); return result
+  package_count=struct.unpack_from("<I",data,8)[0]
+  pos=root_hs
+  global_strings=[]
+  while pos+8<=root_size:
+   typ,hs,sz=struct.unpack_from("<HHI",data,pos)
+   if sz<8 or pos+sz>root_size: raise ValueError("invalid top-level chunk")
+   if typ==0x0001:
+    global_strings,_=arsc_string_pool(data,pos,pos+sz)
+   elif typ==0x0200:
+    if hs<284: raise ValueError("short package header")
+    package_id=struct.unpack_from("<I",data,pos+8)[0]
+    name_raw=data[pos+12:pos+12+256]
+    package_name=name_raw.decode("utf-16le","ignore").split("\0",1)[0]
+    type_strings_off,key_strings_off=struct.unpack_from("<II",data,pos+268)
+    type_id_offset=struct.unpack_from("<I",data,pos+284)[0] if hs>=288 else 0
+    def pool_at(rel):
+     if not rel: return []
+     p=pos+rel
+     if p+8>pos+sz: return []
+     t,ph,ps=struct.unpack_from("<HHI",data,p)
+     if t!=0x0001 or ps<ph or p+ps>pos+sz: return []
+     vals,_=arsc_string_pool(data,p,pos+sz)
+     return vals
+    type_names=pool_at(type_strings_off); key_names=pool_at(key_strings_off)
+    pkg={"id":package_id,"name":package_name,"type_count":len(type_names),"key_count":len(key_names)}
+    result["packages"].append(pkg)
+    cp=pos+hs
+    while cp+8<=pos+sz:
+     ct,ch,cs=struct.unpack_from("<HHI",data,cp)
+     if cs<8 or cp+cs>pos+sz: break
+     if ct==0x0201 and ch>=20:
+      type_id=data[cp+8]; flags=data[cp+9]
+      entry_count,entries_start=struct.unpack_from("<II",data,cp+12)
+      type_name=type_names[type_id-1] if type_id and type_id<=len(type_names) else "type_%d"%type_id
+      config_size=struct.unpack_from("<I",data,cp+20)[0] if ch>=24 and cp+24<=cp+cs else 0
+      config_hex=data[cp+20:cp+min(ch,20+min(config_size,64))].hex() if config_size else ""
+      if entry_count>1000000 or ch+entry_count*4>cs: 
+       result["errors"].append("invalid entry offsets in "+type_name)
+      else:
+       for idx in range(entry_count):
+        eo=struct.unpack_from("<I",data,cp+ch+idx*4)[0]
+        if eo==0xffffffff: continue
+        ep=cp+entries_start+eo
+        if ep+8>cp+cs: continue
+        esize,eflags,key_idx=struct.unpack_from("<HHI",data,ep)
+        if esize<8 or ep+esize>cp+cs: continue
+        key=key_names[key_idx] if key_idx<len(key_names) else "key_%d"%key_idx
+        rid=(package_id<<24)|((type_id+type_id_offset)<<16)|idx
+        entry={"id":"0x%08x"%rid,"package":package_name,"type":type_name,"name":key,"config":config_hex}
+        if eflags&1:
+         entry["kind"]="complex"
+        elif ep+esize+8<=cp+cs:
+         value_size,value_res0,value_type=struct.unpack_from("<HBB",data,ep+esize)
+         value_data=struct.unpack_from("<I",data,ep+esize+4)[0]
+         entry["value_type"]=value_type
+         if value_type==0x03 and value_data<len(global_strings):
+          entry["value"]=global_strings[value_data]
+         elif value_type==0x01: entry["value"]="@0x%08x"%value_data
+         elif value_type==0x12: entry["value"]=bool(value_data)
+         else: entry["value"]="0x%08x"%value_data
+        result["entries"].append(entry)
+        if len(result["entries"])>=entry_cap:
+         result["truncated"]=True
+         return result
+     cp+=cs
+   pos+=sz
+  result["package_count_declared"]=package_count
+  result["entry_count"]=len(result["entries"])
+ except (ValueError,IndexError,struct.error,UnicodeError) as e:
+  result["errors"].append(str(e))
+  result["entry_count"]=len(result["entries"])
+ return result
+
+
 def printable(data):
  return (m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data))
 def classify(strings,cap):
@@ -221,8 +338,8 @@ def main():
  ap.add_argument("apk",type=Path); ap.add_argument("--out",type=Path,default=Path("inspector-report"))
  a=ap.parse_args()
  if not a.apk.is_file(): ap.error("APK file not found")
- report={"schema":"ultramod-inspector-static-v1","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
- "limitations":["Static data cannot prove runtime visibility or execution.","Binary XML/resource tables are inventoried, not fully decoded.","DEX string matches are leads, not call-graph evidence.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
+ report={"schema":"ultramod-inspector-static-v2","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
+ "limitations":["Static data cannot prove runtime visibility or execution.","resources.arsc package/type/key entries are decoded; binary AndroidManifest.xml and binary layout XML are not yet fully decoded.","DEX string matches are leads, not call-graph evidence.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
@@ -236,6 +353,10 @@ def main():
       if len(rstr)>=100000: break
     except Exception:pass
    if len(rstr)>=100000: break
+  resource_table={"format":"missing","packages":[],"entries":[],"errors":[]}
+  if "resources.arsc" in names:
+   try: resource_table=parse_resources_arsc(z.read("resources.arsc"))
+   except Exception as e: resource_table={"format":"android-resources-table","packages":[],"entries":[],"errors":[str(e)]}
   manifest=None
   if "AndroidManifest.xml" in names:
    raw=z.read("AndroidManifest.xml"); manifest={"size":len(raw),"format":"binary-or-text"}
@@ -245,7 +366,7 @@ def main():
      root=ET.fromstring(raw); manifest.update({"format":"text-xml","package":root.attrib.get("package")})
     except Exception as e:manifest["parse_error"]=str(e)
   report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,
-   "dex":dex,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
+   "dex":dex,"resource_table":resource_table,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
    "native_libraries":[x for x in names if x.startswith("lib/") and x.endswith(".so")],"assets":[x for x in names if x.startswith("assets/")][:5000]},
    "dex_marker_index":classify(allstr,500),"resource_marker_index":classify(sorted(rstr),300),"resource_string_samples":sorted(rstr)[:1000]})
  a.out.mkdir(parents=True,exist_ok=True)
@@ -268,6 +389,10 @@ def main():
  for item in dex:
   if item["invoke_callsites"]:
    lines += [f"### {item['name']}",*[f"- {x['caller_class']}.{x['caller_method']} @ code_unit={x['code_unit_offset']} (dex_byte={x['dex_byte_offset']}) -> {x['callee_owner']}.{x['callee_method']} [{x['opcode']}, method_id={x['method_id']}]" for x in item["invoke_callsites"]], ""]
+ lines += ["## Decoded Android resource table",f"- Packages: {len(report['archive']['resource_table'].get('packages',[]))}",f"- Entries: {report['archive']['resource_table'].get('entry_count',len(report['archive']['resource_table'].get('entries',[])))}"]
+ for pkg in report["archive"]["resource_table"].get("packages",[]): lines.append(f"- Package {pkg['name']} (id={pkg['id']:#x}), types={pkg['type_count']}, keys={pkg['key_count']}")
+ for entry in report["archive"]["resource_table"].get("entries",[])[:5000]: lines.append(f"- {entry['id']} {entry['package']}:{entry['type']}/{entry['name']}"+(f" = {entry['value']}" if "value" in entry else ""))
+ for err in report["archive"]["resource_table"].get("errors",[]): lines.append(f"- Parser note: {err}")
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
  (a.out/"report.md").write_text("\n".join(lines),encoding="utf-8")
