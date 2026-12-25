@@ -41,7 +41,7 @@ def dex_strings(data):
  return out
 def dex_class_matches(data, cap=300):
  """Map matching DEX class descriptors to their declared method names."""
- if len(data)<112 or data[:4]!=b"dex\\n": return []
+ if len(data)<112 or data[:4]!=b"dex\n": return []
  try:
   string_size,string_off=struct.unpack_from("<II",data,56)
   type_size,type_off=struct.unpack_from("<II",data,64)
