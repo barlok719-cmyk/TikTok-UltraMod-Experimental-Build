@@ -116,3 +116,10 @@ Use the version comparator:
     python tools/ultramod_inspector/compare_reports.py old-report/report.json new-report/report.json --out inspector-diff
 
 It compares resource IDs/names/values, defined classes and declared methods, XML file structure, and invoke-edge pairs. The output is `diff.json` and `diff.md`. It compares static APK reports, not runtime behavior.
+
+
+## Isolated test APK workflow
+
+The dedicated workflow `.github/workflows/ultramod-inspector-build.yml` builds a TikTok 48.3.3 test APK from `ultramod/inspector-prototype` and uploads it as a workflow artifact. It is separate from the production patcher workflow and has no GitHub Release step or repository write permission. Its final-APK check also verifies that the `RuntimeInspector` DEX class and the `initialize`, `recordHook`, and `appendHookEvents` methods are present.
+
+After a successful test build, the static Inspector workflow is triggered through `workflow_run` and analyzes the produced APK artifact automatically. The APK still requires installation and manual on-device verification; CI presence checks do not prove runtime behavior.
