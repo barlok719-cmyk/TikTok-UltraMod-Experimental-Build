@@ -48,7 +48,7 @@ jobs:
           import json
           p='/tmp/inspector-smoke-report/report.json'
           d=json.load(open(p, encoding='utf-8'))
-          assert d['schema'] == 'ultramod-inspector-static-v1'
+          assert d['schema'] == 'ultramod-inspector-static-v2'
           assert d['archive']['manifest']['package'] == 'inspector.smoke'
           assert d['archive']['entries'] == 3
           print('Inspector smoke test passed')
@@ -69,7 +69,7 @@ jobs:
               return struct.pack('<HHIIIIII',1,28,start+len(strings),len(items),0,0x100,start,0)+b''.join(struct.pack('<I',x) for x in offsets)+strings
           global_pool=pool(['Hello from resources'])
           type_pool=pool(['string']); key_pool=pool(['inspector_label'])
-          type_chunk_size=48
+          type_chunk_size=44
           type_chunk=(struct.pack('<HHI',0x0201,24,type_chunk_size)+
                       struct.pack('<BBHII',1,0,0,1,28)+
                       struct.pack('<I',4)+struct.pack('<I',0)+
@@ -90,7 +90,6 @@ jobs:
           assert entry['value']=='Hello from resources', entry
           assert mod.parse_resources_arsc(b'') ['entries']==[]
           print('Android resource table decoder test passed')
-          PY
           PY
 
   inspect:
