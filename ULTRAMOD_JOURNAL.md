@@ -1586,3 +1586,16 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Added manual workflow `.github/workflows/ultramod-inspector.yml`: accepts a source GitHub Actions run ID, downloads its `tiktok-ultramod-apk` artifact, runs static inventory and uploads `ultramod-inspector-report` for 14 days.
 - Scope is intentionally static-only in this first increment. It does not claim to observe live View creation, prove method execution, decode all binary Android resources, or inspect network payloads. Runtime instrumentation remains a separate opt-in phase and must be OFF by default, bounded, local-only and free of personal content.
 - No APK build was started by this change; no production patch behavior changed. Next validation: run the inspector workflow against a known successful APK artifact, inspect its report, then implement deeper resource/DEX analysis before any runtime integration.
+
+
+### Inspector prototype: static examination of build #223
+
+- Downloaded and examined the existing #223 artifact tiktok-ultramod-apk (run 51711028245, artifact 17820705580); no new APK build or device installation was performed.
+- APK SHA-256: 54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593.
+- Archive inventory: 26,615 entries; 59 DEX files; 24,937 resource entries; 584 native libraries.
+- Static DEX inventory places RightAreaContainerAssem and its onViewCreated method in classes36.dex; FeedActionVisibility, its comment-diagnostic strings and onRightAreaViewCreated implementation are in classes10.dex.
+- Instruction-level inspection of RightAreaContainerAssem.onViewCreated(View) confirms the final APK sequence: the feed_comment string is loaded, View.setTag is invoked, and immediately afterward the method invokes FeedActionVisibility.onRightAreaViewCreated(View) with the original p1 parameter. Therefore the #223 APK does contain the expected hook at the intended bytecode location; another build that merely repeats this insertion is not justified.
+- Source inspection found that the handler's componentRoot == null branch returns without changing COMMENT_HIERARCHY_DIAGNOSTIC. This is one possible explanation for the unchanged default text, but not yet proven. Other possibilities include the target method not executing on the tested surface or a process/class-loader boundary. The next diagnostic increment should record handler-entry count, null-root count and last invocation timestamp before attempting another target change.
+- The APK's strings include both the initial diagnostic text and the two runtime-result strings. Static string presence alone does not establish that either result branch executed.
+- Inspector script resource-string collection was bounded and changed to streaming iteration to avoid unbounded memory use on TikTok's large resource table.
+- No production code, existing feed hooks, LIVE filtering, logo/splash, blacklist or Share handling was changed.
