@@ -1697,3 +1697,5 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - DEX resource-ID constant scan found 138,027 references and resolved them to resource package/type/name values, with class/method and bytecode offsets. Example mappings include `0x7f0d0ea6` to `layout/crm` and `0x7f0a3664` to `id/lv1`.
 - The v5 JSON report is approximately 619 MB uncompressed; compressed artifact size is approximately 40.7 MB. The Markdown report is the quick human-readable overview.
 - Expanded XML coverage from 5,000 to 25,000 and resource-path coverage from 20,000 to 50,000; the 48.3.3 baseline has 18,323 XML files, so the next scan should index all of them. Schema advances to v6 and Inspector validation timeout is raised to 60 minutes.
+
+- Build status update: isolated APK build run `51789185425` has now completed the full Gradle `Build ReVanced Patches` step successfully and downloaded ReVanced CLI/APKEditor/DEX tools. It is still running the heavy `Merge and patch APKs` stage; no signed APK artifact or final validation result exists yet. The workflow has no release step.
