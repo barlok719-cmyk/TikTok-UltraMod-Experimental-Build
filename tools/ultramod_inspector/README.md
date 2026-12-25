@@ -12,6 +12,12 @@ The read-only standard-library script records APK SHA-256, archive entries, DEX 
 
 A marker match is only a lead. This first stage does not fully decode binary Android XML/resource tables, reconstruct DEX control flow, or prove runtime execution.
 
+## Current static resource decoding
+
+The static analyzer now parses the Android `resources.arsc` table without external Android tools. It indexes package IDs/names, type and key string pools, resource IDs, entry names, configuration bytes, and simple values (including string and reference values). It supports standard, sparse, and compact 16-bit entry-offset tables and caps decoded entries to keep reports bounded. This makes resource IDs searchable and creates the first side of the later DEX/UI correlation layer.
+
+This does **not** yet decode binary `AndroidManifest.xml` or binary layout XML into full element trees, resolve every complex/bag resource, or prove that a resource is used at runtime. Resource configuration is retained as raw bytes for now; human-readable qualifier decoding is a later increment.
+
 ## Architecture
 
 | Module | Responsibility |
