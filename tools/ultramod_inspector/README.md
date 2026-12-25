@@ -103,4 +103,16 @@ building, signing, publishing or installing a TikTok APK.
 
 ### Binary XML and resource correlation
 
-The current report schema is `ultramod-inspector-static-v3`. The analyzer indexes `AndroidManifest.xml` and up to 5,000 `res/**/*.xml` files, extracting element names, attribute names, typed values, and resource IDs. XML attribute resource IDs are linked to `resources.arsc` names when the ID is present in the decoded table. This is static metadata only; runtime UI visibility and actual event execution remain separate evidence.
+The current report schema is `ultramod-inspector-static-v4`. The analyzer indexes `AndroidManifest.xml` and up to 5,000 `res/**/*.xml` files, extracting element names, attribute names, typed values, and resource IDs. XML attribute resource IDs are linked to `resources.arsc` names when the ID is present in the decoded table. This is static metadata only; runtime UI visibility and actual event execution remain separate evidence.
+
+## Complete static indexes and version comparison
+
+The v4 analyzer indexes all DEX class definitions and their declared direct/virtual methods (descriptor, superclass, source file, access flags, method ID, and code-item offset). It also adds a bounded cross-class invoke-edge index across DEX files. The existing focused callsite list remains separate so targeted UltraMod hook evidence is not confused with the broader graph. The graph is static: an invoke instruction is not proof that the runtime path executes.
+
+The analyzer writes these indexes into `report.json` alongside decoded resources/XML. Per-DEX caps are used to keep malformed or unusually large inputs bounded; consult the report's schema and limits before treating it as exhaustive.
+
+Use the version comparator:
+
+    python tools/ultramod_inspector/compare_reports.py old-report/report.json new-report/report.json --out inspector-diff
+
+It compares resource IDs/names/values, defined classes and declared methods, XML file structure, and invoke-edge pairs. The output is `diff.json` and `diff.md`. It compares static APK reports, not runtime behavior.
