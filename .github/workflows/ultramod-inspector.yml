@@ -48,7 +48,7 @@ jobs:
           import json
           p='/tmp/inspector-smoke-report/report.json'
           d=json.load(open(p, encoding='utf-8'))
-          assert d['schema'] == 'ultramod-inspector-static-v3'
+          assert d['schema'] == 'ultramod-inspector-static-v4'
           assert d['archive']['manifest']['package'] == 'inspector.smoke'
           assert d['archive']['entries'] == 3
           print('Inspector smoke test passed')
@@ -121,6 +121,24 @@ jobs:
           assert parsed['elements'][0]['attributes'][0]['name']=='package', parsed
           assert parsed['elements'][0]['attributes'][0]['value']=='com.example.smoke', parsed
           print('Android binary XML decoder test passed')
+          PY
+      - name: Test APK report version comparison
+        run: |
+          python3 - <<'PY'
+          import json
+          base={'schema':'ultramod-inspector-static-v4','input':{'file':'old.apk','sha256':'old'},'archive':{'resource_table':{'entries':[{'id':'0x7f010001','name':'old_name'}]},'dex':[{'class_inventory':[{'descriptor':'Lold/Class;','methods':[{'name':'oldMethod'}]}],'invoke_edges':[]}],'xml_index':[]}}
+          new={'schema':'ultramod-inspector-static-v4','input':{'file':'new.apk','sha256':'new'},'archive':{'resource_table':{'entries':[{'id':'0x7f010002','name':'new_name'}]},'dex':[{'class_inventory':[{'descriptor':'Lnew/Class;','methods':[{'name':'newMethod'}]}],'invoke_edges':[]}],'xml_index':[]}}
+          json.dump(base,open('/tmp/old-report.json','w'))
+          json.dump(new,open('/tmp/new-report.json','w'))
+          PY
+          python3 tools/ultramod_inspector/compare_reports.py /tmp/old-report.json /tmp/new-report.json --out /tmp/inspector-diff
+          python3 - <<'PY'
+          import json
+          d=json.load(open('/tmp/inspector-diff/diff.json'))
+          assert d['sections']['resources']['added']==['0x7f010002']
+          assert d['sections']['classes_and_methods']['added']==['Lnew/Class;']
+          assert d['sections']['classes_and_methods']['removed']==['Lold/Class;']
+          print('Inspector version comparison test passed')
           PY
 
   inspect:
