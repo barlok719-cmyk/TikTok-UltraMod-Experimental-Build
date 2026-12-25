@@ -287,11 +287,19 @@ def parse_resources_arsc(data, entry_cap=100000):
       type_name=type_names[type_id-1] if type_id and type_id<=len(type_names) else "type_%d"%type_id
       config_size=struct.unpack_from("<I",data,cp+20)[0] if ch>=24 and cp+24<=cp+cs else 0
       config_hex=data[cp+20:cp+min(ch,20+min(config_size,64))].hex() if config_size else ""
-      if entry_count>1000000 or ch+entry_count*4>cs: 
+      offset_width=2 if flags&0x02 else 4
+      offset_bytes=entry_count*offset_width
+      if entry_count>1000000 or ch+offset_bytes>cs:
        result["errors"].append("invalid entry offsets in "+type_name)
       else:
-       for idx in range(entry_count):
-        eo=struct.unpack_from("<I",data,cp+ch+idx*4)[0]
+       for slot in range(entry_count):
+        if flags&0x01:
+         packed=struct.unpack_from("<HH",data,cp+ch+slot*4)
+         idx,eo=packed[0],packed[1]*4
+        else:
+         idx=slot
+         raw_off=struct.unpack_from("<H" if offset_width==2 else "<I",data,cp+ch+slot*offset_width)[0]
+         eo=0xffffffff if (raw_off==0xffff if offset_width==2 else raw_off==0xffffffff) else raw_off*(4 if offset_width==2 else 1)
         if eo==0xffffffff: continue
         ep=cp+entries_start+eo
         if ep+8>cp+cs: continue
