@@ -36,6 +36,7 @@ import app.revanced.extension.shared.settings.BooleanSetting;
 import app.revanced.extension.shared.settings.Setting;
 import app.revanced.extension.shared.settings.StringSetting;
 import app.revanced.extension.tiktok.feed.FeedActionVisibility;
+import app.revanced.extension.tiktok.inspector.RuntimeInspector;
 import app.revanced.extension.tiktok.feed.FeedTopPanelVisibility;
 import app.revanced.extension.tiktok.settings.Settings;
 import app.revanced.extension.tiktok.settings.SettingsStatus;
@@ -329,6 +330,12 @@ public class UltraModSettingsFragment extends Fragment {
             addSectionLabel("ДОПОЛНИТЕЛЬНО");
             addToggle("Очищать ссылки при отправке", "Удалять параметры отслеживания из ссылок, которыми вы делитесь.", BaseSettings.SANITIZE_SHARING_LINKS);
             addToggle("Журнал отладки", "Включить технический журнал расширения.", BaseSettings.DEBUG);
+
+            addSectionLabel("ИНСТРУМЕНТЫ РАЗРАБОТЧИКА");
+            addToggle("UltraMod Inspector (эксперимент)", "Показывает плавающую кнопку в TikTok. По нажатию вручную сохраняет структуру текущего экрана: классы View, ID ресурсов, размеры, видимость и связи родителей с дочерними элементами. Только локально; текст, сообщения, описания, теги и сетевые данные не собираются.",
+                    Settings.INSPECTOR_ENABLED, () -> RuntimeInspector.setEnabled(Settings.INSPECTOR_ENABLED.get()));
+            addActionRow("Последний снимок экрана", "Открыть / скопировать отчёт", "Показывает последний локальный снимок дерева интерфейса.", () -> RuntimeInspector.showLastReport(getActivity()));
+
             addActionRow("О Tik-Tok Ultra Mod", "Версия 1.4", "Информация о модификации", this::showAbout);
             addActionRow("Telegram UltraMod", "@ultratiktok", "Новости и обновления", () -> Utils.openLink("https://t.me/ultratiktok"));
         }
