@@ -14,9 +14,9 @@ A marker match is only a lead. This first stage does not fully decode binary And
 
 ## Current static resource decoding
 
-The static analyzer now parses the Android `resources.arsc` table without external Android tools. It indexes package IDs/names, type and key string pools, resource IDs, entry names, configuration bytes, and simple values (including string and reference values). It supports standard, sparse, and compact 16-bit entry-offset tables and caps decoded entries to keep reports bounded. This makes resource IDs searchable and creates the first side of the later DEX/UI correlation layer.
+The static analyzer parses Android `resources.arsc`, including package IDs/names, type and key string pools, resource IDs, entry names, configuration bytes, and simple values (including string and reference values). Package header offsets follow the Android `ResTable_package` layout. It also parses binary and textual `AndroidManifest.xml` and resource XML files into bounded element/attribute indexes, and resolves XML attribute resource IDs to decoded resource names where possible. It supports standard, sparse, and compact 16-bit entry-offset tables and caps decoded entries to keep reports bounded. This makes resource IDs searchable and creates the first side of the later DEX/UI correlation layer.
 
-This does **not** yet decode binary `AndroidManifest.xml` or binary layout XML into full element trees, resolve every complex/bag resource, or prove that a resource is used at runtime. Resource configuration is retained as raw bytes for now; human-readable qualifier decoding is a later increment.
+The XML index records element and attribute structure, not a fully reconstructed Android UI tree. Complex/bag resource values and human-readable configuration qualifiers are not fully resolved, and static references do not prove runtime usage.
 
 ## Architecture
 
@@ -99,3 +99,8 @@ separate opt-in, bounded instrumentation stages.
 
 The build/validation workflow for this prototype compiles the extension without
 building, signing, publishing or installing a TikTok APK.
+
+
+### Binary XML and resource correlation
+
+The current report schema is `ultramod-inspector-static-v3`. The analyzer indexes `AndroidManifest.xml` and up to 5,000 `res/**/*.xml` files, extracting element names, attribute names, typed values, and resource IDs. XML attribute resource IDs are linked to `resources.arsc` names when the ID is present in the decoded table. This is static metadata only; runtime UI visibility and actual event execution remain separate evidence.
