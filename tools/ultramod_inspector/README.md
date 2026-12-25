@@ -40,3 +40,7 @@ Runtime mode is a later phase and must be OFF by default, explicitly enabled, bo
 6. Integration into UltraMod settings only after independent tests.
 
 Acceptance: production patches remain untouched; static analysis works without device access; runtime collection is opt-in and bounded; reports include build hashes; CI never claims runtime success.
+
+## Validation rerun
+
+A push to this prototype branch runs the isolated syntax and synthetic-APK smoke tests. This note also records the validation-trigger commit; it does not change production code or enable runtime instrumentation.
