@@ -61,8 +61,12 @@ def main():
    dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
-    try:rstr+=printable(z.read(name))
+    try:
+     for value in printable(z.read(name)):
+      rstr.add(value[:500])
+      if len(rstr)>=100000: break
     except Exception:pass
+   if len(rstr)>=100000: break
   manifest=None
   if "AndroidManifest.xml" in names:
    raw=z.read("AndroidManifest.xml"); manifest={"size":len(raw),"format":"binary-or-text"}
