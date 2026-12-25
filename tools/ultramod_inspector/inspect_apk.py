@@ -39,7 +39,7 @@ def dex_strings(data):
    if end>=0: out.append(data[p:end].decode("utf-8","replace"))
   except (ValueError,struct.error): pass
  return out
-def dex_class_matches(data, cap=300):
+def dex_class_matches(data, cap=300, target_only=False):
  """Map matching DEX class descriptors to their declared method names."""
  if len(data)<112 or data[:4]!=b"dex\n": return []
  try:
@@ -80,7 +80,8 @@ def dex_class_matches(data, cap=300):
       if method_idx<len(method_names): names.append(method_names[method_idx])
    haystack=desc+" "+" ".join(names)
    groups=[k for k,pat in PATTERNS.items() if re.search(pat,haystack,re.I)]
-   if groups:
+   target=bool(re.search(r"RightAreaContainerAssem|FeedActionVisibility|LiveFilter|UltraModSettingsFragment|Splash|Launcher|Logo|Icon|Comment.*Assem|Feed.*Assem",desc,re.I))
+   if (target if target_only else bool(groups)):
     out.append({"class":desc,"groups":groups,"methods":sorted(set(names))[:80]})
     if len(out)>=cap: break
   return out
@@ -105,7 +106,7 @@ def main():
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw),"target_classes":dex_class_matches(raw,1000,True)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
@@ -134,6 +135,10 @@ def main():
  for item in dex:
   if item["class_matches"]:
    lines += [f"### {item['name']}",*[f"- {x['class']} [{', '.join(x['groups'])}]: {', '.join(x['methods'][:30])}" for x in item["class_matches"][:100]],""]
+ lines += ["## Target DEX classes"]
+ for item in dex:
+  if item["target_classes"]:
+   lines += [f"### {item['name']}",*[f"- {x['class']}: {', '.join(x['methods'][:50])}" for x in item["target_classes"]],""]
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
  (a.out/"report.md").write_text("\n".join(lines),encoding="utf-8")
