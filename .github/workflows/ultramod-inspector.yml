@@ -53,6 +53,45 @@ jobs:
           assert d['archive']['entries'] == 3
           print('Inspector smoke test passed')
           PY
+      - name: Test Android resource table decoder
+        run: |
+          python3 - <<'PY'
+          import importlib.util, struct
+          spec=importlib.util.spec_from_file_location('inspector','tools/ultramod_inspector/inspect_apk.py')
+          mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+          def pool(items):
+              encoded=[]; offsets=[]; cursor=0
+              for item in items:
+                  raw=item.encode('utf-8')
+                  part=bytes([len(item),len(raw)])+raw+b'\0'
+                  offsets.append(cursor); encoded.append(part); cursor+=len(part)
+              strings=b''.join(encoded); start=28+4*len(items)
+              return struct.pack('<HHIIIIII',1,28,start+len(strings),len(items),0,0x100,start,0)+b''.join(struct.pack('<I',x) for x in offsets)+strings
+          global_pool=pool(['Hello from resources'])
+          type_pool=pool(['string']); key_pool=pool(['inspector_label'])
+          type_chunk_size=48
+          type_chunk=(struct.pack('<HHI',0x0201,24,type_chunk_size)+
+                      struct.pack('<BBHII',1,0,0,1,28)+
+                      struct.pack('<I',4)+struct.pack('<I',0)+
+                      struct.pack('<HHI',8,0,0)+struct.pack('<HBBI',8,0,3,0))
+          pkg_header=bytearray(288)
+          struct.pack_into('<I',pkg_header,8,0x7f)
+          pkg_header[12:12+len('inspector.smoke'.encode('utf-16le'))]='inspector.smoke'.encode('utf-16le')
+          struct.pack_into('<II',pkg_header,268,288,288+len(type_pool))
+          struct.pack_into('<I',pkg_header,284,0)
+          package=bytes(pkg_header)+type_pool+key_pool+type_chunk
+          table_size=12+len(global_pool)+len(package)
+          arsc=struct.pack('<HHII',0x0002,12,table_size,1)+global_pool+package
+          decoded=mod.parse_resources_arsc(arsc)
+          assert decoded['entry_count']==1, decoded
+          entry=decoded['entries'][0]
+          assert entry['id']=='0x7f010000', entry
+          assert entry['type']=='string' and entry['name']=='inspector_label', entry
+          assert entry['value']=='Hello from resources', entry
+          assert mod.parse_resources_arsc(b'') ['entries']==[]
+          print('Android resource table decoder test passed')
+          PY
+          PY
 
   inspect:
     if: github.event_name == 'workflow_dispatch'
