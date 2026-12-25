@@ -299,7 +299,7 @@ def arsc_string_pool(data, base, chunk_end):
    out.append("")
  return out,base+sz
 
-def parse_resources_arsc(data, entry_cap=100000):
+def parse_resources_arsc(data, entry_cap=250000):
  """Decode package/type/key names and resource IDs from resources.arsc."""
  result={"format":"android-resources-table","packages":[],"entries":[],"errors":[]}
  if len(data)<12: return result
@@ -379,6 +379,7 @@ def parse_resources_arsc(data, entry_cap=100000):
         result["entries"].append(entry)
         if len(result["entries"])>=entry_cap:
          result["truncated"]=True
+         result["entry_count"]=len(result["entries"])
          return result
      cp+=cs
    pos+=sz
@@ -398,7 +399,7 @@ def parse_binary_xml(data, resource_names=None, element_cap=20000):
   root_type,root_hs,root_size=struct.unpack_from("<HHI",data,0)
   if root_type!=0x0003 or root_hs<8 or root_size>len(data):
    result["errors"].append("invalid binary XML header"); return result
-  strings=[]; resource_ids=[]; pos=root_hs
+  strings=[]; resource_ids=[]; pos=root_hs; stack=[]
   def string_at(i):
    return strings[i] if 0<=i<len(strings) else ""
   def typed_value(vtype,value):
@@ -433,13 +434,19 @@ def parse_binary_xml(data, resource_names=None, element_cap=20000):
      attr_name=string_at(aname)
      attr={"name":attr_name,"namespace":string_at(ans) if ans!=0xffffffff else None}
      if aname<len(resource_ids): attr["resource_id"]="0x%08x"%resource_ids[aname]
+     if not attr_name and attr.get("resource_id"):
+      attr["name"]=(resource_names or {}).get(attr["resource_id"],"android:attr/"+attr["resource_id"])
      attr["value"]=string_at(raw) if raw!=0xffffffff else typed_value(vtype,vdata)
      if resource_names and attr.get("resource_id") in resource_names:
       attr["resource_name"]=resource_names[attr["resource_id"]]
      attrs.append(attr)
-    result["elements"].append({"tag":string_at(name_idx),"namespace":string_at(ns_idx) if ns_idx!=0xffffffff else None,"attributes":attrs})
+    element_index=len(result["elements"])
+    result["elements"].append({"tag":string_at(name_idx),"namespace":string_at(ns_idx) if ns_idx!=0xffffffff else None,"parent":stack[-1] if stack else None,"depth":len(stack),"attributes":attrs})
+    stack.append(element_index)
     if len(result["elements"])>=element_cap:
      result["truncated"]=True; break
+   elif typ==0x0103:
+    if stack: stack.pop()
    pos+=sz
   result["element_count"]=len(result["elements"])
  except (ValueError,IndexError,struct.error,OverflowError) as e:
@@ -453,12 +460,15 @@ def parse_text_xml(data, element_cap=20000):
  result={"format":"text-xml","elements":[],"errors":[]}
  try:
   root=ET.fromstring(data)
-  for node in root.iter():
+  def walk(node,parent=None,depth=0):
+   if len(result["elements"])>=element_cap:
+    result["truncated"]=True; return
    tag=node.tag.rsplit("}",1)[-1]
    attrs={k.rsplit("}",1)[-1]:v for k,v in node.attrib.items()}
-   result["elements"].append({"tag":tag,"attributes":[{"name":k,"value":v} for k,v in attrs.items()]})
-   if len(result["elements"])>=element_cap:
-    result["truncated"]=True; break
+   idx=len(result["elements"])
+   result["elements"].append({"tag":tag,"parent":parent,"depth":depth,"attributes":[{"name":k,"value":v} for k,v in attrs.items()]})
+   for child in list(node): walk(child,idx,depth+1)
+  walk(root)
   result["root_tag"]=root.tag.rsplit("}",1)[-1]
   result["element_count"]=len(result["elements"])
  except Exception as e:
