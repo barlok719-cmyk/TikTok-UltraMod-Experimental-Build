@@ -1565,3 +1565,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Изменены только `FeedActionVisibility.java` и `UltraModSettingsFragment.java`; production targeting/hide logic, LIVE, splash/logo, SIM spoof, blacklist и Share long-press не менялись.
 - Коммиты: `90e20a30b0269f89ab100c59c2ff1a5393e33c86` (снимок иерархии), `1f3c84bd68494b355f53b1d56834bdac59ece87f` (вывод диагностики в UI).
 - Следующая сборка предназначена для получения runtime-структуры View. Это не заявка на исправление скрытия: после теста нужно прочитать диагностический вывод и только затем выбирать реальный target.
+
+## 2026-12-25 — TikTok 48.3.3: synchronous comment target resolution
+
+- Проанализирован исходный DEX TikTok 48.3.3 из artifact run #221 (51499439803).
+- В RightAreaContainerAssem.onViewCreated(View) подтверждён точный порядок: findViewById(0x7f0a18b7) → setTag(0x7f0a1a4a, feed_comment).
+- Финальный DEX #221 действительно содержал вызов onRightAreaViewCreated(View) на входе метода, поэтому проблема не в отсутствии вызова в собранном DEX.
+- Выявлена проблема тайминга: обработчик ставил поиск через View.post, который может остаться в очереди у временно detached/reused Assem root. При этом он запускался до присвоения semantic tag.
+- Новый вариант: patch находит конкретный CONST_STRING feed_comment и следующий View.setTag, затем вставляет вызов onRightAreaViewCreated(p1) сразу после него. Java handler синхронно находит tagged descendant и вложенный exo, затем применяет существующий registerRoot / CommentVisibilityGuard.
+- Это отличается от #217: там в onCommentViewCreated передавался сам receiver setTag; сейчас передаётся полный Assem root и сохраняется поиск вложенного action container. Это отличается от #219/#221: поиск больше не зависит от View.post.
+- Изменены только FeedActionVisibilityPatch.kt, FeedActionVisibility.java и этот журнал. LIVE, logo/splash, SIM spoof, blacklist, Share long-press и остальные feed hooks не менялись.
+- Ожидается CI build и проверка final DEX: вызов должен находиться сразу после setTag для feed_comment, а не в начале метода. Runtime скрытие пока не объявляется подтверждённым.
