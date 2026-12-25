@@ -6,7 +6,11 @@ on:
       - ultramod/inspector-prototype
     paths:
       - 'tools/ultramod_inspector/inspect_apk.py'
-      - '.github/workflows/ultramod-inspector.yml'\n      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/inspector/**'\n      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/Settings.java'\n      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/TikTokActivityHook.java'\n      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/preference/UltraModSettingsFragment.java'
+      - '.github/workflows/ultramod-inspector.yml'
+      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/inspector/**'
+      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/Settings.java'
+      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/TikTokActivityHook.java'
+      - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/preference/UltraModSettingsFragment.java'
   workflow_dispatch:
     inputs:
       source_run_id:
