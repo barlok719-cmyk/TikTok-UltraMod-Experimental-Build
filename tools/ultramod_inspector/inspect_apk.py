@@ -55,7 +55,7 @@ def main():
  report={"schema":"ultramod-inspector-static-v1","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
  "limitations":["Static data cannot prove runtime visibility or execution.","Binary XML/resource tables are inventoried, not fully decoded.","DEX string matches are leads, not call-graph evidence.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
-  names=z.namelist(); dex=[]; allstr=[]; rstr=[]
+  names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
    dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100)})
@@ -74,7 +74,7 @@ def main():
   report.update({"archive":{"entries":len(names),"top_level_counts":dict(Counter(x.split("/",1)[0] if "/" in x else x for x in names)),"manifest":manifest,
    "dex":dex,"resource_paths":[x for x in names if x.startswith("res/") or x=="resources.arsc"][:20000],
    "native_libraries":[x for x in names if x.startswith("lib/") and x.endswith(".so")],"assets":[x for x in names if x.startswith("assets/")][:5000]},
-   "dex_marker_index":classify(allstr,500),"resource_marker_index":classify(rstr,300),"resource_string_samples":sorted(set(rstr))[:1000]})
+   "dex_marker_index":classify(allstr,500),"resource_marker_index":classify(sorted(rstr),300),"resource_string_samples":sorted(rstr)[:1000]})
  a.out.mkdir(parents=True,exist_ok=True)
  (a.out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
  lines=["# UltraMod Inspector — static APK report","",f"APK: {a.apk.name}",f"SHA-256: {report['input']['sha256']}",f"ZIP entries: {len(names)}",f"DEX files: {len(dex)}","","## Limitations",*[f"- {x}" for x in report["limitations"]],"","## DEX markers"]
