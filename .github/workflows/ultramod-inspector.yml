@@ -1,6 +1,12 @@
 name: UltraMod Inspector (static APK report)
 
 on:
+  push:
+    branches:
+      - ultramod/inspector-prototype
+    paths:
+      - 'tools/ultramod_inspector/**'
+      - '.github/workflows/ultramod-inspector.yml'
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -17,12 +23,39 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Python syntax
+        run: python3 -m py_compile tools/ultramod_inspector/inspect_apk.py
+      - name: Smoke-test against a synthetic APK
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('/tmp/inspector-smoke.apk', 'w') as z:
+              z.writestr('AndroidManifest.xml', '<manifest package="inspector.smoke"><application /></manifest>')
+              z.writestr('res/drawable/ic_launcher.xml', '<vector />')
+              z.writestr('classes.dex', b'dex\\n035\\0' + bytes(104))
+          PY
+          python3 tools/ultramod_inspector/inspect_apk.py /tmp/inspector-smoke.apk --out /tmp/inspector-smoke-report
+          python3 - <<'PY'
+          import json
+          p='/tmp/inspector-smoke-report/report.json'
+          d=json.load(open(p, encoding='utf-8'))
+          assert d['schema'] == 'ultramod-inspector-static-v1'
+          assert d['archive']['manifest']['package'] == 'inspector.smoke'
+          assert d['archive']['entry_count'] == 3
+          print('Inspector smoke test passed')
+          PY
+
   inspect:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout inspector branch
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
       - name: Download APK from selected build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,8 +72,7 @@ jobs:
           fi
           echo "INSPECTOR_APK=$APK" >> "$GITHUB_ENV"
       - name: Run read-only APK inventory
-        run: |
-          python3 tools/ultramod_inspector/inspect_apk.py "$INSPECTOR_APK" --out inspector-report
+        run: python3 tools/ultramod_inspector/inspect_apk.py "$INSPECTOR_APK" --out inspector-report
       - name: Upload report
         uses: actions/upload-artifact@v4
         with:
