@@ -59,30 +59,31 @@ public final class FeedActionVisibility {
             onCommentViewCreated(null);
             return;
         }
-        // The hook runs at RightAreaContainerAssem.onViewCreated entry, before TikTok
-        // assigns the keyed "feed_comment" tag, so resolve it after binding completes.
-        componentRoot.post(() -> {
-            View semanticRoot = findTaggedDescendant(componentRoot, "feed_comment");
-            if (semanticRoot == null) {
-                COMMENT_HIERARCHY_DIAGNOSTIC = "feed_comment не найден после View.post. Иерархия RightAreaContainerAssem:\\n" + describeHierarchy(componentRoot);
-                updateDiagnostic(COMMENT, "Комментарии: semantic tag feed_comment не найден");
-                onCommentViewCreated(null);
-                return;
-            }
 
-            // Port the old 47/48 nested action-container strategy. In builds where
-            // the semantic anchor itself is the action, retain it as a safe fallback.
-            View actionContainer = findByName(semanticRoot, "exo");
-            COMMENT_HIERARCHY_DIAGNOSTIC = "feed_comment найден. Semantic view и его родители/потомки:\\n" + describeHierarchy(semanticRoot);
-            if (actionContainer == null) {
-                updateDiagnostic(COMMENT,
-                        "Комментарии: feed_comment найден; вложенный exo отсутствует, используется semantic View");
-                actionContainer = semanticRoot;
-            } else {
-                updateDiagnostic(COMMENT, "Комментарии: найден вложенный action container exo");
-            }
-            onCommentViewCreated(actionContainer);
-        });
+        // The patch calls this method immediately after TikTok executes
+        // setTag(key, "feed_comment") in RightAreaContainerAssem.onViewCreated.
+        // Resolve synchronously: View.post can remain queued when a recycled
+        // Assem root is not attached, leaving the diagnostic and visibility stale.
+        View semanticRoot = findTaggedDescendant(componentRoot, "feed_comment");
+        if (semanticRoot == null) {
+            COMMENT_HIERARCHY_DIAGNOSTIC = "feed_comment не найден сразу после setTag. Иерархия RightAreaContainerAssem:\n" + describeHierarchy(componentRoot);
+            updateDiagnostic(COMMENT, "Комментарии: feed_comment не найден после setTag");
+            onCommentViewCreated(null);
+            return;
+        }
+
+        // Match the older working strategy: hide the nested action container,
+        // not the whole right-side panel or an arbitrary semantic wrapper.
+        View actionContainer = findByName(semanticRoot, "exo");
+        COMMENT_HIERARCHY_DIAGNOSTIC = "feed_comment найден сразу после setTag. Semantic view и его родители/потомки:\n" + describeHierarchy(semanticRoot);
+        if (actionContainer == null) {
+            updateDiagnostic(COMMENT,
+                    "Комментарии: feed_comment найден; вложенный exo отсутствует, используется semantic View");
+            actionContainer = semanticRoot;
+        } else {
+            updateDiagnostic(COMMENT, "Комментарии: найден вложенный action container exo");
+        }
+        onCommentViewCreated(actionContainer);
     }
 
     /** Compact, user-visible runtime snapshot for the temporary 48.3.3 comment diagnosis. */
