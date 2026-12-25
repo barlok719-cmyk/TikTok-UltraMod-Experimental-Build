@@ -1666,3 +1666,14 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - CI now includes a synthetic version-diff test. Report schema advances to v4.
 - The previous real APK run #31 remains useful only as the v2 baseline. Run #32 was based on the intermediate v3 parser and failed its old schema assertion; the APK scan was still running when inspected. A fresh v4 validation + real APK scan is required before accepting this increment.
 - No production feature patches, main build workflow, release or production branch were changed.
+
+
+## 2026-12-25 — Isolated Inspector test APK workflow and runtime report fix
+
+- Added `.github/workflows/ultramod-inspector-build.yml` by deriving the existing patch pipeline for the isolated Inspector branch only. It pins TikTok 48.3.3, uploads a test APK artifact and omits the GitHub Release step entirely; workflow permissions are read-only for repository contents.
+- Added a final signed-APK check for the RuntimeInspector DEX class and its `initialize`, `recordHook` and `appendHookEvents` method strings.
+- Updated the static Inspector workflow to run automatically after a successful Inspector test build and inspect that exact workflow-run artifact, rather than only the historical baseline APK.
+- Found and fixed a runtime report omission: hook counters and recent bounded invocation events were collected but not appended to the displayed/saved snapshot. `buildReport()` now includes the existing bounded hook-event section.
+- The first isolated test build is running as Actions run `51789185425` (workflow run #1). It downloaded the TikTok 48.3.3 source APK and completed operator-data embedding; Gradle patch compilation is the current step. This run has not yet produced a signed test APK.
+- Compile-only run `51788908770` failed before source compilation because Gradle could not resolve the ReVanced Gradle plugin `app.revanced.patches:1.0.0-dev.10` from the configured repositories. The earlier run `51782741863` compiled successfully; the current full APK build is independently checking whether package resolution recovers.
+- The build workflow is deliberately isolated from production/release workflows. No release or merge to `ultramod/48.3.3-port` is performed.
