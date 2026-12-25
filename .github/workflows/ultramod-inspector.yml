@@ -6,6 +6,7 @@ on:
       - ultramod/inspector-prototype
     paths:
       - 'tools/ultramod_inspector/inspect_apk.py'
+      - 'tools/ultramod_inspector/compare_reports.py'
       - '.github/workflows/ultramod-inspector.yml'
       - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/inspector/**'
       - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/Settings.java'
@@ -133,8 +134,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          base={'schema':'ultramod-inspector-static-v4','input':{'file':'old.apk','sha256':'old'},'archive':{'resource_table':{'entries':[{'id':'0x7f010001','name':'old_name'}]},'dex':[{'class_inventory':[{'descriptor':'Lold/Class;','methods':[{'name':'oldMethod'}]}],'invoke_edges':[]}],'xml_index':[]}}
-          new={'schema':'ultramod-inspector-static-v4','input':{'file':'new.apk','sha256':'new'},'archive':{'resource_table':{'entries':[{'id':'0x7f010002','name':'new_name'}]},'dex':[{'class_inventory':[{'descriptor':'Lnew/Class;','methods':[{'name':'newMethod'}]}],'invoke_edges':[]}],'xml_index':[]}}
+          base={'schema':'ultramod-inspector-static-v4','input':{'file':'old.apk','sha256':'old'},'archive':{'resource_table':{'entries':[{'id':'0x7f010001','name':'old_name'}]},'dex':[{'class_inventory':[{'descriptor':'Lold/Class;','methods':[{'name':'oldMethod'}]}],'invoke_edges':[],'resource_id_refs':[]}],'xml_index':[]}}
+          new={'schema':'ultramod-inspector-static-v4','input':{'file':'new.apk','sha256':'new'},'archive':{'resource_table':{'entries':[{'id':'0x7f010002','name':'new_name'}]},'dex':[{'class_inventory':[{'descriptor':'Lnew/Class;','methods':[{'name':'newMethod'}]}],'invoke_edges':[],'resource_id_refs':[{'class':'Lnew/Class;','method':'newMethod','resource_id':'0x7f010002','resource_name':'app:string/new_name'}]}],'xml_index':[]}}
           json.dump(base,open('/tmp/old-report.json','w'))
           json.dump(new,open('/tmp/new-report.json','w'))
           PY
@@ -145,6 +146,7 @@ jobs:
           assert d['sections']['resources']['added']==['0x7f010002']
           assert d['sections']['classes_and_methods']['added']==['Lnew/Class;']
           assert d['sections']['classes_and_methods']['removed']==['Lold/Class;']
+          assert d['sections']['dex_resource_id_refs']['added']==[['Lnew/Class;.newMethod','0x7f010002','app:string/new_name']]
           print('Inspector version comparison test passed')
           PY
 
