@@ -207,15 +207,33 @@ val feedActionVisibilityPatch = bytecodePatch(
             "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onLikeViewCreated(Landroid/view/View;)V",
         )
 
-        // TikTok 48.3.3 builds the comment action inside RightAreaContainerAssem.
-        // Pass the Assem root to the extension and resolve the semantic child after
-        // TikTok finishes binding. Do not register the raw setTag receiver as a
-        // standalone action root: device testing showed that target does not hide
-        // the visible comment control.
+        // TikTok 48.3.3 assigns the feed_comment semantic tag inside this method.
+        // Inject immediately after that exact setTag call, but pass the full Assem root
+        // (p1), not the tagged child. This preserves the proven 48.1.x nested-action
+        // lookup while avoiding View.post before the tag exists or the root is attached.
         val rightAreaMethod = runCatching { rightAreaContainerOnViewCreated483x }.getOrNull()
         if (rightAreaMethod != null) {
-            rightAreaMethod.addInstructions(
-                0,
+            val commentTagIndex = rightAreaMethod.instructions.indexOfFirst { instruction ->
+                instruction.opcode == Opcode.CONST_STRING &&
+                    (instruction as? ReferenceInstruction)?.reference.let { reference ->
+                        (reference as? StringReference)?.string == "feed_comment"
+                    }
+            }
+            check(commentTagIndex >= 0) {
+                "RightAreaContainerAssem.onViewCreated has no feed_comment semantic tag"
+            }
+            val commentTagSetIndex = (commentTagIndex + 1 until rightAreaMethod.instructions.size)
+                .firstOrNull { index ->
+                    val instruction = rightAreaMethod.instructions[index]
+                    if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@firstOrNull false
+                    val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    method?.definingClass == ANDROID_VIEW && method.name == "setTag" &&
+                        method.parameterTypes.map(CharSequence::toString) == listOf("I", "Ljava/lang/Object;")
+                } ?: throw PatchException(
+                    "RightAreaContainerAssem feed_comment tag has no matching View.setTag call.",
+                )
+            rightAreaMethod.addInstruction(
+                commentTagSetIndex + 1,
                 "invoke-static/range { p1 .. p1 }, ${CONTROLLER}->onRightAreaViewCreated(Landroid/view/View;)V",
             )
         } else {
