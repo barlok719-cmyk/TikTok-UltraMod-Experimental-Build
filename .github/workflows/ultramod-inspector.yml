@@ -55,7 +55,7 @@ jobs:
           import json
           p='/tmp/inspector-smoke-report/report.json'
           d=json.load(open(p, encoding='utf-8'))
-          assert d['schema'] == 'ultramod-inspector-static-v4'
+          assert d['schema'] == 'ultramod-inspector-static-v5'
           assert d['archive']['manifest']['package'] == 'inspector.smoke'
           assert d['archive']['entries'] == 3
           print('Inspector smoke test passed')
