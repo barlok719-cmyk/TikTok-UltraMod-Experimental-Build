@@ -111,6 +111,101 @@ def dex_method_refs(data, cap=500):
   return out
  except (ValueError,struct.error,IndexError):
   return []
+
+def dex_invoke_callsites(data, cap=2000):
+ """Decode invoke instructions in selected caller classes; static evidence only."""
+ if len(data)<112 or data[:4]!=b"dex\n": return []
+ try:
+  string_size,string_off=struct.unpack_from("<II",data,56)
+  type_size,type_off=struct.unpack_from("<II",data,64)
+  method_size,method_off=struct.unpack_from("<II",data,88)
+  class_size,class_off=struct.unpack_from("<II",data,96)
+  if any(n>2000000 for n in (string_size,type_size,method_size,class_size)): return []
+  if string_off+string_size*4>len(data) or type_off+type_size*4>len(data): return []
+  if method_off+method_size*8>len(data) or class_off+class_size*32>len(data): return []
+  strings=dex_strings(data)
+  types=[]
+  for i in range(type_size):
+   si=struct.unpack_from("<I",data,type_off+i*4)[0]
+   types.append(strings[si] if si<len(strings) else "")
+  methods=[]
+  for i in range(method_size):
+   ci,pi,ni=struct.unpack_from("<HHI",data,method_off+i*8)
+   methods.append({"owner":types[ci] if ci<len(types) else "",
+                   "name":strings[ni] if ni<len(strings) else "", "method_id":i})
+  # DEX instruction widths in 16-bit code units. Unknown/reserved opcodes stop
+  # decoding that method rather than risking false callsite offsets.
+  widths=[1]*256
+  for op in (0x02,0x05,0x08,0x13,0x15,0x16,0x19,0x1a,0x1c,0x1f,0x20,0x23,
+             0x29,0x2d,0x2e,0x2f,0x30,0x31,0x32,0x33,0x34,0x35,0x36,0x37,
+             *range(0x44,0x70),*range(0x74,0x79),*range(0xd0,0xe3),0xfe,0xff):
+   widths[op]=2
+  for op in (0x03,0x06,0x09,0x14,0x17,0x1b,0x24,0x25,0x26,0x2a,0x2b,0x2c,
+             0x6e,0x6f,0x70,0x71,0x72,0x74,0x75,0x76,0x77,0x78):
+   widths[op]=3
+  widths[0x18]=5
+  widths[0xfa]=4; widths[0xfb]=4; widths[0xfc]=3; widths[0xfd]=3
+  out=[]
+  def payload_width(units,pos):
+   ident=units[pos] & 0xffff
+   if ident==0x0100 and pos+2<len(units):
+    return 4 + ((units[pos+1]&0xffff)*2)
+   if ident==0x0200 and pos+2<len(units):
+    return 2 + ((units[pos+1]&0xffff)*4)
+   if ident==0x0300 and pos+4<len(units):
+    elem=units[pos+1]&0xffff
+    count=(units[pos+2]&0xffff)|((units[pos+3]&0xffff)<<16)
+    return 4 + (elem*count+1)//2
+   return 0
+  for ci in range(class_size):
+   co=class_off+ci*32
+   class_idx=struct.unpack_from("<I",data,co)[0]
+   class_data_off=struct.unpack_from("<I",data,co+24)[0]
+   caller=types[class_idx] if class_idx<len(types) else ""
+   if not re.search(r"RightAreaContainerAssem|FeedActionVisibility|Comment.*Assem|Feed.*Assem",caller,re.I):
+    continue
+   if not class_data_off or class_data_off>=len(data): continue
+   p=class_data_off
+   sf,p=uleb(data,p); inf,p=uleb(data,p); dm,p=uleb(data,p); vm,p=uleb(data,p)
+   for count in (sf,inf):
+    for _ in range(min(count,200000)):
+     _,p=uleb(data,p); _,p=uleb(data,p)
+   for count in (dm,vm):
+    method_idx=0
+    for _ in range(min(count,200000)):
+     diff,p=uleb(data,p); _,p=uleb(data,p); code_off,p=uleb(data,p)
+     method_idx+=diff
+     if not code_off or code_off+16>len(data): continue
+     mi=methods[method_idx] if method_idx<len(methods) else None
+     if mi is None: continue
+     insns_size=struct.unpack_from("<I",data,code_off+12)[0]
+     start=code_off+16; end=start+insns_size*2
+     if end>len(data): continue
+     units=list(struct.unpack_from("<"+"H"*insns_size,data,start)) if insns_size else []
+     pos=0
+     while pos<len(units):
+      first=units[pos]; op=first&0xff
+      if op==0 and first>>8:
+       w=payload_width(units,pos)
+       if not w or pos+w>len(units): break
+       pos+=w; continue
+      if op in (0x6e,0x6f,0x70,0x71,0x72,0x74,0x75,0x76,0x77,0x78,0xfa,0xfb):
+       if pos+1>=len(units): break
+       target_idx=units[pos+1]
+       target=methods[target_idx] if target_idx<len(methods) else None
+       if target and re.search(r"FeedActionVisibility|RightAreaContainerAssem|LiveFilter|UltraModSettingsFragment",target["owner"],re.I):
+        out.append({"caller_class":caller,"caller_method":mi["name"],
+                    "callee_owner":target["owner"],"callee_method":target["name"],
+                    "method_id":target_idx,"opcode":"0x%02x"%op,
+                    "code_unit_offset":pos,"dex_byte_offset":start+pos*2})
+        if len(out)>=cap: return out
+      w=widths[op]
+      if w<1 or pos+w>len(units): break
+      pos+=w
+  return out
+ except (ValueError,struct.error,IndexError,OverflowError):
+  return []
+
 def printable(data):
  return (m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data))
 def classify(strings,cap):
@@ -125,12 +220,12 @@ def main():
  a=ap.parse_args()
  if not a.apk.is_file(): ap.error("APK file not found")
  report={"schema":"ultramod-inspector-static-v1","input":{"file":a.apk.name,"size":a.apk.stat().st_size,"sha256":sha(a.apk)},
- "limitations":["Static data cannot prove runtime visibility or execution.","Binary XML/resource tables are inventoried, not fully decoded.","DEX string matches are leads, not call-graph evidence.","No credentials, cookies, tokens, messages or request bodies are collected."]}
+ "limitations":["Static data cannot prove runtime visibility or execution.","Binary XML/resource tables are inventoried, not fully decoded.","DEX string matches are leads, not call-graph evidence.","Invoke callsites are decoded static instructions, not proof of runtime execution.","No credentials, cookies, tokens, messages or request bodies are collected."]}
  with zipfile.ZipFile(a.apk) as z:
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw),"target_classes":dex_class_matches(raw,1000,True),"target_method_refs":dex_method_refs(raw)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw),"target_classes":dex_class_matches(raw,1000,True),"target_method_refs":dex_method_refs(raw),"invoke_callsites":dex_invoke_callsites(raw)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
@@ -167,6 +262,10 @@ def main():
  for item in dex:
   if item["target_method_refs"]:
    lines += [f"### {item['name']}",*[f"- {x['owner']} -> {x['method']} (method_id={x['method_id']})" for x in item["target_method_refs"]],""]
+ lines += ["## Decoded invoke instruction callsites"]
+ for item in dex:
+  if item["invoke_callsites"]:
+   lines += [f"### {item['name']}",*[f"- {x['caller_class']}.{x['caller_method']} @ code_unit={x['code_unit_offset']} (dex_byte={x['dex_byte_offset']}) -> {x['callee_owner']}.{x['callee_method']} [{x['opcode']}, method_id={x['method_id']}]" for x in item["invoke_callsites"]], ""]
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
  (a.out/"report.md").write_text("\n".join(lines),encoding="utf-8")
