@@ -1637,3 +1637,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - The latest static APK workflow validation succeeded in run `51782590700`. The first isolated Gradle compile attempt exposed two harness/source issues: the compile workflow had omitted the existing generated `NetworksData.java` step, and an intermediate edit had over-escaped Java newline character literals. The workflow now generates the same operator database source as the main patcher workflow, and the Java escapes were corrected.
 - Isolated extension compile run `51782741863` завершился успешно: job `compile-extension`, включая генерацию `NetworksData.java` и `Compile ReVanced extension and patches`, имеет conclusion `success`. Проверка относится к исходникам ветки на commit `302d56f71af988c63957e6cb900cf86b0ebee3a5`; последующий commit журнала `ef74e530133c848bb4437301a08059ada66ea2d3` менял только документацию. Компиляция подтверждена, но APK не собирался и runtime на устройстве ещё не проверен.
 - No TikTok APK was built, signed, published or installed by this increment. Next: finish compile validation, then build a test APK separately (without publishing a release), test manual snapshots on device, and extend resource/DEX correlation plus generic opt-in probes.
+
+
+## 2026-12-25 — Inspector: Android resource-table index
+
+- Continued on isolated branch `ultramod/inspector-prototype`; no production branch, patch handlers or APK workflow were changed.
+- Extended `tools/ultramod_inspector/inspect_apk.py` with a read-only parser for binary `resources.arsc`: package IDs/names, type/key string pools, resource IDs, entry names, raw configuration bytes and simple values (strings, references, booleans and raw typed values).
+- Added support for standard, sparse and compact 16-bit type-entry offset tables. The parser is bounded to 100,000 decoded entries and records parse notes rather than aborting the whole APK inventory on malformed resource data.
+- The report schema is now `ultramod-inspector-static-v2`; decoded resource metadata is included in JSON and summarized in Markdown.
+- Important limitation: binary AndroidManifest.xml and binary layout XML are not yet decoded; complex/bag resource values are identified but not expanded; resource configurations are retained as raw bytes; no runtime usage is inferred. Next validation is a synthetic resource-table fixture plus the existing APK inventory workflow.
