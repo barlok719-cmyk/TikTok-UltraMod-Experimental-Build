@@ -73,7 +73,7 @@ jobs:
               "}",
               "",
           ])
-          target.write_text("\\n".join(lines), encoding="utf-8")
+          target.write_text("\n".join(lines), encoding="utf-8")
           print(f"Generated NetworksData.java with {len(data)} operator records")
           PY
 
