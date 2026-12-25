@@ -5,7 +5,7 @@ on:
     branches:
       - ultramod/inspector-prototype
     paths:
-      - 'tools/ultramod_inspector/**'
+      - 'tools/ultramod_inspector/inspect_apk.py'
       - '.github/workflows/ultramod-inspector.yml'
   workflow_dispatch:
     inputs:
