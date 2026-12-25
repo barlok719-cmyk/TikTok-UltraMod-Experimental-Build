@@ -39,6 +39,53 @@ def dex_strings(data):
    if end>=0: out.append(data[p:end].decode("utf-8","replace"))
   except (ValueError,struct.error): pass
  return out
+def dex_class_matches(data, cap=300):
+ """Map matching DEX class descriptors to their declared method names."""
+ if len(data)<112 or data[:4]!=b"dex\\n": return []
+ try:
+  string_size,string_off=struct.unpack_from("<II",data,56)
+  type_size,type_off=struct.unpack_from("<II",data,64)
+  method_size,method_off=struct.unpack_from("<II",data,88)
+  class_size,class_off=struct.unpack_from("<II",data,96)
+  if any(n>2000000 for n in (string_size,type_size,method_size,class_size)): return []
+  if string_off+string_size*4>len(data) or type_off+type_size*4>len(data): return []
+  if method_off+method_size*8>len(data) or class_off+class_size*32>len(data): return []
+  strings=dex_strings(data)
+  type_desc=[]
+  for i in range(type_size):
+   si=struct.unpack_from("<I",data,type_off+i*4)[0]
+   type_desc.append(strings[si] if si<len(strings) else "")
+  method_names=[]
+  for i in range(method_size):
+   _,_,name_idx=struct.unpack_from("<HHI",data,method_off+i*8)
+   method_names.append(strings[name_idx] if name_idx<len(strings) else "")
+  out=[]
+  for i in range(class_size):
+   off=class_off+i*32
+   class_idx=struct.unpack_from("<I",data,off)[0]
+   class_data_off=struct.unpack_from("<I",data,off+24)[0]
+   desc=type_desc[class_idx] if class_idx<len(type_desc) else ""
+   names=[]
+   if class_data_off and class_data_off<len(data):
+    p=class_data_off
+    sf,p=uleb(data,p); inf,p=uleb(data,p); dm,p=uleb(data,p); vm,p=uleb(data,p)
+    for count in (sf,inf):
+     for _ in range(min(count,200000)):
+      _,p=uleb(data,p); _,p=uleb(data,p)
+    for count in (dm,vm):
+     method_idx=0
+     for _ in range(min(count,200000)):
+      diff,p=uleb(data,p); _,p=uleb(data,p); _,p=uleb(data,p)
+      method_idx+=diff
+      if method_idx<len(method_names): names.append(method_names[method_idx])
+   haystack=desc+" "+" ".join(names)
+   groups=[k for k,pat in PATTERNS.items() if re.search(pat,haystack,re.I)]
+   if groups:
+    out.append({"class":desc,"groups":groups,"methods":sorted(set(names))[:80]})
+    if len(out)>=cap: break
+  return out
+ except (ValueError,struct.error,IndexError):
+  return []
 def printable(data):
  return (m.group().decode("latin-1") for m in re.finditer(rb"[\x20-\x7e]{5,}",data))
 def classify(strings,cap):
@@ -58,7 +105,7 @@ def main():
   names=z.namelist(); dex=[]; allstr=[]; rstr=set()
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
@@ -83,6 +130,10 @@ def main():
  (a.out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
  lines=["# UltraMod Inspector — static APK report","",f"APK: {a.apk.name}",f"SHA-256: {report['input']['sha256']}",f"ZIP entries: {len(names)}",f"DEX files: {len(dex)}","","## Limitations",*[f"- {x}" for x in report["limitations"]],"","## DEX markers"]
  for k,vals in report["dex_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
+ lines += ["## DEX class and method matches"]
+ for item in dex:
+  if item["class_matches"]:
+   lines += [f"### {item['name']}",*[f"- {x['class']} [{', '.join(x['groups'])}]: {', '.join(x['methods'][:30])}" for x in item["class_matches"][:100]],""]
  lines += ["## Resource markers"]
  for k,vals in report["resource_marker_index"].items():lines += [f"### {k}",*[f"- {v}" for v in vals[:80]],""]
  (a.out/"report.md").write_text("\n".join(lines),encoding="utf-8")
