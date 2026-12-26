@@ -142,3 +142,6 @@ Use the correlation tool after exporting a manual RuntimeInspector snapshot and 
 It groups runtime nodes by resource ID (preserving multiple visible/off-screen instances), attaches their parent chains, resolves each ID through `resources.arsc`, and lists DEX classes/methods containing the same resource-ID literal. Comment-named classes are ranked first as leads. The tool emits `correlation.json` and `correlation.md`.
 
 A match is a candidate, not proof that the DEX method created the View or executed. Reused IDs, inherited layouts and indirect resource loads require further confirmation. The tool processes structural metadata only and does not read view text, tags, listeners, messages, account data or network data. Unit tests run in the isolated Inspector validation workflow.
+
+
+The runtime/static correlation command streams the large JSON report using `ijson` rather than loading the full report into RAM. Install it with `python -m pip install ijson` before running the command.
