@@ -179,6 +179,25 @@ jobs:
           echo "INSPECTOR_APK=$APK" >> "$GITHUB_ENV"
       - name: Run read-only APK inventory
         run: python3 tools/ultramod_inspector/inspect_apk.py "$INSPECTOR_APK" --out inspector-report
+      - name: Correlate known comments-panel resource IDs against the full report
+        run: |
+          python3 -m pip install --user ijson
+          cat > /tmp/comments-panel-snapshot.txt <<'EOF'
+          Time: 2026-12-26 partial structural excerpt
+          Activity: com.ss.android.ugc.aweme.main.MainActivity
+          Note: captured node IDs only; parent relationships intentionally omitted because the original complete snapshot is not available in this workflow.
+          55 | parent=-1 | depth=0 | android.widget.FrameLayout | id=0x7f0a18b9/gar | vis=VISIBLE
+          56 | parent=-1 | depth=0 | X.067u | id=0x7f0a1aed/gq0 | vis=VISIBLE
+          58 | parent=-1 | depth=0 | X.0334 | id=0x7f0a6fa0/wk3 | vis=VISIBLE
+          59 | parent=-1 | depth=0 | android.widget.LinearLayout | id=0x7f0a5430/rf9 | vis=VISIBLE
+          60 | parent=-1 | depth=0 | android.view.View | id=0x7f0a18e7/gc0 | vis=VISIBLE
+          61 | parent=-1 | depth=0 | android.widget.FrameLayout | id=0x7f0a2da6/k8j | vis=VISIBLE
+          62 | parent=-1 | depth=0 | android.widget.FrameLayout | id=0x7f0a7286/x45 | vis=VISIBLE
+          63 | parent=-1 | depth=0 | com.bytedance.tux.icon.TuxIconView | id=0x7f0a7284/x43 | vis=VISIBLE
+          EOF
+          python3 tools/ultramod_inspector/correlate_runtime.py /tmp/comments-panel-snapshot.txt inspector-report/report.json --out inspector-report/comments-panel-correlation
+          test -s inspector-report/comments-panel-correlation/correlation.json
+          test -s inspector-report/comments-panel-correlation/correlation.md
       - name: Upload report
         uses: actions/upload-artifact@v4
         with:
