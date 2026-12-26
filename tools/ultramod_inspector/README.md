@@ -131,3 +131,14 @@ The analyzer now scans DEX `const/4`, `const/16`, `const`, and `const/high16` in
 
 
 The 48.3.3 baseline contains 18,323 resource XML files. The current XML cap is 25,000, so this APK's XML index can be complete; the report records the total and an explicit truncation flag for larger APKs. Resource paths are capped at 50,000 entries. DEX resource-ID literal scanning links code constants to decoded resource names, and the report comparator includes these references.
+
+
+## Runtime snapshot ↔ static APK correlation
+
+Use the correlation tool after exporting a manual RuntimeInspector snapshot and obtaining the matching APK's static `report.json`:
+
+    python tools/ultramod_inspector/correlate_runtime.py path/to/view-tree.txt path/to/report.json --out runtime-correlation
+
+It groups runtime nodes by resource ID (preserving multiple visible/off-screen instances), attaches their parent chains, resolves each ID through `resources.arsc`, and lists DEX classes/methods containing the same resource-ID literal. Comment-named classes are ranked first as leads. The tool emits `correlation.json` and `correlation.md`.
+
+A match is a candidate, not proof that the DEX method created the View or executed. Reused IDs, inherited layouts and indirect resource loads require further confirmation. The tool processes structural metadata only and does not read view text, tags, listeners, messages, account data or network data. Unit tests run in the isolated Inspector validation workflow.
