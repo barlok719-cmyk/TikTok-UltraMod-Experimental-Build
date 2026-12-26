@@ -1797,3 +1797,18 @@ APK не объявлять готовым до PASS всех финальных
 - Добавлены тесты на совпадение ресурса, класс комментариев, цепочку родителей, повторяющиеся ID и отказ от неизвестной схемы.
 - В workflow добавлены синтаксическая проверка и unit tests. Для push-trigger сканирования fallback source run переключён на успешную сборку #51909835820, чтобы следующий статический отчёт относился к последнему тестовому APK.
 - Рабочая ветка остаётся `ultramod/inspector-prototype`; `ultramod/48.3.3-port` не меняется. Никаких runtime hooks панели комментариев пока не добавлено.
+
+
+## 2026-12-26 — Fresh static report #46 and correlation tool memory fix
+
+- Static workflow run **#51925255794** completed successfully. Both jobs succeeded; artifact `ultramod-inspector-report` (ID `17902539728`, 45,181,182 bytes) was downloaded and inspected.
+- Report schema: `ultramod-inspector-static-v6`; APK: `Tik-Tok Ultra Mod 1.4.apk`; SHA-256: `f4981ed2c6fbe6d07ecf0429215f08083845770dda98c3d8f69bee587143f9c5`; 59 DEX files.
+- Fresh 48.3.3 report confirms resource-ID literals from the comment-panel snapshot are present in this exact APK:
+  - `gar` / `0x7f0a18b9`: `LX/09EU;.LIZJ` and `LX/09EU;.LJ` (four occurrences).
+  - `gq0` / `0x7f0a1aed`: `LX/0cpQ;.LJFF`, `LX/0cpQ;.LJI` plus additional classes.
+  - `wk3` / `0x7f0a6fa0`: `LX/07oM;.LJII`, `LX/07oM;.LJIIJJI`.
+  - `k8j` / `0x7f0a2da6`: `LX/0bZf;.invoke`.
+  - `x43` / `0x7f0a7284`: `LX/0Zes;.<init>`.
+- The same report includes named comment UI classes, including `CommentPageActionBarAssem`, `CommentPowerListAssem`, `TitlePanelInteractionInputBottomBarAssem`, and `CommentHeaderAnchorAssem`. These provide useful class-level landmarks; the obfuscated resource references above still require method/signature and bytecode correlation before selecting a hook.
+- Important correction: the first version of `correlate_runtime.py` loaded the entire 800+ MB report with `json.loads`, which exceeded the available memory during local inspection. Reworked it to stream resource entries and one DEX record at a time using `ijson`; workflow and README now install/document this dependency. The next validation run must confirm the streaming implementation.
+- No new TikTok runtime hooks or working-branch changes were made. Still isolated to `ultramod/inspector-prototype`.
