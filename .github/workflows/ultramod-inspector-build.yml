@@ -15,6 +15,7 @@ on:
       - .github/workflows/ultramod-inspector-build.yml
       - "revanced-patches/**"
       - "tools/tiktok_accent/**"
+      - "tools/ultramod_inspector/**"
       - tools/apply_splash_activity_theme.py
   workflow_dispatch:
     inputs:
