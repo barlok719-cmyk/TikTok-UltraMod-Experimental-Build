@@ -1237,14 +1237,14 @@ jobs:
           smali = candidates[0]
           source = smali.read_text(errors="replace")
           if not re.search(
-              r"^\\.class\\b.*Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;",
+              r"^\.class\b.*Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;",
               source,
               re.M,
           ):
               raise SystemExit("RuntimeInspector Smali descriptor does not match the expected class")
 
           declared = set(
-              re.findall(r"^\\.method\\b[^\\n]*?\\s([A-Za-z_$<>][A-Za-z0-9_$<>]*)\\(", source, re.M)
+              re.findall(r"^\.method\b[^\n]*?\s([A-Za-z_$<>][A-Za-z0-9_$<>]*)\(", source, re.M)
           )
           required = {"initialize", "recordHook", "appendHookEvents"}
           missing = sorted(required - declared)
