@@ -1765,3 +1765,35 @@ APK не объявлять готовым до PASS всех финальных
 - Confirmed uploaded artifact `tiktok-ultramod-apk`, artifact ID `17898065930`, size 511,919,423 bytes, SHA-256 digest `e325cd9dbf1de58eb1c5452662b9e167aefb9df1bb3a00e92872ba83ba181773`, expires 2027-01-09.
 - Final APK validation artifact ID `17896869463`; patch report ID `17897732655`; resource analysis ID `17898091166`; source DEX fingerprint analysis ID `17898215342`.
 - Build is isolated on `ultramod/inspector-prototype`; no changes were merged into `ultramod/48.3.3-port`.
+
+
+## 2026-12-26 — Runtime/static correlation: открытая панель комментариев
+
+### Источник и ограничения
+- Разобран второй ручной снимок RuntimeInspector: Activity `com.ss.android.ugc.aweme.main.MainActivity`, 68 View-узлов, панель комментариев открыта.
+- Первичная корреляция выполнена по статическому отчёту v5 с APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`. До свежего сканирования сборки #51909835820 эти выводы считать предварительными для текущего тестового APK.
+- Один и тот же ID `gq0` встречается в двух узлах: #35 — соседний/offscreen контейнер, #56 — активный корень панели комментариев. Корреляция обязана сохранять все runtime-узлы с одинаковым ID, а не оставлять только первое совпадение.
+
+### Runtime-структура панели
+- #55 `FrameLayout`, ID `0x7f0a18b9/gar` — внешний корень панели.
+- #56 `X.067u`, ID `0x7f0a1aed/gq0` — активный внутренний контейнер.
+- #58 `X.0334`, ID `0x7f0a6fa0/wk3` — вложенный контейнер.
+- #59 `LinearLayout`, ID `0x7f0a5430/rf9`.
+- #60 `View`, ID `0x7f0a18e7/gc0`.
+- #61 `FrameLayout`, ID `0x7f0a2da6/k8j`.
+- #62 `FrameLayout`, ID `0x7f0a7286/x45`; #63 `TuxIconView`, ID `0x7f0a7284/x43`.
+
+### Статические DEX-кандидаты
+- `CommentServiceImpl.LJJIJIIJI` (classes51.dex) содержит три литеральных обращения к ID `gar`; `CommentServiceImpl.LJLIIIL` ссылается на `k8j`.
+- `DefaultCommentPageContainerFragment.nT` (classes16.dex) ссылается на `wk3` и `k8j`.
+- `LandscapeCommentPageContainer.nT` (classes6.dex) ссылается на `wk3`, `gc0`, `gq0` и `k8j`.
+- `CommentPageActionBarAssem.onViewCreated` (classes22.dex) ссылается на `k8j`.
+- `RefactorKeyboardPanelV2.onViewCreated` (classes15.dex) ссылается на `gq0`.
+- Совпадения ресурсных ID и имена классов дают сильные направления поиска, но не доказывают, что именно эти методы создали конкретные runtime View. Перед добавлением hook проверить сигнатуры и bytecode целевой версии 48.3.3.
+
+### Новый инструмент
+- Добавлены `tools/ultramod_inspector/correlate_runtime.py` и `test_correlate_runtime.py`.
+- Инструмент группирует runtime View по ID, сохраняет все экземпляры одного ID и цепочку родителей, сопоставляет ресурс с `resources.arsc` и перечисляет DEX-классы/методы, содержащие тот же ID.
+- Добавлены тесты на совпадение ресурса, класс комментариев, цепочку родителей, повторяющиеся ID и отказ от неизвестной схемы.
+- В workflow добавлены синтаксическая проверка и unit tests. Для push-trigger сканирования fallback source run переключён на успешную сборку #51909835820, чтобы следующий статический отчёт относился к последнему тестовому APK.
+- Рабочая ветка остаётся `ultramod/inspector-prototype`; `ultramod/48.3.3-port` не меняется. Никаких runtime hooks панели комментариев пока не добавлено.
