@@ -1726,3 +1726,24 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 4. APK artifact считать готовым только после успешной финальной проверки и проверки загруженного artifact.
 
 Пока run 51902496469 не завершён, APK не объявлять готовым.
+
+
+## 14. Inspector final DEX validation — исправление проверки методов (2026-12-26)
+
+### Результат сборки 51902496469
+
+- Исправление branch guard сработало: ReVanced CLI сообщил `Feed action visibility succeeded` и `Hide feed top panel succeeded`.
+- Все обязательные патчи применились; сборка дошла до подписи APK.
+- Финальные проверки подтвердили: core extension 13/13, feed component hooks 6/6, root visibility handlers 7/7, favorite-state reapply hook PASS, long-press Share hook PASS.
+- Ошибка осталась только в дополнительной проверке Inspector: скрипт искал descriptor и все имена методов в одном DEX. В multidex APK ссылка на класс могла встретиться в другом DEX, чем определение класса; поэтому этот byte-scan дал ложный отрицательный результат.
+- Сам итоговый Smali подтверждает класс `RuntimeInspector` и объявления `initialize`, `recordHook`, `appendHookEvents` в классе. APK не опубликован из-за ошибочной проверки.
+
+### Исправление
+
+- Удалён хрупкий поиск byte substrings по одному DEX.
+- Проверка теперь читает disassembled class `RuntimeInspector.smali` из final signed APK diagnostics, проверяет точный class descriptor и наличие трёх объявленных методов.
+- Изменён только финальный валидатор workflow; исходники патчей и runtime Inspector не менялись.
+- Commit: `26a2396f1c6e2f8a579b30e46fea76a2e6d6eaa5`.
+- Новая сборка поставлена в очередь: **51907188290** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51907188290
+
+APK не объявлять готовым до PASS всех финальных проверок и подтверждения artifact upload.
