@@ -7,6 +7,8 @@ on:
     paths:
       - 'tools/ultramod_inspector/inspect_apk.py'
       - 'tools/ultramod_inspector/compare_reports.py'
+      - 'tools/ultramod_inspector/correlate_runtime.py'
+      - 'tools/ultramod_inspector/test_correlate_runtime.py'
       - '.github/workflows/ultramod-inspector.yml'
       - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/inspector/**'
       - 'revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/Settings.java'
@@ -41,7 +43,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check Python syntax
-        run: python3 -m py_compile tools/ultramod_inspector/inspect_apk.py
+        run: python3 -m py_compile tools/ultramod_inspector/inspect_apk.py tools/ultramod_inspector/compare_reports.py tools/ultramod_inspector/correlate_runtime.py tools/ultramod_inspector/test_correlate_runtime.py
+      - name: Test runtime/static correlation
+        run: python3 -m unittest tools.ultramod_inspector.test_correlate_runtime
       - name: Smoke-test against a synthetic APK
         run: |
           python3 - <<'PY'
@@ -160,7 +164,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id || '51711028245' }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id || inputs.source_run_id || '51909835820' }}
         run: |
           mkdir -p source-artifact
           gh run download "$SOURCE_RUN_ID" --repo "$GH_REPO" --name tiktok-ultramod-apk --dir source-artifact
