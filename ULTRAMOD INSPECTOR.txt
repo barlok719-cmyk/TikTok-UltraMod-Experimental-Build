@@ -1,0 +1,292 @@
+ULTRAMOD INSPECTOR — VIEW TREE SNAPSHOT
+Time: 2026-12-26 16:50:01 +0800
+Activity: com.ss.android.ugc.aweme.main.MainActivity
+Root: com.android.internal.policy.DecorView size=1220x2712
+
+Fields: index, parent, depth, class, resource-id, visibility, bounds, clickable, long-clickable, focusable, enabled, children
+Privacy: no text/content descriptions/tags/listeners/account data/network data are collected.
+
+0 | parent=-1 | depth=0 | com.android.internal.policy.DecorView | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=4
+1 | parent=0 | depth=1 | android.widget.LinearLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+2 | parent=1 | depth=2 | android.view.ViewStub | id=0x10201ee/action_mode_bar_stub | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+3 | parent=1 | depth=2 | android.widget.FrameLayout | id=0x1020002/content | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+4 | parent=3 | depth=3 | X.00zG | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+5 | parent=4 | depth=4 | X.005M | id=0x7f0a00ea/bv0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+6 | parent=5 | depth=5 | androidx.appcompat.widget.ViewStubCompat | id=0x7f0a0146/bxh | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+7 | parent=5 | depth=5 | androidx.appcompat.widget.ContentFrameLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+8 | parent=4 | depth=4 | android.widget.FrameLayout | id=0x7f0a7078/wpx | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+9 | parent=8 | depth=5 | X.05sE | id=0x7f0a707b/wq0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+10 | parent=9 | depth=6 | android.widget.FrameLayout | id=0x7f0a3290/l5j | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=9
+11 | parent=10 | depth=7 | X.05Q3 | id=0x7f0a9e83/viewpager | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=4
+12 | parent=11 | depth=8 | com.ss.android.ugc.aweme.ui.FragmentTabHost | id=0x7f0a4da9/q83 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=5
+13 | parent=12 | depth=9 | com.ss.android.ugc.aweme.feed.ui.seekbar.VideoSeekBarMaskView | id=0x7f0a4d99/q7n | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=13
+14 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a822f/tab_content | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=1
+15 | parent=13 | depth=10 | android.view.View | id=0x7f0a0e8d/eed | vis=VISIBLE | bounds=0,2422,1220,2423 | click=false | longClick=false | focus=false | enabled=true | children=0
+16 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a1ca2/h1t | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+17 | parent=13 | depth=10 | X.05mz | id=0x7f0a4d94/q7i | vis=VISIBLE | bounds=0,2423,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=5
+18 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a3a9e/mn_ | vis=GONE | bounds=0,0,0,0 | click=true | longClick=false | focus=true | enabled=true | children=0
+19 | parent=13 | depth=10 | X.05OD | id=0x7f0a9ca4/video_seek_duration_mask | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+20 | parent=13 | depth=10 | android.widget.RelativeLayout | id=0x7f0a9ca3/video_seek_duration | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=4
+21 | parent=13 | depth=10 | X.05v5 | id=0x7f0a9ca2/video_seek_bar | vis=GONE | bounds=0,2378,1220,2462 | click=false | longClick=false | focus=false | enabled=true | children=1
+22 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a01f0/c23 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+23 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a10f3/euz | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+24 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a9f71/vs_edge_speedup_guide | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+25 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a5540/rml | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=1
+26 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a05ad/cqz | vis=VISIBLE | bounds=0,336,1220,336 | click=false | longClick=false | focus=false | enabled=true | children=0
+27 | parent=12 | depth=9 | X.01Gl | id=0x7f0a9fd9/vw_shadow_for_setting | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+28 | parent=12 | depth=9 | X.06Wr | id=0x7f0a9ca5/video_seek_thum | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+29 | parent=12 | depth=9 | android.widget.LinearLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=3
+30 | parent=29 | depth=10 | android.widget.TabWidget | id=0x1020013/tabs | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=6
+31 | parent=29 | depth=10 | android.widget.FrameLayout | id=0x1020011/tabcontent | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+32 | parent=29 | depth=10 | android.widget.FrameLayout | id=0x7f0a822f/tab_content | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=0
+33 | parent=12 | depth=9 | android.view.View | id=0x7f0a7624/xs6 | vis=GONE | bounds=0,0,1220,2570 | click=true | longClick=false | focus=true | enabled=true | children=0
+34 | parent=11 | depth=8 | android.widget.FrameLayout | id=0x7f0a7851/y78 | vis=VISIBLE | bounds=-1037,0,0,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+35 | parent=11 | depth=8 | android.widget.FrameLayout | id=0x7f0a1aed/gq0 | vis=VISIBLE | bounds=1220,0,2440,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+36 | parent=11 | depth=8 | android.widget.RelativeLayout | id=0x7f0a6fb3/wkl | vis=GONE | bounds=1220,0,2257,2712 | click=false | longClick=false | focus=false | enabled=true | children=6
+37 | parent=36 | depth=9 | android.view.View | id=0x7f0a7d2f/z3w | vis=VISIBLE | bounds=0,0,1037,120 | click=false | longClick=false | focus=false | enabled=true | children=0
+38 | parent=36 | depth=9 | android.widget.LinearLayout | id=0x7f0a4f5a/qis | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+39 | parent=38 | depth=10 | X.033a | id=0x7f0a4f59/qir | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=true | enabled=true | children=2
+40 | parent=38 | depth=10 | android.widget.FrameLayout | id=0x7f0a4f58/qiq | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+41 | parent=36 | depth=9 | X.033z | id=0x7f0a6649/utg | vis=VISIBLE | bounds=0,120,1037,2712 | click=false | longClick=false | focus=true | enabled=true | children=1
+42 | parent=41 | depth=10 | android.widget.LinearLayout | id=0x7f0a6648/utf | vis=VISIBLE | bounds=0,0,1037,1368 | click=false | longClick=false | focus=false | enabled=true | children=7
+43 | parent=36 | depth=9 | X.0304 | id=0x7f0a4f5c/qiu | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=true | enabled=true | children=0
+44 | parent=36 | depth=9 | com.bytedance.tux.input.TuxTextView | id=0x7f0a4f5b/qit | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+45 | parent=36 | depth=9 | android.widget.LinearLayout | id=0x7f0a0ea4/ef0 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+46 | parent=10 | depth=7 | X.01Gl | id=0x7f0a4d85/q74 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+47 | parent=10 | depth=7 | android.widget.FrameLayout | id=0x7f0a6832/v6o | vis=VISIBLE | bounds=0,0,222,348 | click=false | longClick=false | focus=false | enabled=true | children=1
+48 | parent=47 | depth=8 | X.05Z0 | id=0x7f0a7f32/zgt | vis=VISIBLE | bounds=0,174,48,174 | click=false | longClick=false | focus=false | enabled=true | children=0
+49 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01f7/c2_ | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+50 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01ee/c21 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+51 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01f5/c28 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+52 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a1a5e/gm5 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+53 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a3b0d/mq_ | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+54 | parent=10 | depth=7 | android.view.View | id=0x7f0a244e/igw | vis=VISIBLE | bounds=0,2570,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+55 | parent=9 | depth=6 | android.widget.FrameLayout | id=0x7f0a18b9/gar | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+56 | parent=55 | depth=7 | X.067u | id=0x7f0a1aed/gq0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=5
+57 | parent=56 | depth=8 | android.view.View | id=0x7f0a4e5c/qbx | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+58 | parent=56 | depth=8 | X.0334 | id=0x7f0a6fa0/wk3 | vis=GONE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+59 | parent=58 | depth=9 | android.widget.LinearLayout | id=0x7f0a5430/rf9 | vis=VISIBLE | bounds=0,0,1220,2712 | click=true | longClick=false | focus=true | enabled=true | children=2
+60 | parent=59 | depth=10 | android.view.View | id=0x7f0a18e7/gc0 | vis=VISIBLE | bounds=0,0,1220,940 | click=true | longClick=false | focus=true | enabled=true | children=0
+61 | parent=59 | depth=10 | android.widget.FrameLayout | id=0x7f0a2da6/k8j | vis=VISIBLE | bounds=0,940,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=4
+62 | parent=56 | depth=8 | android.widget.FrameLayout | id=0x7f0a7286/x45 | vis=GONE | bounds=1052,0,1220,291 | click=false | longClick=false | focus=false | enabled=true | children=1
+63 | parent=62 | depth=9 | com.bytedance.tux.icon.TuxIconView | id=0x7f0a7284/x43 | vis=VISIBLE | bounds=0,123,168,291 | click=true | longClick=false | focus=true | enabled=true | children=0
+64 | parent=56 | depth=8 | android.view.ViewStub | id=0x7f0a09ab/dhl | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+65 | parent=56 | depth=8 | X.05uX | id=0x7f0a1881/g_9 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+66 | parent=0 | depth=1 | android.view.View | id=0x102002f/statusBarBackground | vis=INVISIBLE | bounds=0,0,1220,120 | click=false | longClick=false | focus=false | enabled=true | children=0
+67 | parent=0 | depth=1 | android.view.View | id=0x1020030/navigationBarBackground | vis=VISIBLE | bounds=0,2570,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+
+Captured nodes: 68
+Depth limit: 10
+
+RUNTIME HOOK COUNTS
+feed-ui/FeedActionVisibility->onAvatarViewCreated = 1
+feed-ui/FeedActionVisibility->onShareViewCreated = 1
+feed-ui/FeedActionVisibility->onMusicViewCreated = 1
+feed-ui/FeedActionVisibility->onLikeViewCreated = 1
+feed-ui/FeedActionVisibility->onFavoriteStateChanged = 28
+feed-ui/FeedActionVisibility->onFavoriteViewCreated = 1
+
+RECENT HOOK EVENTS (max 200)
+elapsedRealtimeNs=1964948204431535 | feed-ui/FeedActionVisibility->onLikeViewCreated | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractLinearLayout id=0x7f0a2160/hxm attached=false visibility=VISIBLE
+elapsedRealtimeNs=1964948210679842 | feed-ui/FeedActionVisibility->onFavoriteViewCreated | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=false visibility=VISIBLE
+elapsedRealtimeNs=1964948213727765 | feed-ui/FeedActionVisibility->onShareViewCreated | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a76f2/xxq attached=false visibility=VISIBLE
+elapsedRealtimeNs=1964948218833612 | feed-ui/FeedActionVisibility->onMusicViewCreated | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractRelativeLayout id=0x7f0a52f8/r7t attached=false visibility=VISIBLE
+elapsedRealtimeNs=1964948269663535 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964948308453996 | feed-ui/FeedActionVisibility->onAvatarViewCreated | view=android.widget.FrameLayout id=NO_ID/- attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964948945311227 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964949887509304 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964950529644458 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964951228705996 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964951723824073 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964952491038535 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964953228330920 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964953817976689 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964954048733920 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964955118591227 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964956856782304 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964957727561997 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964958515967228 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964959139763228 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964960571110228 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1964961866454612 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965480836434945 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965481513434330 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965482386487483 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965483072332407 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965483866743560 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965484598878945 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965484969118022 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965485277125714 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965486138582945 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965486908099791 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+elapsedRealtimeNs=1965487676553022 | feed-ui/FeedActionVisibility->onFavoriteStateChanged | view=com.ss.android.ugc.feed.platform.cell.interact.view.InteractFrameLayout id=0x7f0a2bb1/jv0 attached=true visibility=VISIBLE
+комент
+ULTRAMOD INSPECTOR — VIEW TREE SNAPSHOT
+Time: 2026-12-26 20:45:14 +0800
+Activity: com.ss.android.ugc.aweme.main.MainActivity
+Root: com.android.internal.policy.DecorView size=1220x2712
+
+Fields: index, parent, depth, class, resource-id, visibility, bounds, clickable, long-clickable, focusable, enabled, children
+Privacy: no text/content descriptions/tags/listeners/account data/network data are collected.
+
+0 | parent=-1 | depth=0 | com.android.internal.policy.DecorView | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=4
+1 | parent=0 | depth=1 | android.widget.LinearLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+2 | parent=1 | depth=2 | android.view.ViewStub | id=0x10201ee/action_mode_bar_stub | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+3 | parent=1 | depth=2 | android.widget.FrameLayout | id=0x1020002/content | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+4 | parent=3 | depth=3 | X.00zG | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+5 | parent=4 | depth=4 | X.005M | id=0x7f0a00ea/bv0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+6 | parent=5 | depth=5 | androidx.appcompat.widget.ViewStubCompat | id=0x7f0a0146/bxh | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+7 | parent=5 | depth=5 | androidx.appcompat.widget.ContentFrameLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+8 | parent=4 | depth=4 | android.widget.FrameLayout | id=0x7f0a7078/wpx | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+9 | parent=8 | depth=5 | X.05sE | id=0x7f0a707b/wq0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+10 | parent=9 | depth=6 | android.widget.FrameLayout | id=0x7f0a3290/l5j | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=9
+11 | parent=10 | depth=7 | X.05Q3 | id=0x7f0a9e83/viewpager | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=4
+12 | parent=11 | depth=8 | com.ss.android.ugc.aweme.ui.FragmentTabHost | id=0x7f0a4da9/q83 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=5
+13 | parent=12 | depth=9 | com.ss.android.ugc.aweme.feed.ui.seekbar.VideoSeekBarMaskView | id=0x7f0a4d99/q7n | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=13
+14 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a822f/tab_content | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=3
+15 | parent=13 | depth=10 | android.view.View | id=0x7f0a0e8d/eed | vis=VISIBLE | bounds=0,2422,1220,2423 | click=false | longClick=false | focus=false | enabled=true | children=0
+16 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a1ca2/h1t | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+17 | parent=13 | depth=10 | X.05mz | id=0x7f0a4d94/q7i | vis=VISIBLE | bounds=0,2423,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=5
+18 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a3a9e/mn_ | vis=GONE | bounds=0,0,0,0 | click=true | longClick=false | focus=true | enabled=true | children=0
+19 | parent=13 | depth=10 | X.05OD | id=0x7f0a9ca4/video_seek_duration_mask | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+20 | parent=13 | depth=10 | android.widget.RelativeLayout | id=0x7f0a9ca3/video_seek_duration | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=4
+21 | parent=13 | depth=10 | X.05v5 | id=0x7f0a9ca2/video_seek_bar | vis=VISIBLE | bounds=0,2378,1220,2462 | click=false | longClick=false | focus=false | enabled=true | children=1
+22 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a01f0/c23 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+23 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a10f3/euz | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+24 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a9f71/vs_edge_speedup_guide | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+25 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a5540/rml | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=1
+26 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a05ad/cqz | vis=VISIBLE | bounds=0,336,1220,336 | click=false | longClick=false | focus=false | enabled=true | children=0
+27 | parent=12 | depth=9 | X.01Gl | id=0x7f0a9fd9/vw_shadow_for_setting | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+28 | parent=12 | depth=9 | X.06Wr | id=0x7f0a9ca5/video_seek_thum | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+29 | parent=12 | depth=9 | android.widget.LinearLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=3
+30 | parent=29 | depth=10 | android.widget.TabWidget | id=0x1020013/tabs | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=6
+31 | parent=29 | depth=10 | android.widget.FrameLayout | id=0x1020011/tabcontent | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=3
+32 | parent=29 | depth=10 | android.widget.FrameLayout | id=0x7f0a822f/tab_content | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=0
+33 | parent=12 | depth=9 | android.view.View | id=0x7f0a7624/xs6 | vis=GONE | bounds=0,0,1220,2570 | click=true | longClick=false | focus=true | enabled=true | children=0
+34 | parent=11 | depth=8 | android.widget.FrameLayout | id=0x7f0a7851/y78 | vis=VISIBLE | bounds=-1037,0,0,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+35 | parent=11 | depth=8 | android.widget.FrameLayout | id=0x7f0a1aed/gq0 | vis=VISIBLE | bounds=1220,0,2440,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+36 | parent=11 | depth=8 | android.widget.RelativeLayout | id=0x7f0a6fb3/wkl | vis=GONE | bounds=1220,0,2257,2712 | click=false | longClick=false | focus=false | enabled=true | children=6
+37 | parent=36 | depth=9 | android.view.View | id=0x7f0a7d2f/z3w | vis=VISIBLE | bounds=0,0,1037,120 | click=false | longClick=false | focus=false | enabled=true | children=0
+38 | parent=36 | depth=9 | android.widget.LinearLayout | id=0x7f0a4f5a/qis | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+39 | parent=38 | depth=10 | X.033a | id=0x7f0a4f59/qir | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=true | enabled=true | children=2
+40 | parent=38 | depth=10 | android.widget.FrameLayout | id=0x7f0a4f58/qiq | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+41 | parent=36 | depth=9 | X.033z | id=0x7f0a6649/utg | vis=VISIBLE | bounds=0,120,1037,2712 | click=false | longClick=false | focus=true | enabled=true | children=1
+42 | parent=41 | depth=10 | android.widget.LinearLayout | id=0x7f0a6648/utf | vis=VISIBLE | bounds=0,0,1037,1368 | click=false | longClick=false | focus=false | enabled=true | children=7
+43 | parent=36 | depth=9 | X.0304 | id=0x7f0a4f5c/qiu | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=true | enabled=true | children=0
+44 | parent=36 | depth=9 | com.bytedance.tux.input.TuxTextView | id=0x7f0a4f5b/qit | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+45 | parent=36 | depth=9 | android.widget.LinearLayout | id=0x7f0a0ea4/ef0 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+46 | parent=10 | depth=7 | X.01Gl | id=0x7f0a4d85/q74 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+47 | parent=10 | depth=7 | android.widget.FrameLayout | id=0x7f0a6832/v6o | vis=VISIBLE | bounds=0,0,222,348 | click=false | longClick=false | focus=false | enabled=true | children=1
+48 | parent=47 | depth=8 | X.05Z0 | id=0x7f0a7f32/zgt | vis=VISIBLE | bounds=0,174,48,174 | click=false | longClick=false | focus=false | enabled=true | children=0
+49 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01f7/c2_ | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+50 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01ee/c21 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+51 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01f5/c28 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+52 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a1a5e/gm5 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+53 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a3b0d/mq_ | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+54 | parent=10 | depth=7 | android.view.View | id=0x7f0a244e/igw | vis=VISIBLE | bounds=0,2570,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+55 | parent=9 | depth=6 | android.widget.FrameLayout | id=0x7f0a18b9/gar | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+56 | parent=55 | depth=7 | X.067u | id=0x7f0a1aed/gq0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=5
+57 | parent=56 | depth=8 | android.view.View | id=0x7f0a4e5c/qbx | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+58 | parent=56 | depth=8 | X.0334 | id=0x7f0a6fa0/wk3 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=1
+59 | parent=58 | depth=9 | android.widget.LinearLayout | id=0x7f0a5430/rf9 | vis=VISIBLE | bounds=0,0,1220,2712 | click=true | longClick=false | focus=true | enabled=true | children=2
+60 | parent=59 | depth=10 | android.view.View | id=0x7f0a18e7/gc0 | vis=VISIBLE | bounds=0,0,1220,940 | click=true | longClick=false | focus=true | enabled=true | children=0
+61 | parent=59 | depth=10 | android.widget.FrameLayout | id=0x7f0a2da6/k8j | vis=VISIBLE | bounds=0,940,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=4
+62 | parent=56 | depth=8 | android.widget.FrameLayout | id=0x7f0a7286/x45 | vis=VISIBLE | bounds=1052,0,1220,291 | click=false | longClick=false | focus=false | enabled=true | children=1
+63 | parent=62 | depth=9 | com.bytedance.tux.icon.TuxIconView | id=0x7f0a7284/x43 | vis=VISIBLE | bounds=0,123,168,291 | click=true | longClick=false | focus=true | enabled=true | children=0
+64 | parent=56 | depth=8 | android.view.ViewStub | id=0x7f0a09ab/dhl | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+65 | parent=56 | depth=8 | X.05uX | id=0x7f0a1881/g_9 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+66 | parent=0 | depth=1 | android.view.View | id=0x102002f/statusBarBackground | vis=INVISIBLE | bounds=0,0,1220,120 | click=false | longClick=false | focus=false | enabled=true | children=0
+67 | parent=0 | depth=1 | android.view.View | id=0x1020030/navigationBarBackground | vis=VISIBLE | bounds=0,2570,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+
+Captured nodes: 68
+Depth limit: 10
+
+RUNTIME HOOK COUNTS
+No selected hook events observed yet.
+
+RECENT HOOK EVENTS (max 200)
+профиль
+ULTRAMOD INSPECTOR — VIEW TREE SNAPSHOT
+Time: 2026-12-26 20:45:47 +0800
+Activity: com.ss.android.ugc.aweme.main.MainActivity
+Root: com.android.internal.policy.DecorView size=1220x2712
+
+Fields: index, parent, depth, class, resource-id, visibility, bounds, clickable, long-clickable, focusable, enabled, children
+Privacy: no text/content descriptions/tags/listeners/account data/network data are collected.
+
+0 | parent=-1 | depth=0 | com.android.internal.policy.DecorView | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=4
+1 | parent=0 | depth=1 | android.widget.LinearLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+2 | parent=1 | depth=2 | android.view.ViewStub | id=0x10201ee/action_mode_bar_stub | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+3 | parent=1 | depth=2 | android.widget.FrameLayout | id=0x1020002/content | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+4 | parent=3 | depth=3 | X.00zG | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+5 | parent=4 | depth=4 | X.005M | id=0x7f0a00ea/bv0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+6 | parent=5 | depth=5 | androidx.appcompat.widget.ViewStubCompat | id=0x7f0a0146/bxh | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+7 | parent=5 | depth=5 | androidx.appcompat.widget.ContentFrameLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+8 | parent=4 | depth=4 | android.widget.FrameLayout | id=0x7f0a7078/wpx | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+9 | parent=8 | depth=5 | X.05sE | id=0x7f0a707b/wq0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=2
+10 | parent=9 | depth=6 | android.widget.FrameLayout | id=0x7f0a3290/l5j | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=9
+11 | parent=10 | depth=7 | X.05Q3 | id=0x7f0a9e83/viewpager | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=4
+12 | parent=11 | depth=8 | com.ss.android.ugc.aweme.ui.FragmentTabHost | id=0x7f0a4da9/q83 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=true | enabled=true | children=5
+13 | parent=12 | depth=9 | com.ss.android.ugc.aweme.feed.ui.seekbar.VideoSeekBarMaskView | id=0x7f0a4d99/q7n | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=13
+14 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a822f/tab_content | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=3
+15 | parent=13 | depth=10 | android.view.View | id=0x7f0a0e8d/eed | vis=VISIBLE | bounds=0,2422,1220,2423 | click=false | longClick=false | focus=false | enabled=true | children=0
+16 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a1ca2/h1t | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+17 | parent=13 | depth=10 | X.05mz | id=0x7f0a4d94/q7i | vis=VISIBLE | bounds=0,2423,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=5
+18 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a3a9e/mn_ | vis=GONE | bounds=0,0,0,0 | click=true | longClick=false | focus=true | enabled=true | children=0
+19 | parent=13 | depth=10 | X.05OD | id=0x7f0a9ca4/video_seek_duration_mask | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+20 | parent=13 | depth=10 | android.widget.RelativeLayout | id=0x7f0a9ca3/video_seek_duration | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=4
+21 | parent=13 | depth=10 | X.05v5 | id=0x7f0a9ca2/video_seek_bar | vis=GONE | bounds=0,2378,1220,2462 | click=false | longClick=false | focus=false | enabled=true | children=1
+22 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a01f0/c23 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+23 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a10f3/euz | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+24 | parent=13 | depth=10 | android.view.ViewStub | id=0x7f0a9f71/vs_edge_speedup_guide | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+25 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a5540/rml | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=1
+26 | parent=13 | depth=10 | android.widget.FrameLayout | id=0x7f0a05ad/cqz | vis=VISIBLE | bounds=0,336,1220,336 | click=false | longClick=false | focus=false | enabled=true | children=0
+27 | parent=12 | depth=9 | X.01Gl | id=0x7f0a9fd9/vw_shadow_for_setting | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+28 | parent=12 | depth=9 | X.06Wr | id=0x7f0a9ca5/video_seek_thum | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+29 | parent=12 | depth=9 | android.widget.LinearLayout | id=NO_ID/- | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=3
+30 | parent=29 | depth=10 | android.widget.TabWidget | id=0x1020013/tabs | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=6
+31 | parent=29 | depth=10 | android.widget.FrameLayout | id=0x1020011/tabcontent | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=3
+32 | parent=29 | depth=10 | android.widget.FrameLayout | id=0x7f0a822f/tab_content | vis=VISIBLE | bounds=0,0,1220,2570 | click=false | longClick=false | focus=false | enabled=true | children=0
+33 | parent=12 | depth=9 | android.view.View | id=0x7f0a7624/xs6 | vis=GONE | bounds=0,0,1220,2570 | click=true | longClick=false | focus=true | enabled=true | children=0
+34 | parent=11 | depth=8 | android.widget.FrameLayout | id=0x7f0a7851/y78 | vis=VISIBLE | bounds=-1037,0,0,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+35 | parent=11 | depth=8 | android.widget.FrameLayout | id=0x7f0a1aed/gq0 | vis=VISIBLE | bounds=1220,0,2440,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+36 | parent=11 | depth=8 | android.widget.RelativeLayout | id=0x7f0a6fb3/wkl | vis=GONE | bounds=1220,0,2257,2712 | click=false | longClick=false | focus=false | enabled=true | children=6
+37 | parent=36 | depth=9 | android.view.View | id=0x7f0a7d2f/z3w | vis=VISIBLE | bounds=0,0,1037,120 | click=false | longClick=false | focus=false | enabled=true | children=0
+38 | parent=36 | depth=9 | android.widget.LinearLayout | id=0x7f0a4f5a/qis | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+39 | parent=38 | depth=10 | X.033a | id=0x7f0a4f59/qir | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=true | enabled=true | children=2
+40 | parent=38 | depth=10 | android.widget.FrameLayout | id=0x7f0a4f58/qiq | vis=VISIBLE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=2
+41 | parent=36 | depth=9 | X.033z | id=0x7f0a6649/utg | vis=VISIBLE | bounds=0,120,1037,2712 | click=false | longClick=false | focus=true | enabled=true | children=1
+42 | parent=41 | depth=10 | android.widget.LinearLayout | id=0x7f0a6648/utf | vis=VISIBLE | bounds=0,0,1037,1368 | click=false | longClick=false | focus=false | enabled=true | children=7
+43 | parent=36 | depth=9 | X.0304 | id=0x7f0a4f5c/qiu | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=true | enabled=true | children=0
+44 | parent=36 | depth=9 | com.bytedance.tux.input.TuxTextView | id=0x7f0a4f5b/qit | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+45 | parent=36 | depth=9 | android.widget.LinearLayout | id=0x7f0a0ea4/ef0 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+46 | parent=10 | depth=7 | X.01Gl | id=0x7f0a4d85/q74 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+47 | parent=10 | depth=7 | android.widget.FrameLayout | id=0x7f0a6832/v6o | vis=VISIBLE | bounds=0,0,222,348 | click=false | longClick=false | focus=false | enabled=true | children=1
+48 | parent=47 | depth=8 | X.05Z0 | id=0x7f0a7f32/zgt | vis=VISIBLE | bounds=0,174,48,174 | click=false | longClick=false | focus=false | enabled=true | children=0
+49 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01f7/c2_ | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+50 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01ee/c21 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+51 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a01f5/c28 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+52 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a1a5e/gm5 | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+53 | parent=10 | depth=7 | android.view.ViewStub | id=0x7f0a3b0d/mq_ | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+54 | parent=10 | depth=7 | android.view.View | id=0x7f0a244e/igw | vis=VISIBLE | bounds=0,2570,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+55 | parent=9 | depth=6 | android.widget.FrameLayout | id=0x7f0a18b9/gar | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+56 | parent=55 | depth=7 | X.067u | id=0x7f0a1aed/gq0 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=5
+57 | parent=56 | depth=8 | android.view.View | id=0x7f0a4e5c/qbx | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+58 | parent=56 | depth=8 | X.0334 | id=0x7f0a6fa0/wk3 | vis=GONE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=1
+59 | parent=58 | depth=9 | android.widget.LinearLayout | id=0x7f0a5430/rf9 | vis=VISIBLE | bounds=0,0,1220,2712 | click=true | longClick=false | focus=true | enabled=true | children=2
+60 | parent=59 | depth=10 | android.view.View | id=0x7f0a18e7/gc0 | vis=VISIBLE | bounds=0,0,1220,940 | click=true | longClick=false | focus=true | enabled=true | children=0
+61 | parent=59 | depth=10 | android.widget.FrameLayout | id=0x7f0a2da6/k8j | vis=VISIBLE | bounds=0,940,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=4
+62 | parent=56 | depth=8 | android.widget.FrameLayout | id=0x7f0a7286/x45 | vis=GONE | bounds=1052,0,1220,291 | click=false | longClick=false | focus=false | enabled=true | children=1
+63 | parent=62 | depth=9 | com.bytedance.tux.icon.TuxIconView | id=0x7f0a7284/x43 | vis=VISIBLE | bounds=0,123,168,291 | click=true | longClick=false | focus=true | enabled=true | children=0
+64 | parent=56 | depth=8 | android.view.ViewStub | id=0x7f0a09ab/dhl | vis=GONE | bounds=0,0,0,0 | click=false | longClick=false | focus=false | enabled=true | children=0
+65 | parent=56 | depth=8 | X.05uX | id=0x7f0a1881/g_9 | vis=VISIBLE | bounds=0,0,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+66 | parent=0 | depth=1 | android.view.View | id=0x102002f/statusBarBackground | vis=INVISIBLE | bounds=0,0,1220,120 | click=false | longClick=false | focus=false | enabled=true | children=0
+67 | parent=0 | depth=1 | android.view.View | id=0x1020030/navigationBarBackground | vis=VISIBLE | bounds=0,2570,1220,2712 | click=false | longClick=false | focus=false | enabled=true | children=0
+
+Captured nodes: 68
+Depth limit: 10
+
+RUNTIME HOOK COUNTS
+No selected hook events observed yet.
+
+RECENT HOOK EVENTS (max 200)
