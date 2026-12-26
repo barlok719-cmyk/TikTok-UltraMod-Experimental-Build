@@ -1,0 +1,86 @@
+name: UltraMod Inspector Runtime Compile
+
+on:
+  push:
+    branches:
+      - ultramod/inspector-prototype
+    paths:
+      - 'revanced-patches/extensions/tiktok/**'
+      - '.github/workflows/ultramod-inspector-compile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ultramod-inspector-compile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile-extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate embedded operator database source
+        run: |
+          python3 - <<'PY'
+          import base64
+          import gzip
+          import json
+          from pathlib import Path
+
+          source = Path("revanced-patches/extensions/tiktok/src/main/assets/networks.min.json")
+          data = json.loads(source.read_text(encoding="utf-8"))
+          if not isinstance(data, list) or not data:
+              raise SystemExit("Operator database must be a non-empty JSON array")
+
+          compressed = gzip.compress(source.read_bytes(), compresslevel=9, mtime=0)
+          encoded = base64.b64encode(compressed).decode("ascii")
+          chunks = [encoded[i:i + 12000] for i in range(0, len(encoded), 12000)]
+          target = Path("revanced-patches/extensions/tiktok/src/main/java/app/revanced/extension/tiktok/settings/preference/NetworksData.java")
+          lines = [
+              "package app.revanced.extension.tiktok.settings.preference;",
+              "",
+              "import android.util.Base64;",
+              "import java.io.ByteArrayInputStream;",
+              "import java.io.IOException;",
+              "import java.io.InputStream;",
+              "import java.util.zip.GZIPInputStream;",
+              "",
+              "final class NetworksData {",
+              "    private static final String[] CHUNKS = new String[]{",
+          ]
+          lines.extend('        "' + chunk + '",' for chunk in chunks)
+          lines.extend([
+              "    };",
+              "",
+              "    private NetworksData() { }",
+              "",
+              "    static InputStream open() throws IOException {",
+              "        StringBuilder encoded = new StringBuilder();",
+              "        for (String chunk : CHUNKS) encoded.append(chunk);",
+              "        byte[] compressed = Base64.decode(encoded.toString(), Base64.DEFAULT);",
+              "        return new GZIPInputStream(new ByteArrayInputStream(compressed));",
+              "    }",
+              "}",
+              "",
+          ])
+          target.write_text("\n".join(lines), encoding="utf-8")
+          print(f"Generated NetworksData.java with {len(data)} operator records")
+          PY
+
+      - name: Compile ReVanced extension and patches
+        env:
+          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd revanced-patches
+          ./gradlew build --no-daemon

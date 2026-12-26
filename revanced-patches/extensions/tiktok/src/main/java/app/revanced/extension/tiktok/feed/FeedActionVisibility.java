@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 
 import app.revanced.extension.tiktok.settings.Settings;
+import app.revanced.extension.tiktok.inspector.RuntimeInspector;
 import app.revanced.extension.tiktok.feedfilter.LocalBlacklistShareAction;
 
 import java.lang.ref.WeakReference;
@@ -41,10 +42,12 @@ public final class FeedActionVisibility {
     private FeedActionVisibility() { }
 
     public static void onLikeViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onLikeViewCreated", componentRoot);
         registerRoot(componentRoot, LIKE);
     }
 
     public static void onCommentViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onCommentViewCreated", componentRoot);
         registerRoot(componentRoot, COMMENT);
     }
 
@@ -55,6 +58,7 @@ public final class FeedActionVisibility {
      * inner-container step after resolving the new 48.3.3 semantic anchor.
      */
     public static void onRightAreaViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onRightAreaViewCreated", componentRoot);
         if (componentRoot == null) {
             onCommentViewCreated(null);
             return;
@@ -149,14 +153,17 @@ public final class FeedActionVisibility {
     }
 
     public static void onFavoriteViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onFavoriteViewCreated", componentRoot);
         registerRoot(componentRoot, FAVORITE);
     }
 
     public static void onFavoriteStateChanged(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onFavoriteStateChanged", componentRoot);
         registerRoot(componentRoot, FAVORITE);
     }
 
     public static void onShareViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onShareViewCreated", componentRoot);
         registerRoot(componentRoot, SHARE);
         // Attach the accessibility hint to the semantic Share component itself.
         // The long-press interception remains in the independently verified callback.
@@ -164,10 +171,12 @@ public final class FeedActionVisibility {
     }
 
     public static void onAvatarViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onAvatarViewCreated", componentRoot);
         registerRoot(componentRoot, AVATAR);
     }
 
     public static void onMusicViewCreated(View componentRoot) {
+        RuntimeInspector.recordHook("feed-ui", "FeedActionVisibility", "onMusicViewCreated", componentRoot);
         registerRoot(componentRoot, MUSIC);
     }
 

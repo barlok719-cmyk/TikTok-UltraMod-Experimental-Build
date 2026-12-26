@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import app.revanced.extension.shared.Logger;
 import app.revanced.extension.shared.Utils;
 import app.revanced.extension.tiktok.settings.preference.UltraModSettingsFragment;
+import app.revanced.extension.tiktok.inspector.RuntimeInspector;
 
 import com.bytedance.ies.ugc.aweme.commercialize.compliance.personalization.AdPersonalizationActivity;
 
@@ -128,6 +129,7 @@ public class TikTokActivityHook {
         if (extras != null && !extras.getBoolean("revanced", false)) return false;
 
         SettingsStatus.load();
+        RuntimeInspector.initialize(base.getApplication());
 
         LinearLayout linearLayout = new LinearLayout(base);
         linearLayout.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));

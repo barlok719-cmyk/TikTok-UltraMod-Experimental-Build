@@ -1576,3 +1576,239 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Это отличается от #217: там в onCommentViewCreated передавался сам receiver setTag; сейчас передаётся полный Assem root и сохраняется поиск вложенного action container. Это отличается от #219/#221: поиск больше не зависит от View.post.
 - Изменены только FeedActionVisibilityPatch.kt, FeedActionVisibility.java и этот журнал. LIVE, logo/splash, SIM spoof, blacklist, Share long-press и остальные feed hooks не менялись.
 - Ожидается CI build и проверка final DEX: вызов должен находиться сразу после setTag для feed_comment, а не в начале метода. Runtime скрытие пока не объявляется подтверждённым.
+
+
+## 2026-12-25 — UltraMod Inspector prototype started
+
+- Created isolated branch `ultramod/inspector-prototype` from `ultramod/48.3.3-port`; no production branch or feature patch was changed.
+- Added `tools/ultramod_inspector/inspect_apk.py`: read-only Python standard-library APK inventory. It records APK/Dex hashes, archive inventory, DEX string marker groups, resource paths/printable strings, native libraries and basic manifest metadata when textual XML is available. Outputs JSON and Markdown.
+- Added `tools/ultramod_inspector/README.md` defining the staged architecture, runtime safeguards, evidence confidence and acceptance criteria.
+- Added manual workflow `.github/workflows/ultramod-inspector.yml`: accepts a source GitHub Actions run ID, downloads its `tiktok-ultramod-apk` artifact, runs static inventory and uploads `ultramod-inspector-report` for 14 days.
+- Scope is intentionally static-only in this first increment. It does not claim to observe live View creation, prove method execution, decode all binary Android resources, or inspect network payloads. Runtime instrumentation remains a separate opt-in phase and must be OFF by default, bounded, local-only and free of personal content.
+- No APK build was started by this change; no production patch behavior changed. Next validation: run the inspector workflow against a known successful APK artifact, inspect its report, then implement deeper resource/DEX analysis before any runtime integration.
+
+
+### Inspector prototype: static examination of build #223
+
+- Downloaded and examined the existing #223 artifact tiktok-ultramod-apk (run 51711028245, artifact 17820705580); no new APK build or device installation was performed.
+- APK SHA-256: 54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593.
+- Archive inventory: 26,615 entries; 59 DEX files; 24,937 resource entries; 584 native libraries.
+- Static DEX inventory places RightAreaContainerAssem and its onViewCreated method in classes36.dex; FeedActionVisibility, its comment-diagnostic strings and onRightAreaViewCreated implementation are in classes10.dex.
+- Instruction-level inspection of RightAreaContainerAssem.onViewCreated(View) confirms the final APK sequence: the feed_comment string is loaded, View.setTag is invoked, and immediately afterward the method invokes FeedActionVisibility.onRightAreaViewCreated(View) with the original p1 parameter. Therefore the #223 APK does contain the expected hook at the intended bytecode location; another build that merely repeats this insertion is not justified.
+- Source inspection found that the handler's componentRoot == null branch returns without changing COMMENT_HIERARCHY_DIAGNOSTIC. This is one possible explanation for the unchanged default text, but not yet proven. Other possibilities include the target method not executing on the tested surface or a process/class-loader boundary. The next diagnostic increment should record handler-entry count, null-root count and last invocation timestamp before attempting another target change.
+- The APK's strings include both the initial diagnostic text and the two runtime-result strings. Static string presence alone does not establish that either result branch executed.
+- Inspector script resource-string collection was bounded and changed to streaming iteration to avoid unbounded memory use on TikTok's large resource table.
+- No production code, existing feed hooks, LIVE filtering, logo/splash, blacklist or Share handling was changed.
+
+
+### Inspector CI failure and correction — 2026-12-25
+
+- First Inspector workflow run: 51726149333, job validate failed in the synthetic APK smoke test. Python syntax check passed.
+- Exact failure: the test asserted archive['entry_count'], while the report schema exposes archive['entries']; the analyzer itself completed and generated its report. This was a workflow assertion/schema mismatch, not an APK parsing failure.
+- Corrected the workflow assertion to archive['entries'] in commit c691c04070a894cad849456ee71e22334681545a.
+- A follow-up Actions run for that commit was not yet visible when this journal entry was written. Do not mark the Inspector CI as passing until a new run completes successfully.
+
+## 2026-12-25 — Inspector: real APK baseline scan and DEX class index
+
+- Updated the Inspector workflow so a push on the isolated prototype branch runs static validation and scans the known #223 APK artifact from build run `51711028245`; manual `workflow_dispatch` remains available for other source run IDs. This is only an Inspector workflow change; it does not rebuild or modify the APK.
+- Real APK scan completed successfully in Actions run `51777674520` (workflow run #12), including APK download, read-only inventory and report upload. The validation job also passed.
+- Scanned APK identity matches the earlier #223 baseline: `Tik-Tok Ultra Mod 1.4.apk`, 550,430,631 bytes, SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`; 26,615 archive entries, 59 DEX files and 584 native libraries.
+- Added a DEX class-definition index that maps class descriptors to declared method names (not just strings). On the baseline it identifies `RightAreaContainerAssem` in `classes36.dex`, including `onViewCreated`; `FeedActionVisibility$CommentVisibilityGuard` in `classes35.dex`; `FeedActionVisibility$FavoriteVisibilityGuard` in `classes22.dex`; `LiveFilter` in `classes44.dex` with `getEnabled`/`getFiltered`; and `UltraModSettingsFragment` in `classes47.dex`.
+- Important evidence distinction: the plain `FeedActionVisibility` descriptor appears in DEX string-marker output, but the current class-definition index has not yet mapped it as a defined class. Do not treat string presence as proof of a class definition or handler execution. The next static increment should inspect method-ID references and selected instruction bodies for this owner, `onRightAreaViewCreated`, and the `RightAreaContainerAssem.onViewCreated` call site.
+- The new class index reports definitions and declared method names only. It does not decode method instruction bodies, resolve a full call graph, decode binary Android resources, or establish runtime behavior. Runtime instrumentation remains deferred, opt-in and off by default; no personal content or network payload collection.
+- All changes remain isolated to `ultramod/inspector-prototype`; production branch and APK feature code were not changed.
+
+## 2026-12-25 — Inspector: DEX method-reference map
+
+- Added a DEX method-ID reference index for the selected UltraMod and feed UI owners. The index reports owner descriptor, method name and method-ID index; it deliberately does not claim that a method reference is an executed callsite.
+- Re-ran the real #223 APK scan successfully in Actions run `51778444807` (both `validate` and `inspect` jobs succeeded; report artifact `ultramod-inspector-report`, artifact ID `17845059229`).
+- The report finds the `FeedActionVisibility.onRightAreaViewCreated` method reference in `classes36.dex`, alongside `RightAreaContainerAssem.onViewCreated` in the same DEX. It also maps `FeedActionVisibility.onAvatarViewCreated` in `classes35.dex`, `onLikeViewCreated` in `classes.dex`, `onMusicViewCreated` in `classes4.dex`, `onShareViewCreated` in `classes43.dex`, and `diagnosticSummary` in `classes47.dex`.
+- This confirms that the relevant symbolic method IDs are present in the APK and helps locate the corresponding DEX files. Method-ID references alone do not prove an invoke instruction at a specific offset; use the previously completed instruction-level finding for the `feed_comment` → `setTag` → `onRightAreaViewCreated` sequence, and keep runtime execution unverified until device diagnostics show handler entry.
+- Next static task: decode the selected DEX code items and emit exact invoke instruction offsets/callsite context for the target methods. Continue to keep all work on `ultramod/inspector-prototype`; do not alter production feature patches.
+
+
+## 2026-12-25 — Inspector: first in-mod runtime layer
+
+- Continued only on `ultramod/inspector-prototype`; the production branch `ultramod/48.3.3-port` was not modified or merged.
+- Added `RuntimeInspector` to the TikTok extension. It is OFF by default and is enabled from UltraMod → Дополнительно → UltraMod Inspector (эксперимент).
+- When enabled, a small floating `UM · СНИМОК` control appears on resumed TikTok Activities. A manual tap captures a bounded View hierarchy (maximum 500 nodes / depth 10) and shows a copyable local report. Long-press disables the feature.
+- Snapshot metadata: Activity and View class names, resource IDs/names, visibility, local bounds, clickable/long-clickable/focusable/enabled flags, child counts and parent indices. It intentionally excludes view text, content descriptions, arbitrary tag values, listeners, messages, account information, location and network/request data. No telemetry or remote upload.
+- Added bounded runtime hook counters and a 200-entry ring buffer with monotonic timestamps. The current first probe set records invocation of the existing feed UI handlers: like, comments/right-area, favorite/state, share, avatar and music. This proves selected extension hook entry, not every native TikTok callback.
+- The latest static APK workflow validation succeeded in run `51782590700`. The first isolated Gradle compile attempt exposed two harness/source issues: the compile workflow had omitted the existing generated `NetworksData.java` step, and an intermediate edit had over-escaped Java newline character literals. The workflow now generates the same operator database source as the main patcher workflow, and the Java escapes were corrected.
+- Isolated extension compile run `51782741863` завершился успешно: job `compile-extension`, включая генерацию `NetworksData.java` и `Compile ReVanced extension and patches`, имеет conclusion `success`. Проверка относится к исходникам ветки на commit `302d56f71af988c63957e6cb900cf86b0ebee3a5`; последующий commit журнала `ef74e530133c848bb4437301a08059ada66ea2d3` менял только документацию. Компиляция подтверждена, но APK не собирался и runtime на устройстве ещё не проверен.
+- No TikTok APK was built, signed, published or installed by this increment. Next: finish compile validation, then build a test APK separately (without publishing a release), test manual snapshots on device, and extend resource/DEX correlation plus generic opt-in probes.
+
+
+## 2026-12-25 — Inspector: Android resource-table index
+
+- Continued on isolated branch `ultramod/inspector-prototype`; no production branch, patch handlers or APK workflow were changed.
+- Extended `tools/ultramod_inspector/inspect_apk.py` with a read-only parser for binary `resources.arsc`: package IDs/names, type/key string pools, resource IDs, entry names, raw configuration bytes and simple values (strings, references, booleans and raw typed values).
+- Added support for standard, sparse and compact 16-bit type-entry offset tables. The parser is bounded to 100,000 decoded entries and records parse notes rather than aborting the whole APK inventory on malformed resource data.
+- The report schema is now `ultramod-inspector-static-v2`; decoded resource metadata is included in JSON and summarized in Markdown.
+- Important limitation: binary AndroidManifest.xml and binary layout XML are not yet decoded; complex/bag resource values are identified but not expanded; resource configurations are retained as raw bytes; no runtime usage is inferred. Next validation is a synthetic resource-table fixture plus the existing APK inventory workflow.
+
+- Validation follow-up: synthetic resource-table fixture initially exposed a missing package-chunk header in the test fixture (the parser was not the failing assertion). The fixture was corrected; isolated Inspector workflow run `51785072531` (#30, commit `977a034647d7430762045e2f33e687ad5b402935`) passed Python syntax, synthetic APK inventory, and synthetic `resources.arsc` decoding checks. No TikTok APK build or release was started. Real TikTok APK resource-table validation remains the next verification step.
+
+
+## 2026-12-25 — Inspector: binary XML and resource-table correction
+
+- Real APK baseline run #31 completed successfully and produced report artifact `17848607705` from APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`.
+- Review of that report exposed a package-header offset mistake in the first `resources.arsc` parser: the key-string-pool offset is at byte 276 of `ResTable_package`, not byte 272. Corrected the parser and the synthetic fixture to use the Android structure layout.
+- Added bounded decoding for Android binary XML: string pools, resource maps, start elements and attributes with typed values. Text XML uses the same normalized element/attribute index. `AndroidManifest.xml` and up to 5,000 resource XML files are now included; attribute resource IDs are correlated with decoded resource names.
+- Schema advanced to `ultramod-inspector-static-v3`. Synthetic binary XML and resource-table tests are included in CI. The previous #31 report remains a baseline only; the corrected parser must be rerun against the real APK before relying on its resource results.
+- No production branch, TikTok feature handler, release or APK was changed by this increment.
+
+## 2026-12-25 — Inspector: DEX-wide indexes and version comparison
+
+- Expanded static DEX indexing from selected feed/UltraMod owners to every defined class and declared direct/virtual method, including class descriptor, superclass, source file, access flags, method ID and code-item offset.
+- Added a bounded invoke-edge scan across classes in each DEX. The targeted callsite evidence remains a separate index; the broad graph is explicitly static and cannot establish runtime execution.
+- Added `tools/ultramod_inspector/compare_reports.py` to compare two APK reports across resource IDs/values, class/method definitions, XML file structure and invoke-edge pairs.
+- CI now includes a synthetic version-diff test. Report schema advances to v4.
+- The previous real APK run #31 remains useful only as the v2 baseline. Run #32 was based on the intermediate v3 parser and failed its old schema assertion; the APK scan was still running when inspected. A fresh v4 validation + real APK scan is required before accepting this increment.
+- No production feature patches, main build workflow, release or production branch were changed.
+
+
+## 2026-12-25 — Isolated Inspector test APK workflow and runtime report fix
+
+- Added `.github/workflows/ultramod-inspector-build.yml` by deriving the existing patch pipeline for the isolated Inspector branch only. It pins TikTok 48.3.3, uploads a test APK artifact and omits the GitHub Release step entirely; workflow permissions are read-only for repository contents.
+- Added a final signed-APK check for the RuntimeInspector DEX class and its `initialize`, `recordHook` and `appendHookEvents` method strings.
+- Updated the static Inspector workflow to run automatically after a successful Inspector test build and inspect that exact workflow-run artifact, rather than only the historical baseline APK.
+- Found and fixed a runtime report omission: hook counters and recent bounded invocation events were collected but not appended to the displayed/saved snapshot. `buildReport()` now includes the existing bounded hook-event section.
+- The first isolated test build is running as Actions run `51789185425` (workflow run #1). It downloaded the TikTok 48.3.3 source APK and completed operator-data embedding; Gradle patch compilation is the current step. This run has not yet produced a signed test APK.
+- Compile-only run `51788908770` failed before source compilation because Gradle could not resolve the ReVanced Gradle plugin `app.revanced.patches:1.0.0-dev.10` from the configured repositories. The earlier run `51782741863` compiled successfully; the current full APK build is independently checking whether package resolution recovers.
+- The build workflow is deliberately isolated from production/release workflows. No release or merge to `ultramod/48.3.3-port` is performed.
+
+
+## 2026-12-25 — Inspector: DEX-to-resource cross-reference
+
+- Added a DEX code-item scan for resource-ID literals loaded by `const/4`, `const/16`, `const` and `const/high16` instructions. Hits are associated with the defining class/method and bytecode offset, then resolved through the decoded `resources.arsc` index.
+- Moved resource-table decoding ahead of the DEX scan so every DEX file can use the same resource-ID map. The report now records total resource XML count and whether the 5,000-file XML cap was reached.
+- Extended the version comparator to report added/removed DEX resource references. Report schema advances to v5.
+- Previous real APK v4 scan (run #38, APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`) indexed 14 resource packages, 144,353 resource entries, the binary manifest and 5,000 XML files; it indexed 490,044 DEX class definitions, 2,133,070 declared methods and 59,000 bounded invoke edges across 59 DEX files. No class/method per-DEX cap was reached; invoke-edge caps were reached in some DEX files and are reported as bounded evidence.
+- The JSON report was approximately 619 MB uncompressed; artifact size was about 37.5 MB. This is a comprehensive machine-readable index, not intended for casual opening in a text editor. Markdown report remains the compact overview.
+- Inspector CI run #40 passed syntax, synthetic APK inventory, resource-table decoder, binary XML decoder and version-comparison tests. Its real APK scan was still running when this note was prepared. Run #41 will validate the new DEX resource cross-reference on the real APK.
+
+
+## 2026-12-25 — Inspector v5 real APK cross-reference results
+
+- Real APK scan run #42 (`51789759554`) completed successfully on the #223 baseline APK, SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`. Both `validate` and `inspect` jobs passed.
+- The v5 report decoded 14 resource packages and 144,353 resource entries; manifest package `com.zhiliaoapp.musically`; 18,323 resource XML files exist, of which the then-current 5,000-file cap was indexed (truncation flag correctly set).
+- DEX index covered 59 files, 490,044 class definitions and 2,133,070 declared methods; 59,000 bounded invoke edges and 19 focused target callsites were recorded.
+- DEX resource-ID constant scan found 138,027 references and resolved them to resource package/type/name values, with class/method and bytecode offsets. Example mappings include `0x7f0d0ea6` to `layout/crm` and `0x7f0a3664` to `id/lv1`.
+- The v5 JSON report is approximately 619 MB uncompressed; compressed artifact size is approximately 40.7 MB. The Markdown report is the quick human-readable overview.
+- Expanded XML coverage from 5,000 to 25,000 and resource-path coverage from 20,000 to 50,000; the 48.3.3 baseline has 18,323 XML files, so the next scan should index all of them. Schema advances to v6 and Inspector validation timeout is raised to 60 minutes.
+
+- Build status update: isolated APK build run `51789185425` has now completed the full Gradle `Build ReVanced Patches` step successfully and downloaded ReVanced CLI/APKEditor/DEX tools. It is still running the heavy `Merge and patch APKs` stage; no signed APK artifact or final validation result exists yet. The workflow has no release step.
+
+
+## 13. Inspector prototype — причина сбоя feed hooks и исправление workflow (2026-12-26)
+
+### Разбор неудачной сборки 51797413005
+
+- Сборка TikTok 48.3.3 дошла до подписи APK; финальная проверка завершилась ошибкой, APK artifact не был опубликован.
+- Первичная причина установлена по полному логу и артефакту `tiktok-patch-report`: ReVanced CLI вывел `INFO: "Feed action visibility" disabled`.
+- Причина: workflow `.github/workflows/ultramod-inspector-build.yml` не включал ветку `ultramod/inspector-prototype` в два branch guards: проверку feed action resource IDs и условие передачи `-e "Feed action visibility"` / `-e "Hide feed top panel"`.
+- Поэтому финальный DEX действительно не содержал шесть внедрённых feed component hooks. Предыдущая гипотеза, что ошибка была только из-за имён классов в валидаторе, была неполной и исправлена.
+- Сам патч-код для TikTok 48.3.3 уже выбирает отдельные сигнатуры RightAreaContainerAssem, FeedAvatarDefaultAssem и favorite-state callback Fu(LX/08nk;)V. Его пока не переписывали.
+
+### Исправление
+
+- В обоих branch guards добавлена ветка `refs/heads/ultramod/inspector-prototype`.
+- Изменён только workflow; патчи, runtime Inspector, фильтры, настройки и рабочая ветка `ultramod/48.3.3-port` не затрагивались.
+- Commit: `6e0866bd1fd04da4ed67b1e69fc4fb49d0497ccb`.
+- Автоматически поставлена в очередь новая сборка **51902496469**: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51902496469
+
+### Критерии проверки новой сборки
+
+1. В patch log должно быть применение `Feed action visibility` и `Hide feed top panel`, а не статус `disabled`.
+2. Финальная DEX-проверка должна подтвердить шесть component hooks, extension root handlers и favorite-state callback.
+3. Проверка Inspector должна отдельно подтвердить `RuntimeInspector` в подписанном APK.
+4. APK artifact считать готовым только после успешной финальной проверки и проверки загруженного artifact.
+
+Пока run 51902496469 не завершён, APK не объявлять готовым.
+
+
+## 14. Inspector final DEX validation — исправление проверки методов (2026-12-26)
+
+### Результат сборки 51902496469
+
+- Исправление branch guard сработало: ReVanced CLI сообщил `Feed action visibility succeeded` и `Hide feed top panel succeeded`.
+- Все обязательные патчи применились; сборка дошла до подписи APK.
+- Финальные проверки подтвердили: core extension 13/13, feed component hooks 6/6, root visibility handlers 7/7, favorite-state reapply hook PASS, long-press Share hook PASS.
+- Ошибка осталась только в дополнительной проверке Inspector: скрипт искал descriptor и все имена методов в одном DEX. В multidex APK ссылка на класс могла встретиться в другом DEX, чем определение класса; поэтому этот byte-scan дал ложный отрицательный результат.
+- Сам итоговый Smali подтверждает класс `RuntimeInspector` и объявления `initialize`, `recordHook`, `appendHookEvents` в классе. APK не опубликован из-за ошибочной проверки.
+
+### Исправление
+
+- Удалён хрупкий поиск byte substrings по одному DEX.
+- Проверка теперь читает disassembled class `RuntimeInspector.smali` из final signed APK diagnostics, проверяет точный class descriptor и наличие трёх объявленных методов.
+- Изменён только финальный валидатор workflow; исходники патчей и runtime Inspector не менялись.
+- Commit: `26a2396f1c6e2f8a579b30e46fea76a2e6d6eaa5`.
+- Новая сборка поставлена в очередь: **51907188290** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51907188290
+
+APK не объявлять готовым до PASS всех финальных проверок и подтверждения artifact upload.
+
+
+## 2026-12-26 — Inspector final-Smali validation regex fix
+
+- Test build #51907188290 completed patching and signing successfully; its final validation failed only because the workflow's Python raw regex patterns were double-escaped, so they searched for literal backslashes instead of Smali directives.
+- Downloaded and inspected diagnostic artifact #17896717047. The final APK contains exactly one RuntimeInspector.smali, under classes24.dex/app/revanced/extension/tiktok/inspector/RuntimeInspector.smali.
+- Confirmed the real class declaration is `.class public final Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;` and the required declared methods initialize, recordHook, and appendHookEvents are present.
+- Corrected the workflow regexes to match .class / .method directives using single regex escapes. Workflow-only fix commit: 5c31687e3eb45321a3d5d41129f8741dcd7aa6af.
+- New isolated Inspector build #51909835820 was triggered from that commit. It is currently in progress; no APK artifact is confirmed yet.
+
+
+## 2026-12-26 — Inspector test APK build #51909835820 passed
+
+- Workflow run #51909835820 completed with conclusion `success`; all 49 job steps completed successfully.
+- `Validate final signed UltraMod APK` passed, followed by successful upload of the final validation report and prototype APK.
+- Confirmed uploaded artifact `tiktok-ultramod-apk`, artifact ID `17898065930`, size 511,919,423 bytes, SHA-256 digest `e325cd9dbf1de58eb1c5452662b9e167aefb9df1bb3a00e92872ba83ba181773`, expires 2027-01-09.
+- Final APK validation artifact ID `17896869463`; patch report ID `17897732655`; resource analysis ID `17898091166`; source DEX fingerprint analysis ID `17898215342`.
+- Build is isolated on `ultramod/inspector-prototype`; no changes were merged into `ultramod/48.3.3-port`.
+
+
+## 2026-12-26 — Runtime/static correlation: открытая панель комментариев
+
+### Источник и ограничения
+- Разобран второй ручной снимок RuntimeInspector: Activity `com.ss.android.ugc.aweme.main.MainActivity`, 68 View-узлов, панель комментариев открыта.
+- Первичная корреляция выполнена по статическому отчёту v5 с APK SHA-256 `54027c579a19e27ee1157da4e8fce527993eefaf66049f2491b4bba0355a0593`. До свежего сканирования сборки #51909835820 эти выводы считать предварительными для текущего тестового APK.
+- Один и тот же ID `gq0` встречается в двух узлах: #35 — соседний/offscreen контейнер, #56 — активный корень панели комментариев. Корреляция обязана сохранять все runtime-узлы с одинаковым ID, а не оставлять только первое совпадение.
+
+### Runtime-структура панели
+- #55 `FrameLayout`, ID `0x7f0a18b9/gar` — внешний корень панели.
+- #56 `X.067u`, ID `0x7f0a1aed/gq0` — активный внутренний контейнер.
+- #58 `X.0334`, ID `0x7f0a6fa0/wk3` — вложенный контейнер.
+- #59 `LinearLayout`, ID `0x7f0a5430/rf9`.
+- #60 `View`, ID `0x7f0a18e7/gc0`.
+- #61 `FrameLayout`, ID `0x7f0a2da6/k8j`.
+- #62 `FrameLayout`, ID `0x7f0a7286/x45`; #63 `TuxIconView`, ID `0x7f0a7284/x43`.
+
+### Статические DEX-кандидаты
+- `CommentServiceImpl.LJJIJIIJI` (classes51.dex) содержит три литеральных обращения к ID `gar`; `CommentServiceImpl.LJLIIIL` ссылается на `k8j`.
+- `DefaultCommentPageContainerFragment.nT` (classes16.dex) ссылается на `wk3` и `k8j`.
+- `LandscapeCommentPageContainer.nT` (classes6.dex) ссылается на `wk3`, `gc0`, `gq0` и `k8j`.
+- `CommentPageActionBarAssem.onViewCreated` (classes22.dex) ссылается на `k8j`.
+- `RefactorKeyboardPanelV2.onViewCreated` (classes15.dex) ссылается на `gq0`.
+- Совпадения ресурсных ID и имена классов дают сильные направления поиска, но не доказывают, что именно эти методы создали конкретные runtime View. Перед добавлением hook проверить сигнатуры и bytecode целевой версии 48.3.3.
+
+### Новый инструмент
+- Добавлены `tools/ultramod_inspector/correlate_runtime.py` и `test_correlate_runtime.py`.
+- Инструмент группирует runtime View по ID, сохраняет все экземпляры одного ID и цепочку родителей, сопоставляет ресурс с `resources.arsc` и перечисляет DEX-классы/методы, содержащие тот же ID.
+- Добавлены тесты на совпадение ресурса, класс комментариев, цепочку родителей, повторяющиеся ID и отказ от неизвестной схемы.
+- В workflow добавлены синтаксическая проверка и unit tests. Для push-trigger сканирования fallback source run переключён на успешную сборку #51909835820, чтобы следующий статический отчёт относился к последнему тестовому APK.
+- Рабочая ветка остаётся `ultramod/inspector-prototype`; `ultramod/48.3.3-port` не меняется. Никаких runtime hooks панели комментариев пока не добавлено.
+
+
+## 2026-12-26 — Fresh static report #46 and correlation tool memory fix
+
+- Static workflow run **#51925255794** completed successfully. Both jobs succeeded; artifact `ultramod-inspector-report` (ID `17902539728`, 45,181,182 bytes) was downloaded and inspected.
+- Report schema: `ultramod-inspector-static-v6`; APK: `Tik-Tok Ultra Mod 1.4.apk`; SHA-256: `f4981ed2c6fbe6d07ecf0429215f08083845770dda98c3d8f69bee587143f9c5`; 59 DEX files.
+- Fresh 48.3.3 report confirms resource-ID literals from the comment-panel snapshot are present in this exact APK:
+  - `gar` / `0x7f0a18b9`: `LX/09EU;.LIZJ` and `LX/09EU;.LJ` (four occurrences).
+  - `gq0` / `0x7f0a1aed`: `LX/0cpQ;.LJFF`, `LX/0cpQ;.LJI` plus additional classes.
+  - `wk3` / `0x7f0a6fa0`: `LX/07oM;.LJII`, `LX/07oM;.LJIIJJI`.
+  - `k8j` / `0x7f0a2da6`: `LX/0bZf;.invoke`.
+  - `x43` / `0x7f0a7284`: `LX/0Zes;.<init>`.
+- The same report includes named comment UI classes, including `CommentPageActionBarAssem`, `CommentPowerListAssem`, `TitlePanelInteractionInputBottomBarAssem`, and `CommentHeaderAnchorAssem`. These provide useful class-level landmarks; the obfuscated resource references above still require method/signature and bytecode correlation before selecting a hook.
+- Important correction: the first version of `correlate_runtime.py` loaded the entire 800+ MB report with `json.loads`, which exceeded the available memory during local inspection. Reworked it to stream resource entries and one DEX record at a time using `ijson`; workflow and README now install/document this dependency. The next validation run must confirm the streaming implementation.
+- No new TikTok runtime hooks or working-branch changes were made. Still isolated to `ultramod/inspector-prototype`.
