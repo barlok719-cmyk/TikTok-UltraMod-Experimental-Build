@@ -1223,24 +1223,39 @@ jobs:
             --validate-core-extensions \
             --validate-feed-action-hooks
 
-          python3 - "$APK" <<'PY'
-          import sys, zipfile
-          apk=sys.argv[1]
-          descriptor=b"Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;"
-          required=(b"initialize", b"recordHook", b"appendHookEvents")
-          found=[]
-          with zipfile.ZipFile(apk) as z:
-              for name in z.namelist():
-                  if name == "classes.dex" or (name.startswith("classes") and name.endswith(".dex")):
-                      data=z.read(name)
-                      if descriptor in data:
-                          missing=[x.decode() for x in required if x not in data]
-                          if missing:
-                              raise SystemExit(f"Inspector class found in {name}, missing method strings: {missing}")
-                          found.append(name)
-          if not found:
-              raise SystemExit("RuntimeInspector class descriptor not found in final signed APK DEX")
-          print("RuntimeInspector verified in final DEX:", ", ".join(found))
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          root = Path("diagnostics/final-dex-original/candidate-smali")
+          candidates = list(root.rglob("RuntimeInspector.smali"))
+          if len(candidates) != 1:
+              raise SystemExit(
+                  f"Expected exactly one disassembled RuntimeInspector class, found {len(candidates)}"
+              )
+
+          smali = candidates[0]
+          source = smali.read_text(errors="replace")
+          if not re.search(
+              r"^\\.class\\b.*Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;",
+              source,
+              re.M,
+          ):
+              raise SystemExit("RuntimeInspector Smali descriptor does not match the expected class")
+
+          declared = set(
+              re.findall(r"^\\.method\\b[^\\n]*?\\s([A-Za-z_$<>][A-Za-z0-9_$<>]*)\\(", source, re.M)
+          )
+          required = {"initialize", "recordHook", "appendHookEvents"}
+          missing = sorted(required - declared)
+          if missing:
+              raise SystemExit(f"RuntimeInspector class is missing declared methods: {missing}")
+
+          print(
+              "RuntimeInspector verified from final signed APK Smali:",
+              ", ".join(sorted(required)),
+              f"({smali})",
+          )
           PY
 
           TARGET_FILE="diagnostics/splash-resource-original.txt"
