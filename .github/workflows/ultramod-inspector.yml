@@ -42,6 +42,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Install streaming JSON parser
+        run: python3 -m pip install --user ijson
       - name: Check Python syntax
         run: python3 -m py_compile tools/ultramod_inspector/inspect_apk.py tools/ultramod_inspector/compare_reports.py tools/ultramod_inspector/correlate_runtime.py tools/ultramod_inspector/test_correlate_runtime.py
       - name: Test runtime/static correlation
