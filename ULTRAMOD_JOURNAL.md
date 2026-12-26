@@ -1699,3 +1699,30 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Expanded XML coverage from 5,000 to 25,000 and resource-path coverage from 20,000 to 50,000; the 48.3.3 baseline has 18,323 XML files, so the next scan should index all of them. Schema advances to v6 and Inspector validation timeout is raised to 60 minutes.
 
 - Build status update: isolated APK build run `51789185425` has now completed the full Gradle `Build ReVanced Patches` step successfully and downloaded ReVanced CLI/APKEditor/DEX tools. It is still running the heavy `Merge and patch APKs` stage; no signed APK artifact or final validation result exists yet. The workflow has no release step.
+
+
+## 13. Inspector prototype — причина сбоя feed hooks и исправление workflow (2026-12-26)
+
+### Разбор неудачной сборки 51797413005
+
+- Сборка TikTok 48.3.3 дошла до подписи APK; финальная проверка завершилась ошибкой, APK artifact не был опубликован.
+- Первичная причина установлена по полному логу и артефакту `tiktok-patch-report`: ReVanced CLI вывел `INFO: "Feed action visibility" disabled`.
+- Причина: workflow `.github/workflows/ultramod-inspector-build.yml` не включал ветку `ultramod/inspector-prototype` в два branch guards: проверку feed action resource IDs и условие передачи `-e "Feed action visibility"` / `-e "Hide feed top panel"`.
+- Поэтому финальный DEX действительно не содержал шесть внедрённых feed component hooks. Предыдущая гипотеза, что ошибка была только из-за имён классов в валидаторе, была неполной и исправлена.
+- Сам патч-код для TikTok 48.3.3 уже выбирает отдельные сигнатуры RightAreaContainerAssem, FeedAvatarDefaultAssem и favorite-state callback Fu(LX/08nk;)V. Его пока не переписывали.
+
+### Исправление
+
+- В обоих branch guards добавлена ветка `refs/heads/ultramod/inspector-prototype`.
+- Изменён только workflow; патчи, runtime Inspector, фильтры, настройки и рабочая ветка `ultramod/48.3.3-port` не затрагивались.
+- Commit: `6e0866bd1fd04da4ed67b1e69fc4fb49d0497ccb`.
+- Автоматически поставлена в очередь новая сборка **51902496469**: https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51902496469
+
+### Критерии проверки новой сборки
+
+1. В patch log должно быть применение `Feed action visibility` и `Hide feed top panel`, а не статус `disabled`.
+2. Финальная DEX-проверка должна подтвердить шесть component hooks, extension root handlers и favorite-state callback.
+3. Проверка Inspector должна отдельно подтвердить `RuntimeInspector` в подписанном APK.
+4. APK artifact считать готовым только после успешной финальной проверки и проверки загруженного artifact.
+
+Пока run 51902496469 не завершён, APK не объявлять готовым.
