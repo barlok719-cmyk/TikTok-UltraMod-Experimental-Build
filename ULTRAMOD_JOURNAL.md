@@ -1756,3 +1756,12 @@ APK не объявлять готовым до PASS всех финальных
 - Confirmed the real class declaration is `.class public final Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;` and the required declared methods initialize, recordHook, and appendHookEvents are present.
 - Corrected the workflow regexes to match .class / .method directives using single regex escapes. Workflow-only fix commit: 5c31687e3eb45321a3d5d41129f8741dcd7aa6af.
 - New isolated Inspector build #51909835820 was triggered from that commit. It is currently in progress; no APK artifact is confirmed yet.
+
+
+## 2026-12-26 — Inspector test APK build #51909835820 passed
+
+- Workflow run #51909835820 completed with conclusion `success`; all 49 job steps completed successfully.
+- `Validate final signed UltraMod APK` passed, followed by successful upload of the final validation report and prototype APK.
+- Confirmed uploaded artifact `tiktok-ultramod-apk`, artifact ID `17898065930`, size 511,919,423 bytes, SHA-256 digest `e325cd9dbf1de58eb1c5452662b9e167aefb9df1bb3a00e92872ba83ba181773`, expires 2027-01-09.
+- Final APK validation artifact ID `17896869463`; patch report ID `17897732655`; resource analysis ID `17898091166`; source DEX fingerprint analysis ID `17898215342`.
+- Build is isolated on `ultramod/inspector-prototype`; no changes were merged into `ultramod/48.3.3-port`.
