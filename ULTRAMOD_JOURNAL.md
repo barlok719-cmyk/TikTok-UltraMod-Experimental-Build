@@ -1747,3 +1747,12 @@ Status: **CI PASS; signed APK artifact uploaded; device testing pending.**
 - Новая сборка поставлена в очередь: **51907188290** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/51907188290
 
 APK не объявлять готовым до PASS всех финальных проверок и подтверждения artifact upload.
+
+
+## 2026-12-26 — Inspector final-Smali validation regex fix
+
+- Test build #51907188290 completed patching and signing successfully; its final validation failed only because the workflow's Python raw regex patterns were double-escaped, so they searched for literal backslashes instead of Smali directives.
+- Downloaded and inspected diagnostic artifact #17896717047. The final APK contains exactly one RuntimeInspector.smali, under classes24.dex/app/revanced/extension/tiktok/inspector/RuntimeInspector.smali.
+- Confirmed the real class declaration is `.class public final Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;` and the required declared methods initialize, recordHook, and appendHookEvents are present.
+- Corrected the workflow regexes to match .class / .method directives using single regex escapes. Workflow-only fix commit: 5c31687e3eb45321a3d5d41129f8741dcd7aa6af.
+- New isolated Inspector build #51909835820 was triggered from that commit. It is currently in progress; no APK artifact is confirmed yet.
