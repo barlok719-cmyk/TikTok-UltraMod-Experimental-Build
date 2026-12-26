@@ -1812,3 +1812,17 @@ APK не объявлять готовым до PASS всех финальных
 - The same report includes named comment UI classes, including `CommentPageActionBarAssem`, `CommentPowerListAssem`, `TitlePanelInteractionInputBottomBarAssem`, and `CommentHeaderAnchorAssem`. These provide useful class-level landmarks; the obfuscated resource references above still require method/signature and bytecode correlation before selecting a hook.
 - Important correction: the first version of `correlate_runtime.py` loaded the entire 800+ MB report with `json.loads`, which exceeded the available memory during local inspection. Reworked it to stream resource entries and one DEX record at a time using `ijson`; workflow and README now install/document this dependency. The next validation run must confirm the streaming implementation.
 - No new TikTok runtime hooks or working-branch changes were made. Still isolated to `ultramod/inspector-prototype`.
+
+
+## 2026-12-26 — Inspector correlation #47 and splash fetch failure/fix
+
+- Static Inspector run #51928815413 completed successfully; streaming correlation against the full 831,825,795-byte report completed and uploaded artifact #17905295206.
+- The correlation report resolved all eight known comments-panel resource IDs against the 48.3.3 APK report. Strongest comment-named candidates include:
+  - `CommentServiceImpl.LJJIJIIJI` for `gar`;
+  - `RefactorKeyboardPanelV2.onViewCreated`, `LandscapeCommentPageContainer.nT`, and `BottomBarFragment.onCreateView` for `gq0`;
+  - `TitlePanelCommentCtxAssem.iE`, `DefaultCommentPageContainerFragment.nT`, `CommentPageActionBarAssem.onViewCreated`, and `CommentServiceImpl.LJLIIIL` for `k8j`;
+  - `LandscapeCommentPageContainer.nT` also references `gc0`.
+- Important qualification: the workflow uses a bounded structural excerpt of the previously supplied snapshot; parent relationships were not available in that excerpt. DEX resource literals are candidate evidence only, not proof that a method created a given View or ran at runtime. No hook was added based solely on these matches.
+- Test APK build #51928819506 applied all explicitly selected UltraMod patches for TikTok 48.3.3, then failed at the splash-icon GitHub Contents API request (HTTP 403). No APK was signed or uploaded.
+- Root cause: the Contents API curl call did not send the workflow's read-only GitHub token. Fixed in commit `7a64764b9fbcf90806bc727cd539514bd3473a6e` by exposing `${{ github.token }}` to the merge/patch step and sending an Authorization: Bearer header plus API version header. A new build was automatically queued as run #51932873940.
+- Branch isolation preserved: all changes remain on `ultramod/inspector-prototype`; `ultramod/48.3.3-port` remains untouched. No release is created.
