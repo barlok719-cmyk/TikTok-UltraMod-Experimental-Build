@@ -186,6 +186,15 @@ internal val BytecodePatchContext.favoriteStateChangedLegacy by gettingFirstMeth
     parameterTypes("LX/06rT;")
 }
 
+internal val BytecodePatchContext.commentPanelGeometryMethod by gettingFirstMethodDeclaratively {
+    // TikTok 48.3.3 CommentServiceImpl.LJLIIIL(Context) checks that the
+    // DefaultCommentPageContainerFragment is showing, then resolves its k8j body.
+    name("LJLIIIL")
+    definingClass("/comment/service/CommentServiceImpl;")
+    returnType("Ljava/lang/Integer;")
+    parameterTypes("Landroid/content/Context;")
+}
+
 @Suppress("unused")
 val feedActionVisibilityPatch = bytecodePatch(
     name = "Feed action visibility",
@@ -196,6 +205,31 @@ val feedActionVisibilityPatch = bytecodePatch(
     compatibleWith("com.zhiliaoapp.musically")
 
     apply {
+        // Observe the actual open comment-panel body. In the 48.3.3 source DEX,
+        // CommentServiceImpl.LJLIIIL(Context) checks isShowing(), gets the fragment
+        // View, and calls View.findViewById(0x7f0a2da6 / k8j). Record that exact result.
+        val commentPanelMethod = commentPanelGeometryMethod
+        val panelLookups = commentPanelMethod.instructions.withIndex().filter { (_, instruction) ->
+            if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@filter false
+            val method = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            method?.definingClass == ANDROID_VIEW && method.name == "findViewById" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("I")
+        }.map { it.index }
+        check(panelLookups.size == 1) {
+            "CommentServiceImpl.LJLIIIL must contain exactly one View.findViewById(I) panel lookup"
+        }
+        val panelResultIndex = (panelLookups.single() + 1 until commentPanelMethod.instructions.size)
+            .firstOrNull { commentPanelMethod.instructions[it].opcode == Opcode.MOVE_RESULT_OBJECT }
+            ?: throw PatchException("CommentServiceImpl.LJLIIIL panel lookup has no move-result-object")
+        val panelResult = commentPanelMethod.instructions[panelResultIndex] as? OneRegisterInstruction
+            ?: throw PatchException("CommentServiceImpl.LJLIIIL panel lookup result register is unavailable")
+        commentPanelMethod.addInstruction(
+            panelResultIndex + 1,
+            "invoke-static/range { v${panelResult.registerA} .. v${panelResult.registerA} }, " +
+                "${CONTROLLER}->onCommentPanelContentView(Landroid/view/View;)V",
+        )
+        println("Comment panel runtime observation hook installed: CommentServiceImpl.LJLIIIL -> k8j")
+
         // Keep TikTok's native hold trigger intact. The custom callback below consumes
         // the resulting long press; changing the Quick Share mode gate also prevents the
         // hold path itself from firing, leaving ACTION_UP to become an ordinary click.
