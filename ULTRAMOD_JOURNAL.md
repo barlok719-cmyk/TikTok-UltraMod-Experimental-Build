@@ -1867,3 +1867,13 @@ APK не объявлять готовым до PASS всех финальных
 - Drag-related callsites in the retained Smali excerpt were unrelated to the profile-avatar classes. Because the excerpt is candidate-focused/bounded, this is not proof that no implementation exists elsewhere in the APK.
 - Detailed evidence and limits: `tools/ultramod_inspector/reports/profile-avatar-position-48.3.3.md`.
 - No runtime patch was added and no stable branch was modified. Continue by extending full-DEX cross-reference searches for all profile-header assembly, drag/touch listeners, resource strings, and AB/config accessors before considering any implementation.
+
+
+## 2026-12-27 — Full-DEX profile/avatar audit pass
+
+- Static Inspector run #52064231562 completed successfully. Both the syntax/unit-test validation job and the APK inspection job passed; artifact `ultramod-inspector-report` ID `17957688565` was downloaded and inspected.
+- APK identity: Tik-Tok Ultra Mod 1.4.apk, SHA-256 `f4981ed2c6fbe6d07ecf0429215f08083845770dda98c3d8f69bee587143f9c5`, 59 DEX files.
+- First broad cross-reference pass produced 8,191 lexical class candidates, 230,497 invoke edges, and 754 resource-name candidates; resource-string candidate list was empty. The regex is intentionally broad and overmatches generic names (`getPosition`, `onTouchEvent`, `dispatchTouchEvent`), so these are discovery leads, not a semantically filtered graph.
+- Named inventory confirms `AvatarComponentView`, `AvatarDelegate`, `MyProfileAvatarAssem`, `OtherProfileAvatarAssem`, and `ProfileNavBarCenterComponent` are present. The navbar component's callsites remain consistent with navbar layout/touch handling; no left/center/right state or avatar-specific drag/drop target was established.
+- No feature patch or runtime hook was added. The report was updated at `tools/ultramod_inspector/reports/profile-avatar-position-48.3.3.md`. Next step is to narrow callsite filters to exact avatar/profile classes and gesture-specific method names, then inspect those method bodies/config accessors.
+- All work remains on `ultramod/inspector-prototype`; `ultramod/48.3.3-port` remains unchanged.
