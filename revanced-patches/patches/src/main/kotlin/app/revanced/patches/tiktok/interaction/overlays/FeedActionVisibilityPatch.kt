@@ -17,6 +17,7 @@ import app.revanced.util.indexOfFirstInstructionReversed
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -218,7 +219,13 @@ val feedActionVisibilityPatch = bytecodePatch(
         check(panelLookups.size == 1) {
             "CommentServiceImpl.LJLIIIL must contain exactly one View.findViewById(I) panel lookup"
         }
-        val panelResultIndex = (panelLookups.single() + 1 until commentPanelMethod.instructions.size)
+        val panelLookupIndex = panelLookups.single()
+        val panelResourceId = (commentPanelMethod.instructions.getOrNull(panelLookupIndex - 1)
+            as? NarrowLiteralInstruction)?.narrowLiteral
+        check(panelResourceId == 0x7f0a2da6L) {
+            "CommentServiceImpl.LJLIIIL no longer resolves the verified k8j comment-panel body (0x7f0a2da6)"
+        }
+        val panelResultIndex = (panelLookupIndex + 1 until commentPanelMethod.instructions.size)
             .firstOrNull { commentPanelMethod.instructions[it].opcode == Opcode.MOVE_RESULT_OBJECT }
             ?: throw PatchException("CommentServiceImpl.LJLIIIL panel lookup has no move-result-object")
         val panelResult = commentPanelMethod.instructions[panelResultIndex] as? OneRegisterInstruction
