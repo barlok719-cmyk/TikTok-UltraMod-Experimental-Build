@@ -123,11 +123,10 @@ public final class FeedActionVisibility {
         try {
             if (view.getId() != View.NO_ID) resource = view.getResources().getResourceEntryName(view.getId());
         } catch (Exception ignored) { }
-        Object keyedTag = view.getTag(RIGHT_AREA_SEMANTIC_TAG_KEY);
+        // Do not export arbitrary keyed-tag values; the diagnostic needs only structure.
         return view.getClass().getName() + " id=" + id + "/" + resource
                 + " visibility=" + view.getVisibility()
                 + " attached=" + view.isAttachedToWindow()
-                + " keyedTag=" + String.valueOf(keyedTag)
                 + " children=" + (view instanceof ViewGroup ? ((ViewGroup) view).getChildCount() : 0);
     }
 
@@ -150,6 +149,15 @@ public final class FeedActionVisibility {
         if (root == null) return null;
         int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
         return id == 0 ? null : root.findViewById(id);
+    }
+
+    /**
+     * Called only from CommentServiceImpl.LJLIIIL after TikTok confirms that the
+     * DefaultCommentPageContainerFragment is showing and resolves its k8j content view.
+     * This is a narrow observation hook; it does not change panel behavior.
+     */
+    public static void onCommentPanelContentView(View panelContent) {
+        RuntimeInspector.recordHook("comment-panel", "CommentServiceImpl", "LJLIIIL:k8j", panelContent);
     }
 
     public static void onFavoriteViewCreated(View componentRoot) {
