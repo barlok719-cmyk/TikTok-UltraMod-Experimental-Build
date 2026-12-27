@@ -31,6 +31,19 @@ MARKERS = {
     "blacklist_share_handler": b"handleShareLongPress",
     "share_long_press_marker": b"long_press_more_button",
     "share_long_click_marker": b"video_share_button_long_click",
+    "profile_word": b"profile",
+    "avatar_word": b"avatar",
+    "profile_header": b"profile_header",
+    "profile_avatar": b"profile_avatar",
+    "on_long_click": b"onLongClick",
+    "set_on_long_click_listener": b"setOnLongClickListener",
+    "start_drag_and_drop": b"startDragAndDrop",
+    "start_drag": b"startDrag",
+    "on_drag": b"onDrag",
+    "drag_listener": b"OnDragListener",
+    "gesture_detector": b"GestureDetector",
+    "action_drag": b"ACTION_DRAG",
+    "set_on_touch_listener": b"setOnTouchListener",
 }
 TARGET_CLASSES = {
     "LX/06Bt;", "LX/05zi;", "LX/0Ngv;", "LX/0NhE;",
@@ -116,7 +129,34 @@ def main() -> int:
                     class_match = re.search(r"^\.class\s+[^\n]*?\s(L[^;]+;)", source, re.MULTILINE)
                     descriptor = class_match.group(1) if class_match else ""
                     lower = source.lower()
+                    profile_avatar_context = (
+                        "profile" in descriptor.lower()
+                        or "avatar" in descriptor.lower()
+                        or any(token in lower for token in (
+                            "profile_header", "profile_avatar", "profileavatar",
+                            "profileheader", "user_profile", "profilepage",
+                            "avatarview", "avatar_assem", "avatarassem",
+                        ))
+                    )
+                    gesture_markers = (
+                        "onlongclick", "setonlongclicklistener", "startdraganddrop",
+                        "startdrag(", "ondrag", "ondraglistener", "gesturedetector",
+                        "action_drag", "setontouchlistener",
+                    )
+                    gesture_context = any(token in lower for token in gesture_markers)
+                    profile_avatar_signal = profile_avatar_context or (
+                        gesture_context and any(token in lower for token in ("profile", "avatar"))
+                    )
+                    if profile_avatar_signal:
+                        signal_names = [token for token in gesture_markers if token in lower]
+                        report.append(
+                            "  PROFILE/AVATAR CANDIDATE: "
+                            + (descriptor or relative.as_posix())
+                            + (" | gesture signals: " + ", ".join(signal_names) if signal_names else " | no explicit gesture marker")
+                        )
                     relevant = (
+                        profile_avatar_signal
+                        or
                         any(marker.decode("ascii", "ignore").lower() in lower
                             for marker in (MARKERS["seekbar_message"], MARKERS["profile_background_prefix"]))
                         or descriptor in TARGET_CLASSES
