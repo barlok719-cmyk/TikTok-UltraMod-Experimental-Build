@@ -145,3 +145,30 @@ A match is a candidate, not proof that the DEX method created the View or execut
 
 
 The runtime/static correlation command streams the large JSON report using `ijson` rather than loading the full report into RAM. Install it with `python -m pip install ijson` before running the command.
+
+
+## Verified comment-panel runtime probe (TikTok 48.3.3)
+
+The 2026-12-26 open-panel snapshot identifies this parent chain:
+
+`gar (0x7f0a18b9) → gq0 (0x7f0a1aed) → wk3 (0x7f0a6fa0) → rf9 (0x7f0a5430) → k8j (0x7f0a2da6)`.
+
+The source-Dex diagnostic artifact from test build #51932873940 contains
+`CommentServiceImpl.LJLIIIL(Landroid/content/Context;)Ljava/lang/Integer;`.
+Its bytecode obtains `DefaultCommentPageContainerFragment`, checks
+`isShowing()`, gets the fragment View, resolves `0x7f0a2da6` (`k8j`),
+and reads that View's height/window position. This is stronger evidence than
+a resource-ID match alone: the named comment service method directly resolves
+the same inner panel body observed in the runtime hierarchy.
+
+The isolated patch now inserts a single observation call immediately after that
+`findViewById` result. The patch fails closed unless the method signature is
+exact and the lookup is the verified `k8j` resource ID. The extension records
+only the hook label and View class/resource ID/attached/visibility metadata when
+Inspector is enabled. It does not change panel behavior, read text or tags, or
+run when Inspector is disabled. The hook observes the panel content view when
+TikTok calls this geometry method; it does not claim to trace every comment
+event or prove that this method constructs the panel.
+
+The temporary feed-comment hierarchy diagnostic was also tightened so it no
+longer exports arbitrary keyed-tag values.
