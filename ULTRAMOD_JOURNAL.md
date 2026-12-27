@@ -1826,3 +1826,32 @@ APK не объявлять готовым до PASS всех финальных
 - Test APK build #51928819506 applied all explicitly selected UltraMod patches for TikTok 48.3.3, then failed at the splash-icon GitHub Contents API request (HTTP 403). No APK was signed or uploaded.
 - Root cause: the Contents API curl call did not send the workflow's read-only GitHub token. Fixed in commit `7a64764b9fbcf90806bc727cd539514bd3473a6e` by exposing `${{ github.token }}` to the merge/patch step and sending an Authorization: Bearer header plus API version header. A new build was automatically queued as run #51932873940.
 - Branch isolation preserved: all changes remain on `ultramod/inspector-prototype`; `ultramod/48.3.3-port` remains untouched. No release is created.
+
+
+## 2026-12-27 — Comment panel: exact 48.3.3 method and narrow runtime hook
+
+### Source verification
+- Downloaded and inspected source DEX fingerprint artifact **#17906553839** from successful test build #51932873940 (TikTok 48.3.3).
+- In `classes3.dex`, `CommentServiceImpl.LJLIIIL(Landroid/content/Context;)Ljava/lang/Integer;`:
+  - obtains `DefaultCommentPageContainerFragment` through `LX/09EU`;
+  - checks `DefaultCommentPageContainerFragment.isShowing()`;
+  - obtains the fragment View;
+  - calls `View.findViewById(0x7f0a2da6)` (`k8j`);
+  - reads the returned View height and its window Y position.
+- This exact method/resource pair matches runtime node #61 `FrameLayout k8j` in the open-comments snapshot. The observed parent chain is #55 `gar` → #56 `gq0` → #58 `wk3` → #59 `rf9` → #61 `k8j`. Duplicate `gq0` node #35 is a separate offscreen sibling and must not be used as the panel root.
+- Other static references to the same resource ID exist in unrelated code; they are not selected. The hook targets only the named `CommentServiceImpl.LJLIIIL(Context)` method.
+
+### Implementation
+- Added `FeedActionVisibility.onCommentPanelContentView(View)`, which records one bounded `comment-panel/CommentServiceImpl->LJLIIIL:k8j` event through the existing opt-in RuntimeInspector.
+- Extended `FeedActionVisibilityPatch.kt` with an exact selector for the method signature and a guarded injection after its sole `View.findViewById(I)` result.
+- The patch fails closed unless the preceding DEX literal is exactly `0x7f0a2da6`; it does not inject into similarly named methods or unrelated resource-ID references.
+- The hook records only structural View metadata when Inspector is enabled. It does not alter visibility, panel lifecycle, touch handling, comments, or network behavior. It observes this geometry method when called; it is not a full trace of all comment-panel events.
+- Removed arbitrary keyed-tag value output from the temporary feed-comment hierarchy diagnostic. The known semantic tag is still used internally to find the feed action, but arbitrary tag values are no longer written to diagnostics.
+
+### Commits and validation
+- Extension hook commit: `22abd361ff8edc295bfe3f416987ab37bbc68d3b`.
+- Initial patch injection commit: `ae610edd00f3b439d89036b491e9bb97a9afb58f`.
+- Added strict resource-ID guard: `d928313f4537a82aa7f8ce847c5f13e6744047b9`.
+- Test APK build triggered from the guarded patch commit: **#52037521429** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/52037521429
+- Build result is pending at the time of this journal entry. Do not treat the hook as compiled or present in an installable APK until the workflow completes, final DEX validation passes, and the artifact upload is confirmed.
+- All changes remain isolated to `ultramod/inspector-prototype`; `ultramod/48.3.3-port` is unchanged. No release or merge was performed.
