@@ -59,3 +59,14 @@ To raise confidence, extend the Inspector's full-DEX index/search to cover:
 4. AB/config accessors invoked by profile-header assembly.
 
 Keep all work on `ultramod/inspector-prototype`. Do not modify `ultramod/48.3.3-port` unless separately authorized.
+
+
+## Full-DEX cross-reference audit — run #52064231562
+
+- Static Inspector run [#52064231562](https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/52064231562) completed successfully; both validation and inspect jobs passed. The audit artifact is ultramod-inspector-report (ID 17957688565).
+- The inspected APK is Tik-Tok Ultra Mod 1.4.apk, SHA-256 f4981ed2c6fbe6d07ecf0429215f08083845770dda98c3d8f69bee587143f9c5, with 59 DEX files.
+- The first cross-reference pass indexed 8,191 lexical class candidates, 230,497 invoke edges, and 754 resource-name candidates. It returned zero resource-string candidates. These counts are candidate volume, not 8,191 relevant profile classes or 230,497 avatar-related calls: the initial regex deliberately overmatches generic method names such as getPosition, onTouchEvent, and dispatchTouchEvent. Treat this pass as a broad discovery index, not a finished semantic call graph.
+- Named class inventory again includes AvatarComponentView (classes11/16), AvatarDelegate (classes50), MyProfileAvatarAssem (classes30), OtherProfileAvatarAssem (classes10), and ProfileNavBarCenterComponent (classes6).
+- The named ProfileNavBarCenterComponent callsites are concentrated in its own navbar layout/touch methods and callbacks; they do not establish a profile-header avatar-position editor. The audit did not produce evidence of a left/center/right state, three drop targets, or an avatar-specific drag/drop callback.
+- The report's per-DEX edge cap is 12,000. Since the broad pass generated many generic matches, absence of a match in this output must not be used as proof of absence from the APK.
+- Next: tighten the scanner to exact profile-avatar class references and gesture-specific method names, then inspect the small set of matching method bodies and config accessors. No runtime patch was added. Stable branch remains untouched.
