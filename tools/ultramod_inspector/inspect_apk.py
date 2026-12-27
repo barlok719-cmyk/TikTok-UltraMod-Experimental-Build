@@ -168,8 +168,8 @@ def dex_method_refs(data, cap=500):
  except (ValueError,struct.error,IndexError):
   return []
 
-def dex_invoke_callsites(data, cap=2000, target_only=True):
- """Decode invoke instructions in selected caller classes; static evidence only."""
+def dex_invoke_callsites(data, cap=2000, target_only=True, caller_pattern=None, callee_pattern=None):
+ """Decode invoke instructions; optional regex filters retain cross-DEX profile/avatar leads."""
  if len(data)<112 or data[:4]!=b"dex\n": return []
  try:
   string_size,string_off=struct.unpack_from("<II",data,56)
@@ -251,7 +251,7 @@ def dex_invoke_callsites(data, cap=2000, target_only=True):
        if pos+1>=len(units): break
        target_idx=units[pos+1]
        target=methods[target_idx] if target_idx<len(methods) else None
-       if target and (not target_only or re.search(r"FeedActionVisibility|RightAreaContainerAssem|LiveFilter|UltraModSettingsFragment",target["owner"],re.I)):
+       if target and (not target_only or re.search(r"FeedActionVisibility|RightAreaContainerAssem|LiveFilter|UltraModSettingsFragment",target["owner"],re.I)) and (not caller_pattern and not callee_pattern or (caller_pattern and re.search(caller_pattern,caller,re.I)) or (callee_pattern and re.search(callee_pattern,target["owner"]+"."+target["name"],re.I))):
         out.append({"caller_class":caller,"caller_method":mi["name"],
                     "callee_owner":target["owner"],"callee_method":target["name"],
                     "method_id":target_idx,"opcode":"0x%02x"%op,
@@ -593,7 +593,7 @@ def main():
   resource_names={e["id"]:e["package"]+":"+e["type"]+"/"+e["name"] for e in resource_table.get("entries",[])}
   for name in sorted(x for x in names if re.fullmatch(r"classes\d*\.dex",x)):
    raw=z.read(name); ss=dex_strings(raw); allstr+=ss
-   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw,5000),"target_classes":dex_class_matches(raw,5000,True),"class_inventory":dex_class_inventory(raw),"target_method_refs":dex_method_refs(raw,2000),"invoke_callsites":dex_invoke_callsites(raw),"invoke_edges":dex_invoke_callsites(raw,1000,False),"resource_id_refs":dex_resource_id_refs(raw,resource_names)})
+   dex.append({"name":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"dex_version":raw[4:7].decode("ascii","replace"),"strings_extracted":len(ss),"markers":classify(ss,100),"class_matches":dex_class_matches(raw,5000),"target_classes":dex_class_matches(raw,5000,True),"class_inventory":dex_class_inventory(raw),"target_method_refs":dex_method_refs(raw,2000),"invoke_callsites":dex_invoke_callsites(raw),"invoke_edges":dex_invoke_callsites(raw,1000,False),"profile_avatar_edges":dex_invoke_callsites(raw,12000,False, r"Avatar|Profile|Header|Navbar|NavBar|Drag|Touch|Gesture|Alignment|Position", r"Avatar|Profile|Header|Navbar|NavBar|Drag|Touch|Gesture|Alignment|Position|LongClick"),"resource_id_refs":dex_resource_id_refs(raw,resource_names)})
   for name in names:
    if name=="resources.arsc" or (name.startswith("res/") and name.endswith(".xml")):
     try:
