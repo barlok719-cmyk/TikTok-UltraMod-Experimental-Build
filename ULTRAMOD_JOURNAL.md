@@ -1855,3 +1855,15 @@ APK не объявлять готовым до PASS всех финальных
 - Test APK build triggered from the guarded patch commit: **#52037521429** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/52037521429
 - Build result is pending at the time of this journal entry. Do not treat the hook as compiled or present in an installable APK until the workflow completes, final DEX validation passes, and the artifact upload is confirmed.
 - All changes remain isolated to `ultramod/inspector-prototype`; `ultramod/48.3.3-port` is unchanged. No release or merge was performed.
+
+
+## 2026-12-27 — TikTok 48.3.3 profile avatar positioning investigation
+
+- Extended DEX diagnostics were run successfully in workflow #52052281955 on `ultramod/inspector-prototype`.
+- Downloaded and inspected the `tiktok-source-dex-fingerprint-analysis` artifact (ID `17952664713`), including candidate Smali for `AvatarDelegate`, `AvatarComponentView`, `MyProfileAvatarAssem`, `ProfileAvatarAssem`, `OtherProfileAvatarAssem`, `ProfileNavBarCenterComponent`, and `ProfileNavbarAvatarProtocol`.
+- Confirmed a genuine long-press path: `AvatarDelegate` installs `LX/0JAr` as the `AvatarComponentView` long-click listener; `0JAr` invokes registered action ID 3. `MyProfileAvatarAssem.Et()` conditionally registers action ID 3 behind `LX/07iL.LJI()`. The callback records `long_press`, captures the avatar rectangle, invokes the existing avatar animation/callback path, and calls the profile-avatar badge/social-avatar handling path.
+- This is not evidence of the requested three-position editor. No left/center/right state, position enum, drag/drop callback tied to the profile avatar, or matching AB/config key was found in the inspected paths.
+- `ProfileNavBarCenterComponent` touch handling is attached to `TuxNavBar`; `ProfileNavbarAvatarProtocol` creates a 32dp `nav_bar_center_avatar` with a click listener. These are navbar behavior, not the large profile-header avatar layout editor.
+- Drag-related callsites in the retained Smali excerpt were unrelated to the profile-avatar classes. Because the excerpt is candidate-focused/bounded, this is not proof that no implementation exists elsewhere in the APK.
+- Detailed evidence and limits: `tools/ultramod_inspector/reports/profile-avatar-position-48.3.3.md`.
+- No runtime patch was added and no stable branch was modified. Continue by extending full-DEX cross-reference searches for all profile-header assembly, drag/touch listeners, resource strings, and AB/config accessors before considering any implementation.
