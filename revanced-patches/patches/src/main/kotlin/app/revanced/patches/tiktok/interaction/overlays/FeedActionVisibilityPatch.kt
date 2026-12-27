@@ -222,7 +222,7 @@ val feedActionVisibilityPatch = bytecodePatch(
         val panelLookupIndex = panelLookups.single()
         val panelResourceId = (commentPanelMethod.instructions.getOrNull(panelLookupIndex - 1)
             as? NarrowLiteralInstruction)?.narrowLiteral
-        check(panelResourceId == 0x7f0a2da6L) {
+        check(panelResourceId == 0x7f0a2da6) {
             "CommentServiceImpl.LJLIIIL no longer resolves the verified k8j comment-panel body (0x7f0a2da6)"
         }
         val panelResultIndex = (panelLookupIndex + 1 until commentPanelMethod.instructions.size)
