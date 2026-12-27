@@ -6,6 +6,7 @@ on:
       - ultramod/inspector-prototype
     paths:
       - 'tools/ultramod_inspector/inspect_apk.py'
+      - 'tools/ultramod_inspector/profile_avatar_audit.py'
       - 'tools/ultramod_inspector/compare_reports.py'
       - 'tools/ultramod_inspector/correlate_runtime.py'
       - 'tools/ultramod_inspector/test_correlate_runtime.py'
@@ -179,6 +180,8 @@ jobs:
           echo "INSPECTOR_APK=$APK" >> "$GITHUB_ENV"
       - name: Run read-only APK inventory
         run: python3 tools/ultramod_inspector/inspect_apk.py "$INSPECTOR_APK" --out inspector-report
+      - name: Build profile/avatar cross-DEX audit
+        run: python3 tools/ultramod_inspector/profile_avatar_audit.py inspector-report/report.json --out inspector-report/profile-avatar-audit
       - name: Correlate known comments-panel resource IDs against the full report
         run: |
           python3 -m pip install --user ijson
