@@ -201,15 +201,17 @@ public final class SnowOverlay {
         modes.setOrientation(LinearLayout.VERTICAL);
         String[] labels = new String[]{"Лёгкий снег", "Обычный снег", "Плотный снег"};
         String[] values = new String[]{"light", "normal", "heavy"};
+        int[] modeIds = new int[labels.length];
         int selected = modeIndex(Settings.SNOW_MODE.get());
         for (int i = 0; i < labels.length; i++) {
             RadioButton radio = new RadioButton(activity);
-            radio.setId(700 + i);
+            modeIds[i] = View.generateViewId();
+            radio.setId(modeIds[i]);
             radio.setText(labels[i]);
             radio.setTextColor(Color.WHITE);
             modes.addView(radio);
         }
-        modes.check(700 + selected);
+        modes.check(modeIds[selected]);
         panel.addView(modes);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
@@ -217,8 +219,13 @@ public final class SnowOverlay {
                 .setView(panel)
                 .setPositiveButton("Сохранить", (d, which) -> {
                     Settings.SNOW_ACTIVE.save(active.isChecked());
-                    int checked = modes.getCheckedRadioButtonId() - 700;
-                    if (checked >= 0 && checked < values.length) Settings.SNOW_MODE.save(values[checked]);
+                    int checkedId = modes.getCheckedRadioButtonId();
+                    for (int i = 0; i < modeIds.length; i++) {
+                        if (checkedId == modeIds[i]) {
+                            Settings.SNOW_MODE.save(values[i]);
+                            break;
+                        }
+                    }
                     refresh();
                 })
                 .setNegativeButton("Отмена", null)
