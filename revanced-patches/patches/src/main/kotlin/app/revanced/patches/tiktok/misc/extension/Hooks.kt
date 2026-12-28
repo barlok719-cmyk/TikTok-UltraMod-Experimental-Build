@@ -37,7 +37,8 @@ internal val storeRegionInitHook = extensionHook(
  * This must not depend on opening the custom settings activity.
  */
 internal val runtimeOverlayInitHook = extensionHook(
-    extensionMethodName = "initialize"
+    extensionMethodName = "initialize",
+    targetClassDescriptor = "Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;"
 ) {
     name("onCreate")
     definingClass("Lcom/ss/android/ugc/aweme/main/MainActivity;")
