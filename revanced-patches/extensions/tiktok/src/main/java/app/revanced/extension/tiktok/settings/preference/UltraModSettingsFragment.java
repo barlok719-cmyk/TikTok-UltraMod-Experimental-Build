@@ -37,6 +37,7 @@ import app.revanced.extension.shared.settings.Setting;
 import app.revanced.extension.shared.settings.StringSetting;
 import app.revanced.extension.tiktok.feed.FeedActionVisibility;
 import app.revanced.extension.tiktok.inspector.RuntimeInspector;
+import app.revanced.extension.tiktok.snow.SnowOverlay;
 import app.revanced.extension.tiktok.feed.FeedTopPanelVisibility;
 import app.revanced.extension.tiktok.settings.Settings;
 import app.revanced.extension.tiktok.settings.SettingsStatus;
@@ -327,6 +328,10 @@ public class UltraModSettingsFragment extends Fragment {
             addInfo("Справочник операторов работает офлайн. При выборе оператора страна, MCC+MNC и название сохраняются вместе.");
             addInfo("Данные: MCC-MNC.dev (https://mcc-mnc.dev) — лицензия CC BY-SA 4.0.");
         } else if ("more".equals(page)) {
+            addSectionLabel("ОФОРМЛЕНИЕ");
+            addToggle("Снежный эффект", "Главный выключатель: отключает снег и убирает плавающую кнопку. Настройки сохраняются после перезапуска TikTok.",
+                    Settings.SNOW_FEATURE_ENABLED, () -> SnowOverlay.setFeatureEnabled(Settings.SNOW_FEATURE_ENABLED.get()));
+
             addSectionLabel("ДОПОЛНИТЕЛЬНО");
             addToggle("Очищать ссылки при отправке", "Удалять параметры отслеживания из ссылок, которыми вы делитесь.", BaseSettings.SANITIZE_SHARING_LINKS);
             addToggle("Журнал отладки", "Включить технический журнал расширения.", BaseSettings.DEBUG);
