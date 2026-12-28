@@ -20,6 +20,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.revanced.extension.tiktok.settings.Settings;
+import app.revanced.extension.tiktok.snow.SnowOverlay;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -55,9 +56,15 @@ public final class RuntimeInspector {
 
     private RuntimeInspector() { }
 
-    public static synchronized void initialize(Application application) {
-        if (application == null) return;
+    public static synchronized void initialize(Context context) {
+        if (context == null) return;
+        Context appContext = context.getApplicationContext();
+        if (!(appContext instanceof Application)) return;
+        Application application = (Application) appContext;
+
+        // Both overlays register from the actual TikTok startup path, not from the settings page.
         enabled = Settings.INSPECTOR_ENABLED.get();
+        SnowOverlay.initialize(application);
         if (registered) return;
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityCreated(Activity activity, Bundle state) { }
