@@ -1261,6 +1261,25 @@ jobs:
               ", ".join(sorted(required)),
               f"({smali})",
           )
+
+          # The lifecycle initializer must be called from TikTok MainActivity, not only
+          # from the custom UltraMod settings screen. This prevents overlays disappearing
+          # after a process restart until the user toggles a setting.
+          all_smali = list(root.rglob("*.smali"))
+          startup_hook = "Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;->initialize(Landroid/content/Context;)V"
+          if not any(startup_hook in candidate.read_text(errors="replace") for candidate in all_smali):
+              raise SystemExit("RuntimeInspector startup call from MainActivity was not found in final APK")
+
+          snow_candidates = list(root.rglob("SnowOverlay.smali"))
+          if len(snow_candidates) != 1:
+              raise SystemExit(f"Expected exactly one SnowOverlay class, found {len(snow_candidates)}")
+          snow_source = snow_candidates[0].read_text(errors="replace")
+          snow_methods = set(re.findall(r"^\\.method\\b[^\\n]*?\\s([A-Za-z_$<>][A-Za-z0-9_$<>]*)\\(", snow_source, re.M))
+          snow_required = {"initialize", "setFeatureEnabled", "refresh"}
+          snow_missing = sorted(snow_required - snow_methods)
+          if snow_missing:
+              raise SystemExit(f"SnowOverlay is missing required methods: {snow_missing}")
+          print("SnowOverlay verified in final signed APK:", ", ".join(sorted(snow_required)))
           PY
 
           TARGET_FILE="diagnostics/splash-resource-original.txt"
