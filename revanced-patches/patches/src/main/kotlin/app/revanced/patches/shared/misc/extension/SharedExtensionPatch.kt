@@ -83,6 +83,7 @@ fun sharedExtensionPatch(
 
 class ExtensionHook internal constructor(
     private val extensionMethodName: String,
+    private val targetClassDescriptor: String?,
     private val getInsertIndex: Method.() -> Int,
     private val getContextRegister: Method.() -> String,
     private val build: context(MutableList<String>) MutablePredicateList<Method>.() -> Unit,
@@ -96,17 +97,18 @@ class ExtensionHook internal constructor(
         method.addInstruction(
             insertIndex,
             "invoke-static/range { $contextRegister .. $contextRegister }, " +
-                "$extensionClassDescriptor->$extensionMethodName(Landroid/content/Context;)V",
+                "${targetClassDescriptor ?: extensionClassDescriptor}->$extensionMethodName(Landroid/content/Context;)V",
         )
     }
 }
 
 fun extensionHook(
     extensionMethodName: String = "setContext",
+    targetClassDescriptor: String? = null,
     getInsertIndex: Method.() -> Int = { 0 },
     getContextRegister: Method.() -> String = { "p0" },
     build: context(MutableList<String>) MutablePredicateList<Method>.() -> Unit,
-) = ExtensionHook(extensionMethodName, getInsertIndex, getContextRegister, build)
+) = ExtensionHook(extensionMethodName, targetClassDescriptor, getInsertIndex, getContextRegister, build)
 
 /**
  * Creates an extension hook from a non-obfuscated activity, which typically is the main activity
