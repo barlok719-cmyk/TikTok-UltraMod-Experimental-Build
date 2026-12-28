@@ -1877,3 +1877,15 @@ APK не объявлять готовым до PASS всех финальных
 - Named inventory confirms `AvatarComponentView`, `AvatarDelegate`, `MyProfileAvatarAssem`, `OtherProfileAvatarAssem`, and `ProfileNavBarCenterComponent` are present. The navbar component's callsites remain consistent with navbar layout/touch handling; no left/center/right state or avatar-specific drag/drop target was established.
 - No feature patch or runtime hook was added. The report was updated at `tools/ultramod_inspector/reports/profile-avatar-position-48.3.3.md`. Next step is to narrow callsite filters to exact avatar/profile classes and gesture-specific method names, then inspect those method bodies/config accessors.
 - All work remains on `ultramod/inspector-prototype`; `ultramod/48.3.3-port` remains unchanged.
+
+
+## 2026-12-28 — Проверка ложных совпадений по перестановке аватара (TikTok 48.3.3)
+
+- Повторно скачан и проверен APK из test build #52064144619 (artifact ID 17965985812). SHA-256 самого APK: `b2c8b6e8e3b05fce3683f8315a48103bc1d100897aad88b7e87f7890deb1a56c`.
+- По таблицам строк и определениям членов проверены все 59 DEX-файлов. Единственные точные строки `profile_avatar_layout_*` — `profile_avatar_layout_fixed_location` и `profile_avatar_layout_new` в `classes47.dex`.
+- В `LX/01Gb;.LIZJ` эти ключи регистрируются как ресурсы `0x7f0d19d4` (`res/b/euz.xml`) и `0x7f0d19d5` (`res/b/ev0.xml`). Сами XML — retry/error и skeleton-состояния (встречаются `retry_error` и `TuxSkeletonLayout`), а не экран выбора трёх позиций.
+- `HeaderAvatarMyComponent.Ut` выбирает один из этих ресурсов через `LX/0Kbs.LIZ()`; цепочка конфигурации ведёт к ключу `profile_thoughts_shrink_op`, а не к флагу перестановки аватара.
+- Поле `avatarPosition` принадлежит `UpvotePublishMobParam` и относится к метаданным события Upvote, а не к шапке профиля.
+- `ACTION_DRAG_START` / `ACTION_DRAG_DROP` находятся в общем методе списка accessibility actions `LX/01CX;.LJ`. Вызовы `View.startDragAndDrop` и `View.startDrag` обнаружены в `LX/00BL;.LIZ` и `LX/02h3;.invoke`; связи с классами аватара или сборкой шапки профиля нет.
+- Итог: в проверенном APK TikTok 48.3.3 не найдено подтверждённой штатной функции перестановки аватара слева/по центру/справа, её селектора, drag/drop-обработчика или соответствующего AB-флага. Предыдущие совпадения объяснены как нерелевантные.
+- Самостоятельный UltraMod-only вариант не реализовывался. Патчи и стабильная ветка `ultramod/48.3.3-port` не затрагивались. Вывод ограничен проверенным APK и не исключает серверную реализацию либо появление функции в другой версии TikTok.
