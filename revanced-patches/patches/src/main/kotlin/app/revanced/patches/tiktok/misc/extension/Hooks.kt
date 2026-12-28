@@ -31,3 +31,15 @@ internal val storeRegionInitHook = extensionHook(
     definingClass("Lcom/ss/android/ugc/aweme/legoImp/task/StoreRegionInitTask;")
     parameterTypes("Landroid/content/Context;")
 }
+
+/**
+ * Initialize UltraMod runtime overlays from the real app startup path.
+ * This must not depend on opening the custom settings activity.
+ */
+internal val runtimeOverlayInitHook = extensionHook(
+    extensionMethodName = "initialize"
+) {
+    name("onCreate")
+    definingClass("Lcom/ss/android/ugc/aweme/main/MainActivity;")
+    returnType("V")
+}
