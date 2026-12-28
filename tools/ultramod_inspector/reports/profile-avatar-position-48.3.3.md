@@ -70,3 +70,15 @@ Keep all work on `ultramod/inspector-prototype`. Do not modify `ultramod/48.3.3-
 - The named ProfileNavBarCenterComponent callsites are concentrated in its own navbar layout/touch methods and callbacks; they do not establish a profile-header avatar-position editor. The audit did not produce evidence of a left/center/right state, three drop targets, or an avatar-specific drag/drop callback.
 - The report's per-DEX edge cap is 12,000. Since the broad pass generated many generic matches, absence of a match in this output must not be used as proof of absence from the APK.
 - Next: tighten the scanner to exact profile-avatar class references and gesture-specific method names, then inspect the small set of matching method bodies and config accessors. No runtime patch was added. Stable branch remains untouched.
+
+
+## Follow-up verification against test APK #52064144619
+
+- Re-opened the uploaded APK artifact (artifact ID 17965985812) and independently calculated its SHA-256: `b2c8b6e8e3b05fce3683f8315a48103bc1d100897aad88b7e87f7890deb1a56c`.
+- Scanned string tables and defined members across all 59 DEX files in this APK. The only exact `profile_avatar_layout_*` strings are `profile_avatar_layout_fixed_location` and `profile_avatar_layout_new`, both in `classes47.dex`.
+- Decoded their registration in `LX/01Gb;.LIZJ`: `profile_avatar_layout_fixed_location` maps to resource `0x7f0d19d4` (`res/b/euz.xml`); `profile_avatar_layout_new` maps to `0x7f0d19d5` (`res/b/ev0.xml`). The XMLs are retry/error and skeleton-state layouts (including `retry_error` and `TuxSkeletonLayout`), not a three-position editor or three drop targets.
+- `HeaderAvatarMyComponent.Ut` selects between those two resources through `LX/0Kbs.LIZ()`. Tracing its backing delegate `LX/0Kbt` resolves the configuration key to `profile_thoughts_shrink_op`; this is not a left/center/right avatar-position flag.
+- The exact `avatarPosition` field is owned by `UpvotePublishMobParam` (duplicated in several DEX files), so it belongs to Upvote event metadata, not the profile-header layout.
+- `ACTION_DRAG_START` and `ACTION_DRAG_DROP` are emitted by `LX/01CX;.LJ`, a generic accessibility-action constants/list method. The decoded `View.startDragAndDrop` and `View.startDrag` callsites are `LX/00BL;.LIZ` (classes46.dex) and `LX/02h3;.invoke` (classes53.dex); neither is a profile-avatar class or a call from the avatar assembly path.
+- This follow-up therefore resolves the apparent promising strings as unrelated layout-state/telemetry/accessibility references. It still finds no left/center/right state, position selector, avatar-specific drag/drop handler, or verified AB key for the requested editor.
+- Conclusion for this APK: **there is no verified native three-position avatar editor to enable**. Do not patch the long-press handler or the profile-avatar placeholder layouts as a substitute. This remains a static APK conclusion; it cannot rule out a server-delivered implementation or a different future TikTok build. No runtime patch was added and the stable branch was not changed.
