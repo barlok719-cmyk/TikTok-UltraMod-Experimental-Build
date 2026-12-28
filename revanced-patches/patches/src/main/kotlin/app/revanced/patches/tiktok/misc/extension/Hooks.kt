@@ -38,7 +38,8 @@ internal val storeRegionInitHook = extensionHook(
  */
 internal val runtimeOverlayInitHook = extensionHook(
     extensionMethodName = "initialize",
-    targetClassDescriptor = "Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;"
+    targetClassDescriptor = "Lapp/revanced/extension/tiktok/inspector/RuntimeInspector;",
+    getInsertIndex = { 1 } // Run immediately after the shared Utils.setContext hook.
 ) {
     name("onCreate")
     definingClass("Lcom/ss/android/ugc/aweme/main/MainActivity;")
