@@ -272,6 +272,10 @@ public final class SnowOverlay {
                 particles.add(p);
                 reset(p, true);
             }
+            if (isAttachedToWindow()) {
+                if (Settings.SNOW_FEATURE_ENABLED.get() && Settings.SNOW_ACTIVE.get()) start();
+                else stop();
+            }
             invalidate();
         }
 
