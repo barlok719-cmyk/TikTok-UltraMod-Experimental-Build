@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - ultramod/inspector-prototype
+      - ultramod/snow-overlay-experiment
     paths:
       - 'revanced-patches/extensions/tiktok/**'
       - '.github/workflows/ultramod-inspector-compile.yml'
