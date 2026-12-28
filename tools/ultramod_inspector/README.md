@@ -172,3 +172,30 @@ event or prove that this method constructs the panel.
 
 The temporary feed-comment hierarchy diagnostic was also tightened so it no
 longer exports arbitrary keyed-tag values.
+
+
+## Snow overlay experiment (TikTok 48.3.3)
+
+The isolated branch `ultramod/snow-overlay-experiment` adds a separate, optional
+snow effect. It uses a single Choreographer frame callback and a bounded particle
+set (16 / 28 / 42 flakes for light / normal / dense modes). Each flake has its
+own speed, sway, and fade height; it fades out at a randomized point around the
+upper-to-middle portion of the screen. The transparent drawing layer is
+non-clickable; only the small floating snow button receives touch input.
+
+The floating button opens a compact panel with an on/off switch and three
+intensity modes. The separate **UltraMod → Дополнительно → Снежный эффект**
+master switch removes both the effect and its floating button. Settings are
+stored locally using the existing persistent Setting classes.
+
+Both SnowOverlay and RuntimeInspector are initialized by a dedicated extension
+hook on TikTok `MainActivity.onCreate`. Previously RuntimeInspector was only
+initialized when the UltraMod settings activity opened; that explains why its
+floating button could be missing after a process restart. The new startup hook
+is checked in the final signed APK by the isolated build workflow.
+
+CI presence checks do not prove that the visual effect is smooth on a device or
+that every TikTok screen keeps the expected touch dispatch. Device verification
+is still required for scrolling, tapping feed controls, activity transitions,
+rotation, app background/resume, and process restart. The feature remains
+isolated from `ultramod/48.3.3-port`.
