@@ -1904,3 +1904,8 @@ APK не объявлять готовым до PASS всех финальных
 
 
 - Follow-up ordering safeguard: the new MainActivity hook is inserted immediately after the existing shared `Utils.setContext` call (`getInsertIndex = 1`). This ensures persisted settings are read only after the extension's preference context has been initialized. Commit: `f03c4f857ca103e3ca4e78ee551e6ee9426863b8`.
+
+
+### CI follow-up
+- The optional fast compile workflow was briefly enabled for this branch, but run **#52299982455** failed during Gradle plugin resolution (`app.revanced.patches:1.0.0-dev.10` not found in configured plugin repositories) before Java/Kotlin source compilation began. This is a dependency-resolution failure, not evidence that the new source compiled or failed.
+- Removed the temporary branch trigger from that optional compile workflow to avoid leaving a known failing extra check. The dedicated full 48.3.3 signed-APK build remains the authoritative validation: run **#52299715026** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/52299715026. Its status must be checked before claiming a successful APK.
