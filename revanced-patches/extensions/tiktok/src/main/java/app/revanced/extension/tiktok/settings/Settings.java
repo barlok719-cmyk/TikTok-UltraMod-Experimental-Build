@@ -39,6 +39,14 @@ public class Settings extends BaseSettings {
     // Opt-in runtime UI inspector; local manual snapshots only.
     public static final BooleanSetting INSPECTOR_ENABLED = new BooleanSetting("inspector_enabled", FALSE);
 
+    // Snow overlay master switch controls both the effect and its floating settings button.
+    public static final BooleanSetting SNOW_FEATURE_ENABLED =
+            new BooleanSetting("snow_feature_enabled", FALSE);
+    public static final BooleanSetting SNOW_ACTIVE =
+            new BooleanSetting("snow_active", TRUE);
+    public static final StringSetting SNOW_MODE =
+            new StringSetting("snow_mode", "normal");
+
     public static final StringSetting DOWNLOAD_PATH = new StringSetting("down_path", "Pictures/TikTok");
     public static final BooleanSetting DOWNLOAD_WATERMARK = new BooleanSetting("down_watermark", TRUE);
     public static final BooleanSetting CLEAR_DISPLAY = new BooleanSetting("clear_display", FALSE);
