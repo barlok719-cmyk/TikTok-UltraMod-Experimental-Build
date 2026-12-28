@@ -3,6 +3,7 @@ package app.revanced.patches.tiktok.misc.extension
 import app.revanced.patcher.definingClass
 import app.revanced.patcher.name
 import app.revanced.patcher.parameterTypes
+import app.revanced.patcher.returnType
 import app.revanced.patches.shared.misc.extension.activityOnCreateExtensionHook
 import app.revanced.patches.shared.misc.extension.extensionHook
 
