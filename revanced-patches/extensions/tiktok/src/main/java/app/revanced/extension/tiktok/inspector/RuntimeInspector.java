@@ -143,15 +143,15 @@ public final class RuntimeInspector {
             if (existing != null && existing.getParent() != null) return;
             TextView control = new TextView(activity);
             control.setText("UM · СНИМОК");
-            control.setTextColor(Color.WHITE);
+            control.setTextColor(0xFF30263D);
             control.setTextSize(11);
             control.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             control.setGravity(Gravity.CENTER);
             control.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xEE6336A0);
+            bg.setColor(0xFFF1EAF8);
             bg.setCornerRadius(dp(activity, 22));
-            bg.setStroke(dp(activity, 1), 0xFFD8B8FF);
+            bg.setStroke(dp(activity, 2), 0xFF76539A);
             control.setBackground(bg);
             control.setTag(TAG);
             control.setElevation(dp(activity, 8));
