@@ -329,8 +329,11 @@ public class UltraModSettingsFragment extends Fragment {
             addInfo("Данные: MCC-MNC.dev (https://mcc-mnc.dev) — лицензия CC BY-SA 4.0.");
         } else if ("more".equals(page)) {
             addSectionLabel("ОФОРМЛЕНИЕ");
-            addToggle("Снежный эффект", "Главный выключатель: отключает снег и убирает плавающую кнопку. Настройки сохраняются после перезапуска TikTok.",
+            addToggle("Снежный эффект", "Главный выключатель самого эффекта. Настройки сохраняются после перезапуска TikTok.",
                     Settings.SNOW_FEATURE_ENABLED, () -> SnowOverlay.setFeatureEnabled(Settings.SNOW_FEATURE_ENABLED.get()));
+            addToggle("Плавающая кнопка ❄", "Показывать кнопку поверх видео. Если выключить, снегом можно управлять здесь же, через настройки UltraMod.",
+                    Settings.SNOW_BUTTON_VISIBLE, () -> SnowOverlay.setButtonVisible(Settings.SNOW_BUTTON_VISIBLE.get()));
+            addActionRow("Настройки снега", "Интенсивность и включение", "Открыть настройки эффекта без плавающей кнопки.", () -> SnowOverlay.showSettings(getActivity()));
 
             addSectionLabel("ДОПОЛНИТЕЛЬНО");
             addToggle("Очищать ссылки при отправке", "Удалять параметры отслеживания из ссылок, которыми вы делитесь.", BaseSettings.SANITIZE_SHARING_LINKS);
