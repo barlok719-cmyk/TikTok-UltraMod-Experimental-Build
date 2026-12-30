@@ -249,7 +249,7 @@ public final class SnowOverlay {
     private static GradientDrawable circleBackground() {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xFFF1EAF8);
+        bg.setColor(0xB3F1EAF8);
         bg.setStroke(dpRaw(2), 0xFF76539A);
         return bg;
     }
@@ -268,13 +268,13 @@ public final class SnowOverlay {
 
         Switch active = new Switch(activity);
         active.setText("Снег включён");
-        active.setTextColor(Color.WHITE);
+        active.setTextColor(0xFF30263D);
         active.setChecked(Settings.SNOW_ACTIVE.get());
         panel.addView(active, new LinearLayout.LayoutParams(-1, -2));
 
         TextView caption = new TextView(activity);
         caption.setText("Интенсивность");
-        caption.setTextColor(0xFFBDAFCB);
+        caption.setTextColor(0xFF5C4A6E);
         caption.setTextSize(12);
         LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(-1, -2);
         captionParams.topMargin = dp(activity, 16);
@@ -291,7 +291,7 @@ public final class SnowOverlay {
             modeIds[i] = View.generateViewId();
             radio.setId(modeIds[i]);
             radio.setText(labels[i]);
-            radio.setTextColor(Color.WHITE);
+            radio.setTextColor(0xFF30263D);
             modes.addView(radio);
         }
         modes.check(modeIds[selected]);
@@ -324,16 +324,16 @@ public final class SnowOverlay {
 
     private static int particleCount() {
         String mode = Settings.SNOW_MODE.get();
-        if ("light".equals(mode)) return 16;
-        if ("heavy".equals(mode)) return 42;
-        return 28;
+        if ("light".equals(mode)) return 12;
+        if ("heavy".equals(mode)) return 64;
+        return 32;
     }
 
     private static float speedMultiplier() {
         String mode = Settings.SNOW_MODE.get();
-        if ("light".equals(mode)) return 0.72f;
-        if ("heavy".equals(mode)) return 1.18f;
-        return 0.92f;
+        if ("light".equals(mode)) return 0.65f;
+        if ("heavy".equals(mode)) return 1.35f;
+        return 1.0f;
     }
 
     private static final class Particle {
@@ -360,8 +360,8 @@ public final class SnowOverlay {
             while (particles.size() < target) {
                 Particle p = new Particle();
                 particles.add(p);
-                reset(p, true);
             }
+            for (Particle p : particles) reset(p, true);
             if (isAttachedToWindow()) {
                 if (Settings.SNOW_FEATURE_ENABLED.get() && Settings.SNOW_ACTIVE.get()) start();
                 else stop();
@@ -375,7 +375,14 @@ public final class SnowOverlay {
             p.x = random.nextFloat() * width;
             p.y = distribute ? random.nextFloat() * height * 0.55f : -random.nextFloat() * height * 0.12f;
             p.speed = (28f + random.nextFloat() * 48f) * speedMultiplier();
-            p.size = 1.2f + random.nextFloat() * 2.8f;
+            String mode = Settings.SNOW_MODE.get();
+            if ("light".equals(mode)) {
+                p.size = 0.9f + random.nextFloat() * 1.3f;
+            } else if ("heavy".equals(mode)) {
+                p.size = 2.6f + random.nextFloat() * 3.6f;
+            } else {
+                p.size = 1.4f + random.nextFloat() * 2.4f;
+            }
             p.sway = 5f + random.nextFloat() * 22f;
             p.phase = random.nextFloat() * 6.28318f;
             // Each flake fades at its own height; most stop before mid-screen.
