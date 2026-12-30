@@ -1909,3 +1909,15 @@ APK не объявлять готовым до PASS всех финальных
 ### CI follow-up
 - The optional fast compile workflow was briefly enabled for this branch, but run **#52299982455** failed during Gradle plugin resolution (`app.revanced.patches:1.0.0-dev.10` not found in configured plugin repositories) before Java/Kotlin source compilation began. This is a dependency-resolution failure, not evidence that the new source compiled or failed.
 - Removed the temporary branch trigger from that optional compile workflow to avoid leaving a known failing extra check. The dedicated full 48.3.3 signed-APK build remains the authoritative validation: run **#52299715026** — https://github.com/barlok719-cmyk/TikTok-UltraMod-Experimental-Build/actions/runs/52299715026. Its status must be checked before claiming a successful APK.
+
+
+## 2026-12-30 — Snow controls, draggable button and floating-control contrast
+
+- Continued only on `ultramod/snow-overlay-experiment`; the last device-confirmed baseline remains build #52525801198.
+- Added persisted `SNOW_BUTTON_VISIBLE` (default off) and normalized `SNOW_BUTTON_X/Y` settings. The snow effect master switch now remains independent of whether the optional floating button is shown.
+- Added long-press-then-drag movement for the snow button, screen-edge clamping, and saved position restoration after activity/process recreation.
+- Added a menu toggle for the floating button and an always-available “Настройки снега” row, so snow on/off and intensity remain manageable when the floating control is hidden.
+- Changed snow and Inspector floating controls to opaque light backgrounds with dark text and a stronger border for readability.
+- TikTok Tako/Tuko AI assistant UI is intentionally not hidden or modified. Its intermittent appearance in search/feed is treated as TikTok-owned contextual UI; future diagnosis should compare Inspector structural snapshots while it is present/absent, without broad filtering.
+- Source commits: settings `2691a8585ce2e50e355ddd76454ee1e6145bc7c6`, SnowOverlay `09617f292390bee9b11441da8aaaa098ffb98397`, Inspector `1da565cee99005a6b199a65473923a8e49f2be4b`, UltraMod settings page `45d64c0a4ac84879fb051ca114a81f9c351727d9`.
+- Validation is pending. Do not treat this source update as a tested APK until the full workflow succeeds and a device test confirms hidden-button control, drag persistence, and snow persistence after restart.
