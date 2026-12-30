@@ -10,10 +10,13 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
+import android.view.MotionEvent;
 import android.view.Window;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -130,7 +133,7 @@ public final class SnowOverlay {
         TextView button = new TextView(activity);
         button.setTag(BUTTON_TAG);
         button.setText("❄");
-        button.setTextColor(Color.WHITE);
+        button.setTextColor(0xFF30263D);
         button.setTextSize(20);
         button.setGravity(Gravity.CENTER);
         button.setElevation(dp(activity, 8));
@@ -142,6 +145,9 @@ public final class SnowOverlay {
         buttonParams.topMargin = dp(activity, 138);
         buttonParams.leftMargin = dp(activity, 10);
         container.addView(button, buttonParams);
+        installButtonDrag(button, container);
+        button.setVisibility(Settings.SNOW_BUTTON_VISIBLE.get() ? View.VISIBLE : View.GONE);
+        container.post(() -> applySavedButtonPosition(button, container));
 
         FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -1);
         ((ViewGroup) decor).addView(container, overlayParams);
@@ -152,7 +158,10 @@ public final class SnowOverlay {
         View child = container.getChildAt(0);
         if (child instanceof SnowView) ((SnowView) child).refreshParticles();
         View button = container.findViewWithTag(BUTTON_TAG);
-        if (button != null) button.setVisibility(View.VISIBLE);
+        if (button != null) {
+            button.setVisibility(Settings.SNOW_BUTTON_VISIBLE.get() ? View.VISIBLE : View.GONE);
+            container.post(() -> applySavedButtonPosition(button, container));
+        }
     }
 
     private static void remove(Activity activity) {
@@ -163,11 +172,85 @@ public final class SnowOverlay {
         }
     }
 
+    /** Show or hide the optional floating control without disabling the snow effect. */
+    public static synchronized void setButtonVisible(boolean visible) {
+        Settings.SNOW_BUTTON_VISIBLE.save(visible);
+        refresh();
+    }
+
+    private static void applySavedButtonPosition(View button, FrameLayout container) {
+        if (button == null || container == null || container.getWidth() <= 0 || container.getHeight() <= 0) return;
+        ViewGroup.LayoutParams raw = button.getLayoutParams();
+        if (!(raw instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) raw;
+        int maxX = Math.max(0, container.getWidth() - button.getWidth());
+        int maxY = Math.max(0, container.getHeight() - button.getHeight());
+        params.leftMargin = Math.round(maxX * clamp01(Settings.SNOW_BUTTON_X.get()));
+        params.topMargin = Math.round(maxY * clamp01(Settings.SNOW_BUTTON_Y.get()));
+        button.setLayoutParams(params);
+    }
+
+    private static float clamp01(float value) {
+        return Math.max(0f, Math.min(1f, value));
+    }
+
+    private static void installButtonDrag(View button, FrameLayout container) {
+        button.setOnTouchListener(new View.OnTouchListener() {
+            private float downRawX, downRawY;
+            private int startLeft, startTop;
+            private long downAt;
+            private boolean dragging;
+
+            @Override public boolean onTouch(View view, MotionEvent event) {
+                FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+                int maxX = Math.max(0, container.getWidth() - view.getWidth());
+                int maxY = Math.max(0, container.getHeight() - view.getHeight());
+                int slop = ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    downRawX = event.getRawX();
+                    downRawY = event.getRawY();
+                    startLeft = params.leftMargin;
+                    startTop = params.topMargin;
+                    downAt = SystemClock.uptimeMillis();
+                    dragging = false;
+                    return true;
+                }
+                if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                    float dx = event.getRawX() - downRawX;
+                    float dy = event.getRawY() - downRawY;
+                    if (!dragging && SystemClock.uptimeMillis() - downAt >= 280
+                            && (Math.abs(dx) > slop || Math.abs(dy) > slop)) dragging = true;
+                    if (dragging) {
+                        params.leftMargin = Math.max(0, Math.min(maxX, startLeft + Math.round(dx)));
+                        params.topMargin = Math.max(0, Math.min(maxY, startTop + Math.round(dy)));
+                        view.setLayoutParams(params);
+                    }
+                    return true;
+                }
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                    if (dragging) {
+                        Settings.SNOW_BUTTON_X.save(maxX == 0 ? 0f : (float) params.leftMargin / maxX);
+                        Settings.SNOW_BUTTON_Y.save(maxY == 0 ? 0f : (float) params.topMargin / maxY);
+                    } else {
+                        view.performClick();
+                    }
+                    dragging = false;
+                    return true;
+                }
+                if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    dragging = false;
+                    return true;
+                }
+                return true;
+            }
+        });
+    }
+
     private static GradientDrawable circleBackground() {
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xE633253F);
-        bg.setStroke( dpRaw(1), 0xFFD8B8FF);
+        bg.setColor(0xFFF1EAF8);
+        bg.setStroke(dpRaw(2), 0xFF76539A);
         return bg;
     }
 
@@ -177,7 +260,7 @@ public final class SnowOverlay {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
-    private static void showSettings(Activity activity) {
+    public static void showSettings(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
