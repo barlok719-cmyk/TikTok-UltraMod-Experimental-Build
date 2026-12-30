@@ -149,7 +149,7 @@ public final class RuntimeInspector {
             control.setGravity(Gravity.CENTER);
             control.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFFF1EAF8);
+            bg.setColor(0xB3F1EAF8);
             bg.setCornerRadius(dp(activity, 22));
             bg.setStroke(dp(activity, 2), 0xFF76539A);
             control.setBackground(bg);
