@@ -1921,3 +1921,15 @@ APK не объявлять готовым до PASS всех финальных
 - TikTok Tako/Tuko AI assistant UI is intentionally not hidden or modified. Its intermittent appearance in search/feed is treated as TikTok-owned contextual UI; future diagnosis should compare Inspector structural snapshots while it is present/absent, without broad filtering.
 - Source commits: settings `2691a8585ce2e50e355ddd76454ee1e6145bc7c6`, SnowOverlay `09617f292390bee9b11441da8aaaa098ffb98397`, Inspector `1da565cee99005a6b199a65473923a8e49f2be4b`, UltraMod settings page `45d64c0a4ac84879fb051ca114a81f9c351727d9`.
 - Validation is pending. Do not treat this source update as a tested APK until the full workflow succeeds and a device test confirms hidden-button control, drag persistence, and snow persistence after restart.
+
+
+## 2026-12-30 — Snow UI contrast and intensity follow-up
+
+- User device feedback after build #52718090578: drag works; snow remains active after restart; floating snow button became too opaque/white; intensity dialog text remains unreadable; three intensity modes are not visually distinct enough. Inspector control not yet device-tested.
+- Follow-up source changes on `ultramod/snow-overlay-experiment`:
+  - Restored alpha transparency for the snow button background (`0xB3F1EAF8`).
+  - Changed snow settings dialog switch/radio/caption text to dark colors for the light dialog surface.
+  - Increased mode separation: particle targets 12 / 32 / 64, speed multipliers 0.65 / 1.0 / 1.35, and visibly different particle size ranges; existing particles are regenerated when mode changes.
+  - Restored translucent Inspector button background as well.
+- Commits: `f422166324bb6a67659ab1c43c928c48fa54adf3` (SnowOverlay.java), `f4265810c105604b0428ccff9a1076e1cef9e2d1` (RuntimeInspector.java).
+- Pending: build and device verification. Clarify desired restart behavior: user previously requested enabled snow to remain enabled after TikTok restart, but latest feedback may indicate that persistence is now unwanted.
