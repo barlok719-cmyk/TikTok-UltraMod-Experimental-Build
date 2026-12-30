@@ -46,6 +46,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("snow_active", TRUE);
     public static final StringSetting SNOW_MODE =
             new StringSetting("snow_mode", "normal");
+    // Floating snow control is optional; normalized coordinates adapt to screen size.
+    public static final BooleanSetting SNOW_BUTTON_VISIBLE =
+            new BooleanSetting("snow_button_visible", FALSE);
+    public static final FloatSetting SNOW_BUTTON_X =
+            new FloatSetting("snow_button_x", 0.03f);
+    public static final FloatSetting SNOW_BUTTON_Y =
+            new FloatSetting("snow_button_y", 0.18f);
 
     public static final StringSetting DOWNLOAD_PATH = new StringSetting("down_path", "Pictures/TikTok");
     public static final BooleanSetting DOWNLOAD_WATERMARK = new BooleanSetting("down_watermark", TRUE);
